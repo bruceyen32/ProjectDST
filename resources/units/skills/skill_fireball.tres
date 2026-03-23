@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name = ""
+skill_name_key = "skill.fireball.name"
+description = ""
+description_key = "skill.fireball.desc"
+ap_cost = 3
+range = 4
+area_radius = 1
+target_type = 2
+damage_type = 1
+base_damage = 35
+damage_multiplier = 0.8
+knockback_force = 0

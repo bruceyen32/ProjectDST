@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3 uid="uid://iso_grid"]
+
+[ext_resource type="Script" path="res://scripts/battle/IsoGrid.gd" id="1_script"]
+
+[node name="IsoGrid" type="Node2D"]
+script = ExtResource("1_script")
+tile_width = 64
+tile_height = 32
+map_width = 10
+map_height = 10
+
+[node name="TileContainer" type="Node2D" parent="."]
+
+[node name="HighlightLayer" type="Node2D" parent="."]

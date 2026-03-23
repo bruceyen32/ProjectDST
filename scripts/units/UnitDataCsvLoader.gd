@@ -1,0 +1,85 @@
+## UnitDataCsvLoader.gd — 從單一 CSV 載入角色資料為 UnitData
+extends RefCounted
+
+const SKILL_PATHS := {
+	"slash": "res://resources/units/skills/skill_slash.tres",
+	"push": "res://resources/units/skills/skill_push.tres",
+	"fireball": "res://resources/units/skills/skill_fireball.tres",
+}
+
+static func load_units(csv_path: String) -> Dictionary:
+	var result: Dictionary = {}
+	var file := FileAccess.open(csv_path, FileAccess.READ)
+	if file == null:
+		push_error("Failed to open unit CSV: %s" % csv_path)
+		return result
+
+	var header := file.get_csv_line()
+	if header.is_empty():
+		push_error("Unit CSV header is empty: %s" % csv_path)
+		return result
+
+	while not file.eof_reached():
+		var row := file.get_csv_line()
+		if row.is_empty():
+			continue
+		if row.size() == 1 and String(row[0]).strip_edges() == "":
+			continue
+
+		var id := _value_by_name(header, row, "id")
+		if id == "" or id.begins_with("#"):
+			continue
+
+		var d := UnitData.new()
+		d.unit_name_key = _value_by_name(header, row, "unit_name_key")
+		d.unit_name = _value_by_name(header, row, "fallback_unit_name")
+		d.team = _to_int(_value_by_name(header, row, "team"), 0)
+		d.max_hp = _to_int(_value_by_name(header, row, "max_hp"), 100)
+		d.attack = _to_int(_value_by_name(header, row, "attack"), 20)
+		d.defense = _to_int(_value_by_name(header, row, "defense"), 5)
+		d.move_range = _to_int(_value_by_name(header, row, "move_range"), 4)
+		d.attack_range = _to_int(_value_by_name(header, row, "attack_range"), 1)
+		d.jump_height = _to_int(_value_by_name(header, row, "jump_height"), 2)
+		d.max_ap = _to_int(_value_by_name(header, row, "max_ap"), 4)
+		d.ap_per_turn = _to_int(_value_by_name(header, row, "ap_per_turn"), 4)
+		d.move_ap_cost = _to_int(_value_by_name(header, row, "move_ap_cost"), 1)
+		d.move_rate = _to_int(_value_by_name(header, row, "move_rate"), 3)
+		d.speed = _to_int(_value_by_name(header, row, "speed"), 10)
+		d.skills = _parse_skills(_value_by_name(header, row, "skills"))
+
+		result[id] = d
+
+	return result
+
+static func _value_by_name(header: Array, row: Array, name: String) -> String:
+	var idx := header.find(name)
+	if idx == -1:
+		return ""
+	if idx >= row.size():
+		return ""
+	return String(row[idx]).strip_edges()
+
+static func _to_int(text: String, fallback: int) -> int:
+	if text == "":
+		return fallback
+	if text.is_valid_int():
+		return int(text)
+	return fallback
+
+static func _parse_skills(text: String) -> Array:
+	var out: Array = []
+	if text == "":
+		return out
+
+	var tokens := text.split("|", false)
+	for token in tokens:
+		var key := String(token).strip_edges().to_lower()
+		if key == "":
+			continue
+		if not SKILL_PATHS.has(key):
+			push_warning("Unknown skill key in CSV: %s" % key)
+			continue
+		var res := load(SKILL_PATHS[key])
+		if res != null:
+			out.append(res)
+	return out

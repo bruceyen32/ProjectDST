@@ -1,0 +1,8 @@
+id,unit_name_key,team,max_hp,attack,defense,move_range,attack_range,jump_height,max_ap,ap_per_turn,move_ap_cost,move_rate,speed,skills
+player_eir,unit.player_eir.name,0,120,28,8,4,1,2,6,4,1,1,12,slash|push|fireball
+player_lena,unit.player_lena.name,0,120,28,8,4,1,2,6,4,1,1,8,slash|push|fireball
+enemy_archer_fast,unit.enemy_archer_fast.name,1,60,15,3,3,2,2,3,3,1,1,11,
+enemy_warrior,unit.enemy_warrior.name,1,90,22,3,3,1,2,3,3,1,1,7,
+enemy_archer_scout,unit.enemy_archer_scout.name,1,55,17,3,4,2,2,3,3,1,1,9,
+test_player_eir,unit.player_eir.name,0,120,25,8,8,1,2,6,4,1,1,12,
+test_player_lena,unit.player_lena.name,0,120,25,8,8,1,2,6,4,1,1,8,

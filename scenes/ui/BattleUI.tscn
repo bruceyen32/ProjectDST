@@ -1,0 +1,179 @@
+[gd_scene load_steps=2 format=3 uid="uid://battle_ui"]
+
+[ext_resource type="Script" path="res://scripts/ui/BattleUI.gd" id="1_script"]
+
+[node name="BattleUI" type="CanvasLayer"]
+script = ExtResource("1_script")
+
+[node name="MainHUD" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ActionPanel" type="PanelContainer" parent="MainHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -130.0
+grow_vertical = 0
+
+[node name="ActionVBox" type="VBoxContainer" parent="MainHUD/ActionPanel"]
+layout_mode = 2
+
+[node name="BtnRow" type="HBoxContainer" parent="MainHUD/ActionPanel/ActionVBox"]
+layout_mode = 2
+
+[node name="BtnMove" type="Button" parent="MainHUD/ActionPanel/ActionVBox/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "移動"
+custom_minimum_size = Vector2(70, 40)
+
+[node name="BtnAttack" type="Button" parent="MainHUD/ActionPanel/ActionVBox/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "攻擊"
+custom_minimum_size = Vector2(70, 40)
+
+[node name="BtnEndTurn" type="Button" parent="MainHUD/ActionPanel/ActionVBox/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "結束回合"
+custom_minimum_size = Vector2(90, 40)
+
+[node name="SkillContainer" type="HBoxContainer" parent="MainHUD/ActionPanel/ActionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="UnitInfoPanel" type="PanelContainer" parent="MainHUD"]
+unique_name_in_owner = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -130.0
+grow_vertical = 0
+
+[node name="UnitInfoLabel" type="RichTextLabel" parent="MainHUD/UnitInfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+text = "[b]選擇單位[/b]"
+
+[node name="HoverInfoPanel" type="PanelContainer" parent="MainHUD"]
+unique_name_in_owner = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -260.0
+offset_bottom = -138.0
+grow_vertical = 0
+
+[node name="HoverInfoLabel" type="RichTextLabel" parent="MainHUD/HoverInfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+text = "[b]角色預覽[/b]\n滑鼠移到角色格可查看基礎資訊"
+
+[node name="RoundPanel" type="PanelContainer" parent="MainHUD"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -60.0
+offset_top = 8.0
+offset_right = 60.0
+offset_bottom = 40.0
+grow_horizontal = 2
+
+[node name="RoundLabel" type="Label" parent="MainHUD/RoundPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Round 1"
+horizontal_alignment = 1
+
+[node name="TurnOrderPanel" type="PanelContainer" parent="MainHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 8.0
+offset_top = 58.0
+offset_right = 130.0
+offset_bottom = 300.0
+
+[node name="TurnOrderVBox" type="VBoxContainer" parent="MainHUD/TurnOrderPanel"]
+layout_mode = 2
+
+[node name="TurnTitle" type="Label" parent="MainHUD/TurnOrderPanel/TurnOrderVBox"]
+layout_mode = 2
+text = "行動順序"
+
+[node name="BattleLogPanel" type="PanelContainer" parent="MainHUD"]
+layout_mode = 1
+anchors_preset = 4
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -230.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 220.0
+grow_horizontal = 0
+
+[node name="BattleLog" type="RichTextLabel" parent="MainHUD/BattleLogPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+bbcode_enabled = true
+scroll_following = true
+text = "[b]── 戰鬥開始 ──[/b]"
+
+[node name="ResultOverlay" type="PanelContainer" parent="MainHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -80.0
+offset_right = 150.0
+offset_bottom = 80.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultVBox" type="VBoxContainer" parent="MainHUD/ResultOverlay"]
+layout_mode = 2
+
+[node name="ResultLabel" type="Label" parent="MainHUD/ResultOverlay/ResultVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "勝利！"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnRestart" type="Button" parent="MainHUD/ResultOverlay/ResultVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "重新開始"

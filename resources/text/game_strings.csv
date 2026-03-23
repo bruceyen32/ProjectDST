@@ -1,0 +1,12 @@
+key,zh_TW,en
+unit.player_eir.name,艾爾,Eir
+unit.player_lena.name,蓮娜,Lena
+unit.enemy_archer_fast.name,哥布林弓手,Goblin Archer
+unit.enemy_warrior.name,地精戰士,Goblin Warrior
+unit.enemy_archer_scout.name,哥布林斥候,Goblin Scout
+skill.slash.name,衝擊斬,Impact Slash
+skill.slash.desc,對相鄰敵人造成 150% 攻擊力傷害,Deal 150% attack damage to an adjacent enemy
+skill.push.name,推擊,Force Push
+skill.push.desc,推開目標 2 格，若撞牆造成額外碰撞傷害,Push the target back 2 tiles and deal bonus collision damage on impact
+skill.fireball.name,火球術,Fireball
+skill.fireball.desc,對目標格周圍 1 格範圍造成火焰傷害,Deal fire damage in a 1-tile area around the target cell

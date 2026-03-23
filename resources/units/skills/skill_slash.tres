@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name = ""
+skill_name_key = "skill.slash.name"
+description = ""
+description_key = "skill.slash.desc"
+ap_cost = 2
+range = 1
+area_radius = 0
+target_type = 0
+damage_type = 0
+base_damage = 0
+damage_multiplier = 1.5
+knockback_force = 0
