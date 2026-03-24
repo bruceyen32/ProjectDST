@@ -1,0 +1,5 @@
+id,class_name_key,fallback_class_name,description_key,primary_stat,skill_ids
+warrior,class.warrior.name,Warrior,class.warrior.desc,str,slash|push
+mage,class.mage.name,Mage,class.mage.desc,int,fireball|rainstorm
+rogue,class.rogue.name,Rogue,class.rogue.desc,dex,slash
+cleric,class.cleric.name,Cleric,class.cleric.desc,int,

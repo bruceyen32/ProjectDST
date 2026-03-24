@@ -4,12 +4,15 @@
 [ext_resource type="Script" uid="uid://clg7jcdon01kq" path="res://scripts/battle/BattleManager.gd" id="2_manager"]
 [ext_resource type="Script" uid="uid://5tn56t7txxug" path="res://scripts/battle/IsoGrid.gd" id="3_grid"]
 [ext_resource type="Script" uid="uid://ch1mtbhdxty6g" path="res://scripts/battle/GridInputHandler.gd" id="4_input"]
-[ext_resource type="Script" uid="uid://lmu07ps0dve8" path="res://scripts/ui/BattleUI.gd" id="5_ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/BattleUI.tscn" id="5_ui"]
+[ext_resource type="Script" path="res://scripts/battle/MapCameraController.gd" id="6_camera"]
 
 [node name="HighlandTestScene" type="Node2D" unique_id=323448471]
 script = ExtResource("1_scene")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=901732412]
+script = ExtResource("6_camera")
+grid_path = NodePath("../BattleManager/IsoGrid")
 zoom = Vector2(1.5, 1.5)
 
 [node name="GridInputHandler" type="Node2D" parent="." unique_id=1165215794]
@@ -27,159 +30,4 @@ script = ExtResource("3_grid")
 
 [node name="UnitsLayer" type="Node2D" parent="BattleManager" unique_id=1802712690]
 
-[node name="BattleUI" type="CanvasLayer" parent="BattleManager" unique_id=615459101]
-script = ExtResource("5_ui")
-
-[node name="MainHUD" type="Control" parent="BattleManager/BattleUI" unique_id=25146610]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="ActionPanel" type="PanelContainer" parent="BattleManager/BattleUI/MainHUD" unique_id=1134294329]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = -1
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_top = -130.0
-grow_horizontal = 2
-grow_vertical = 0
-
-[node name="ActionVBox" type="VBoxContainer" parent="BattleManager/BattleUI/MainHUD/ActionPanel" unique_id=1215148284]
-layout_mode = 2
-
-[node name="BtnRow" type="HBoxContainer" parent="BattleManager/BattleUI/MainHUD/ActionPanel/ActionVBox" unique_id=1118080138]
-layout_mode = 2
-
-[node name="BtnMove" type="Button" parent="BattleManager/BattleUI/MainHUD/ActionPanel/ActionVBox/BtnRow" unique_id=1090196655]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(70, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "移動"
-
-[node name="BtnAttack" type="Button" parent="BattleManager/BattleUI/MainHUD/ActionPanel/ActionVBox/BtnRow" unique_id=419358422]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(70, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "攻擊"
-
-[node name="BtnEndTurn" type="Button" parent="BattleManager/BattleUI/MainHUD/ActionPanel/ActionVBox/BtnRow" unique_id=1962703486]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(90, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "結束回合"
-
-[node name="SkillContainer" type="HBoxContainer" parent="BattleManager/BattleUI/MainHUD/ActionPanel/ActionVBox" unique_id=2082265240]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="UnitInfoPanel" type="PanelContainer" parent="BattleManager/BattleUI/MainHUD" unique_id=1844725275]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -130.0
-grow_horizontal = 2
-grow_vertical = 0
-
-[node name="UnitInfoLabel" type="RichTextLabel" parent="BattleManager/BattleUI/MainHUD/UnitInfoPanel" unique_id=1232241368]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-text = "[b]選擇單位[/b]"
-
-[node name="RoundPanel" type="PanelContainer" parent="BattleManager/BattleUI/MainHUD" unique_id=1617260328]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -60.0
-offset_top = 8.0
-offset_right = 60.0
-offset_bottom = 40.0
-grow_horizontal = 2
-
-[node name="RoundLabel" type="Label" parent="BattleManager/BattleUI/MainHUD/RoundPanel" unique_id=519102000]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Round 1"
-horizontal_alignment = 1
-
-[node name="TurnOrderPanel" type="PanelContainer" parent="BattleManager/BattleUI/MainHUD" unique_id=867644611]
-unique_name_in_owner = true
-layout_mode = 1
-offset_left = 8.0
-offset_top = 58.0
-offset_right = 196.0
-offset_bottom = 300.0
-grow_horizontal = 0
-
-[node name="TurnOrderVBox" type="VBoxContainer" parent="BattleManager/BattleUI/MainHUD/TurnOrderPanel" unique_id=1663248348]
-layout_mode = 2
-
-[node name="TurnTitle" type="Label" parent="BattleManager/BattleUI/MainHUD/TurnOrderPanel/TurnOrderVBox" unique_id=1884499022]
-layout_mode = 2
-text = "行動順序"
-
-[node name="BattleLogPanel" type="PanelContainer" parent="BattleManager/BattleUI/MainHUD" unique_id=292108982]
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -238.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 230.0
-grow_horizontal = 0
-grow_vertical = 2
-
-[node name="BattleLog" type="RichTextLabel" parent="BattleManager/BattleUI/MainHUD/BattleLogPanel" unique_id=1152491371]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(228, 0)
-layout_mode = 2
-bbcode_enabled = true
-text = "[b]── 戰鬥開始 ──[/b]"
-scroll_following = true
-
-[node name="ResultOverlay" type="PanelContainer" parent="BattleManager/BattleUI/MainHUD" unique_id=1125672181]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -80.0
-offset_right = 150.0
-offset_bottom = 80.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="ResultVBox" type="VBoxContainer" parent="BattleManager/BattleUI/MainHUD/ResultOverlay" unique_id=795478894]
-layout_mode = 2
-
-[node name="ResultLabel" type="Label" parent="BattleManager/BattleUI/MainHUD/ResultOverlay/ResultVBox" unique_id=1336724144]
-unique_name_in_owner = true
-layout_mode = 2
-text = "???"
-horizontal_alignment = 1
-
-[node name="BtnRestart" type="Button" parent="BattleManager/BattleUI/MainHUD/ResultOverlay/ResultVBox" unique_id=665635113]
-unique_name_in_owner = true
-layout_mode = 2
-text = "重新開始"
+[node name="BattleUI" parent="BattleManager" instance=ExtResource("5_ui")]

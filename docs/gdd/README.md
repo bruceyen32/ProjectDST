@@ -1,0 +1,15 @@
+# 📜 遊戲設計文件 (GDD)：《龍魂戰棋》
+**(專案代號：Project DST)**
+
+本目錄為拆分後的 GDD 章節索引。各章內容已獨立成檔，方便逐章維護、討論與擴寫。
+
+## 章節索引
+1. [01-overview.md](01-overview.md)
+2. [02-core-gameplay-loop.md](02-core-gameplay-loop.md)
+3. [03-core-combat-system.md](03-core-combat-system.md)
+4. [04-equipment-and-build-system.md](04-equipment-and-build-system.md)
+5. [05-world-and-narrative.md](05-world-and-narrative.md)
+6. [06-defeat-and-recovery.md](06-defeat-and-recovery.md)
+7. [07-enemy-and-pacing.md](07-enemy-and-pacing.md)
+8. [08-endgame-async-pvp.md](08-endgame-async-pvp.md)
+9. [09-technical-guidelines.md](09-technical-guidelines.md)

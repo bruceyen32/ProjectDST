@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="BattleUILayoutConfig" format=3 uid="uid://c12cuyf8gn7rd"]
+
+[ext_resource type="Script" uid="uid://3ofe6yk151j1" path="res://scripts/ui/BattleUILayoutConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")

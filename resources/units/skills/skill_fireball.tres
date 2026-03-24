@@ -16,3 +16,6 @@ damage_type = 1
 base_damage = 35
 damage_multiplier = 0.8
 knockback_force = 0
+can_target_empty_cell = true
+surface_effect = "fire"
+surface_effect_when_hit = ""

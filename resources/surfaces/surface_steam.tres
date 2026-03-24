@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/SurfaceData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+surface_id = "steam"
+display_name = "蒸汽雲"
+description = "阻擋遠程視線，造成鎖定困難。"
+move_cost_multiplier = 1.0
+displacement_immune = false
+slip_chance = 0.0
+step_damage = 0
+blocks_line_of_sight = true
+tags = PackedStringArray("遮蔽", "視線阻斷")
+tint = Color(0.75, 0.75, 0.75, 0.42)

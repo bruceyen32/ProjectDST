@@ -6,6 +6,17 @@ extends Node2D
 
 @onready var EventBus: Node = get_node("/root/EventBus")
 
+const SurfaceData = preload("res://scripts/battle/SurfaceData.gd")
+const SURFACE_WATER: SurfaceData = preload("res://resources/surfaces/surface_water.tres")
+const SURFACE_FIRE: SurfaceData = preload("res://resources/surfaces/surface_fire.tres")
+const SURFACE_MUD: SurfaceData = preload("res://resources/surfaces/surface_mud.tres")
+const SURFACE_OIL: SurfaceData = preload("res://resources/surfaces/surface_oil.tres")
+const SURFACE_ICE: SurfaceData = preload("res://resources/surfaces/surface_ice.tres")
+const SURFACE_ELECTRIFIED_WATER: SurfaceData = preload("res://resources/surfaces/surface_electrified_water.tres")
+const SURFACE_STEAM: SurfaceData = preload("res://resources/surfaces/surface_steam.tres")
+const SURFACE_EXPLOSION: SurfaceData = preload("res://resources/surfaces/surface_explosion.tres")
+const SURFACE_NONE := "none"
+
 # ── 格子尺寸設定（等距菱形）─────────────────────────────────
 @export var tile_width: int = 64
 @export var tile_height: int = 32
@@ -13,6 +24,7 @@ extends Node2D
 @export var map_height: int = 10
 @export var elevation_step: int = 18
 @export_enum("4-way", "8-way") var movement_directions: int = 1
+@export var fire_duration_rounds: int = 3
 
 # ── 子節點引用 ────────────────────────────────────────────────
 @onready var tile_container: Node2D = $TileContainer
@@ -27,6 +39,9 @@ var unit_on_cell: Dictionary = {}
 var obstacle_cells: Dictionary = {}
 var terrain_height: Dictionary = {}
 var ramp_cells: Dictionary = {}
+var cell_surfaces: Dictionary = {}
+var surface_duration_rounds: Dictionary = {}
+var surface_catalog: Dictionary = {}
 
 # ── 高亮顏色定義 ──────────────────────────────────────────────
 const COLOR_MOVE   := Color(0.2, 0.6, 1.0, 0.5)    # 藍色 = 可移動
@@ -50,6 +65,7 @@ var _hovered_cell: Vector2i = Vector2i(-1, -1)     # 目前懸停格子
 
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
+	_setup_surface_catalog()
 	obstacle_layer = Node2D.new()
 	obstacle_layer.name = "ObstacleLayer"
 	add_child(obstacle_layer)
@@ -112,6 +128,93 @@ func is_valid_cell(cell: Vector2i) -> bool:
 
 func is_walkable(cell: Vector2i) -> bool:
 	return is_valid_cell(cell) and not obstacle_cells.has(cell) and not unit_on_cell.has(cell)
+
+func _setup_surface_catalog() -> void:
+	_register_surface(SURFACE_WATER)
+	_register_surface(SURFACE_FIRE)
+	_register_surface(SURFACE_MUD)
+	_register_surface(SURFACE_OIL)
+	_register_surface(SURFACE_ICE)
+	_register_surface(SURFACE_ELECTRIFIED_WATER)
+	_register_surface(SURFACE_STEAM)
+	_register_surface(SURFACE_EXPLOSION)
+
+func _register_surface(surface: SurfaceData) -> void:
+	if surface == null:
+		return
+	surface_catalog[surface.surface_id] = surface
+
+func set_cell_surface(cell: Vector2i, surface_id: String) -> void:
+	if not is_valid_cell(cell):
+		return
+	if surface_id == SURFACE_NONE or surface_id.is_empty():
+		cell_surfaces.erase(cell)
+		surface_duration_rounds.erase(cell)
+		return
+	if not surface_catalog.has(surface_id):
+		push_warning("Unknown surface id: %s" % surface_id)
+		return
+	cell_surfaces[cell] = surface_id
+	if surface_id == "fire":
+		surface_duration_rounds[cell] = maxi(1, fire_duration_rounds)
+	else:
+		surface_duration_rounds.erase(cell)
+
+func clear_cell_surface(cell: Vector2i) -> void:
+	if is_valid_cell(cell):
+		cell_surfaces.erase(cell)
+		surface_duration_rounds.erase(cell)
+
+func clear_all_surfaces() -> void:
+	cell_surfaces.clear()
+	surface_duration_rounds.clear()
+
+func get_cell_surface_id(cell: Vector2i) -> String:
+	if not is_valid_cell(cell):
+		return SURFACE_NONE
+	return String(cell_surfaces.get(cell, SURFACE_NONE))
+
+func get_surface_data(surface_id: String) -> SurfaceData:
+	if surface_id == SURFACE_NONE:
+		return null
+	return surface_catalog.get(surface_id, null)
+
+func get_cell_surface_data(cell: Vector2i) -> SurfaceData:
+	return get_surface_data(get_cell_surface_id(cell))
+
+func get_surface_move_multiplier(cell: Vector2i) -> float:
+	var surface = get_cell_surface_data(cell)
+	if surface == null:
+		return 1.0
+	return maxf(0.25, surface.move_cost_multiplier)
+
+func is_displacement_blocked(cell: Vector2i) -> bool:
+	var surface = get_cell_surface_data(cell)
+	return surface != null and surface.displacement_immune
+
+func get_surface_hover_text(cell: Vector2i) -> String:
+	var surface = get_cell_surface_data(cell)
+	if surface == null:
+		return "地表: 一般地面"
+
+	var lines: Array[String] = ["地表: %s" % surface.display_name]
+	if not surface.description.is_empty():
+		lines.append(surface.description)
+	if surface.move_cost_multiplier != 1.0:
+		lines.append("移動倍率 x%.1f" % surface.move_cost_multiplier)
+	if surface.displacement_immune:
+		lines.append("站位效果: 免疫位移")
+	if surface.slip_chance > 0.0:
+		lines.append("滑倒機率 %.0f%%" % (surface.slip_chance * 100.0))
+	if surface.step_damage > 0:
+		lines.append("踩踏傷害 %d" % surface.step_damage)
+	if surface.surface_id == "fire" and surface_duration_rounds.has(cell):
+		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
+	if surface.blocks_line_of_sight:
+		lines.append("效果: 阻擋視線")
+	if not surface.tags.is_empty():
+		lines.append("標籤: %s" % ",".join(surface.tags))
+	return "\n".join(lines)
 
 func set_cell_height(cell: Vector2i, height: int) -> void:
 	if not is_valid_cell(cell):
@@ -329,9 +432,11 @@ func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null) -> A
 func get_step_buffer_cost(from_cell: Vector2i, to_cell: Vector2i) -> int:
 	var from_h = get_cell_height(from_cell)
 	var to_h = get_cell_height(to_cell)
+	var base_cost = 1
 	if to_h > from_h:
-		return 2  # 爬坡額外 +1
-	return 1
+		base_cost = 2  # 爬坡額外 +1
+	var move_multiplier = get_surface_move_multiplier(to_cell)
+	return maxi(1, ceili(float(base_cost) * move_multiplier))
 
 ## 向下相容別名
 func get_step_ap_cost(from_cell: Vector2i, to_cell: Vector2i) -> int:
@@ -562,6 +667,9 @@ func draw_base_map() -> void:
 			var base_color = Color(0.25, 0.35, 0.22, 1.0) if is_even else Color(0.2, 0.28, 0.18, 1.0)
 			if is_ramp_cell(cell):
 				base_color = Color(0.45, 0.32, 0.18, 1.0)
+			var surface = get_cell_surface_data(cell)
+			if surface != null:
+				base_color = base_color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
 			poly.color = base_color.lightened(h * 0.12)
 			poly.z_as_relative = false
 			poly.z_index = (x + y) * 4 - h * 2
@@ -656,3 +764,53 @@ func _get_edge_segment(cell: Vector2i, dir: Vector2i) -> PackedVector2Array:
 	if dir == Vector2i(0, 1):
 		return PackedVector2Array([center + Vector2(0, hh), center + Vector2(-hw, 0)])
 	return PackedVector2Array([center + Vector2(0, -hh), center + Vector2(hw, 0)])
+
+## 尋找從 origin 開始連通的所有相同地表（BFS Flood Fill）
+func find_connected_surfaces(origin: Vector2i, search_surface_id: String) -> Array[Vector2i]:
+	if not is_valid_cell(origin):
+		return []
+	if get_cell_surface_id(origin) != search_surface_id:
+		return []
+
+	var visited: Dictionary = {origin: true}
+	var queue: Array[Vector2i] = [origin]
+	var result: Array[Vector2i] = [origin]
+	var directions = _get_move_directions()
+
+	while queue.size() > 0:
+		var cell = queue.pop_front()
+		for dir in directions:
+			var next = cell + dir
+			if visited.has(next):
+				continue
+			if not is_valid_cell(next):
+				continue
+			if get_cell_surface_id(next) != search_surface_id:
+				continue
+
+			visited[next] = true
+			queue.append(next)
+			result.append(next)
+
+	return result
+
+## 批量轉換地表
+func convert_surfaces(cells: Array, from_surface_id: String, to_surface_id: String) -> void:
+	for cell in cells:
+		if is_valid_cell(cell) and get_cell_surface_id(cell) == from_surface_id:
+			set_cell_surface(cell, to_surface_id)
+
+func advance_surface_round() -> void:
+	var to_clear: Array = []
+	for cell in cell_surfaces.keys():
+		if get_cell_surface_id(cell) != "fire":
+			continue
+		var rounds_left = int(surface_duration_rounds.get(cell, maxi(1, fire_duration_rounds))) - 1
+		if rounds_left <= 0:
+			to_clear.append(cell)
+		else:
+			surface_duration_rounds[cell] = rounds_left
+	for cell in to_clear:
+		clear_cell_surface(cell)
+	if not to_clear.is_empty():
+		draw_base_map()

@@ -18,6 +18,8 @@ var elevation_level: int = 0
 var has_moved: bool = false              # ?砍???血歇蝘餃?
 var has_acted: bool = false             # ?砍???血歇雿輻銝餉?銵?嚗????餅?嚗?
 var is_alive: bool = true
+var pending_death: bool = false
+var wet_rounds: int = 0
 var movement_buffer: int = 0            # 剩餘移動配額（回合開始時歸零, GDD 3.6）
 var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP，避免開場重複加值
 # ?? 摮?暺??剁??典?臭葉閮剔蔭嚗????????????????????????????????
@@ -27,9 +29,12 @@ var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP�
 @onready var unit_name_label: Label = $UnitNameLabel
 @onready var selection_ring: Node2D = $SelectionRing
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
+var _wet_icon_bg: ColorRect = null
+var _wet_icon_label: Label = null
 
 # ?????????????????????????????????????????????????????????????
 func _ready() -> void:
+	_setup_status_icons()
 	if data:
 		_initialize_from_data()
 
@@ -43,6 +48,7 @@ func _initialize_from_data() -> void:
 	_sync_depth()
 	_update_health_bar()
 	_update_ap_label()
+	_update_status_icons()
 
 # ?? ????嚗???AP嚗??? AP嚗?銝??????????????????
 func start_turn() -> void:
@@ -51,11 +57,14 @@ func start_turn() -> void:
 		_is_first_turn = false
 	else:
 		current_ap = min(current_ap + data.ap_per_turn, data.max_ap)
+	if wet_rounds > 0:
+		wet_rounds -= 1
 	has_moved = false
 	has_acted = false
 	movement_buffer = 0
 	EventBus.unit_ap_changed.emit(self, old_ap, current_ap)
 	_update_ap_label()
+	_update_status_icons()
 
 # ?? 瘨?AP ????????????????????????????????????????????????????
 ## ? false 隞?” AP 銝雲
@@ -85,16 +94,21 @@ func consume_movement(buffer_cells: int) -> bool:
 		movement_buffer -= buffer_cells
 	return true
 # ?? ?踹??瑕拿 ??????????????????????????????????????????????????
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, defer_death: bool = false, damage_color: Color = Color.WHITE) -> void:
 	var actual = max(0, amount - data.defense)
 	var old_hp = current_hp
 	current_hp = max(0, current_hp - actual)
 	EventBus.unit_hp_changed.emit(self, old_hp, current_hp)
 	_update_health_bar()
 	_play_hit_flash()
+	# 顯示浮動傷害數字
+	_show_damage_number(actual, damage_color)
 
 	if current_hp <= 0:
-		_die()
+		if defer_death:
+			pending_death = true
+		else:
+			_die()
 
 # ?? 瘝餌? ??????????????????????????????????????????????????????
 func heal(amount: int) -> void:
@@ -129,12 +143,22 @@ func move_along_path(path: Array, world_positions: Array, heights: Array) -> voi
 
 # ?? 甇颱滿?? ??????????????????????????????????????????????????
 func _die() -> void:
+	if not is_alive:
+		return
+	pending_death = false
 	is_alive = false
 	EventBus.unit_died.emit(self)
 	var tween = create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.5)
 	await tween.finished
 	queue_free()
+
+func can_be_displaced() -> bool:
+	return is_alive or pending_death
+
+func resolve_pending_death() -> void:
+	if pending_death and current_hp <= 0:
+		_die()
 
 # ?? ?詨?擃漁 ??????????????????????????????????????????????????
 func set_selected(selected: bool) -> void:
@@ -163,6 +187,103 @@ func _play_hit_flash() -> void:
 	var tween = create_tween()
 	tween.tween_property(self, "modulate", Color.RED, 0.07)
 	tween.tween_property(self, "modulate", Color.WHITE, 0.07)
+
+## 地表傷害（火海 DoT）- 直接傷害，不計防禦
+func apply_surface_damage(amount: int) -> void:
+	var old_hp = current_hp
+	current_hp = max(0, current_hp - amount)
+	EventBus.unit_hp_changed.emit(self, old_hp, current_hp)
+	_update_health_bar()
+	_play_hit_flash()
+	# 橘紅色傷害數字（地表傷害）
+	var surface_damage_color = Color(0.95, 0.28, 0.12, 1.0)  # 火海橘紅
+	_show_damage_number(amount, surface_damage_color)
+
+	if current_hp <= 0:
+		_die()
+
+## 顯示浮動傷害數字（彩色）
+func _show_damage_number(amount: int, color: Color = Color.WHITE) -> void:
+	var label = Label.new()
+	label.text = str(amount)
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", color)
+	label.position = Vector2(0, -20)  # 從角色上方開始
+	add_child(label)
+
+	var tween = create_tween()
+	tween.set_parallel(true)  # 平行動畫：浮起 + 淡出
+	tween.tween_property(label, "position", Vector2(0, -60), 0.8).set_ease(Tween.EASE_IN)
+	tween.tween_property(label, "modulate", Color(color.r, color.g, color.b, 0.0), 0.8)
+
+	await tween.finished
+	label.queue_free()
+
+## 顯示狀態浮動文字（例如：滑倒）
+func show_status_text(text: String, color: Color = Color(1.0, 0.95, 0.45, 1.0)) -> void:
+	var label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_color_override("font_color", color)
+	label.position = Vector2(0, -26)
+	add_child(label)
+
+	var tween = create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(label, "position", Vector2(0, -72), 0.7).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate", Color(color.r, color.g, color.b, 0.0), 0.7)
+
+	await tween.finished
+	label.queue_free()
+
+## 滑倒效果：扣 AP 並播放短暫失衡動畫
+func apply_slip_effect(ap_penalty: int = 1) -> void:
+	if not is_alive:
+		return
+	if ap_penalty > 0:
+		var old_ap = current_ap
+		current_ap = max(0, current_ap - ap_penalty)
+		EventBus.unit_ap_changed.emit(self, old_ap, current_ap)
+		_update_ap_label()
+	await _play_slip_stagger()
+
+func apply_wet(rounds: int = 3) -> void:
+	if not is_alive:
+		return
+	wet_rounds = maxi(wet_rounds, rounds)
+	show_status_text("潮濕", Color(0.46, 0.83, 1.0, 1.0))
+	_update_status_icons()
+
+func has_wet_status() -> bool:
+	return wet_rounds > 0
+
+func _setup_status_icons() -> void:
+	_wet_icon_bg = ColorRect.new()
+	_wet_icon_bg.name = "WetIcon"
+	_wet_icon_bg.size = Vector2(22, 14)
+	_wet_icon_bg.position = Vector2(12, -52)
+	_wet_icon_bg.color = Color(0.2, 0.55, 0.95, 0.9)
+	_wet_icon_bg.visible = false
+	add_child(_wet_icon_bg)
+
+	_wet_icon_label = Label.new()
+	_wet_icon_label.text = "WET"
+	_wet_icon_label.add_theme_font_size_override("font_size", 9)
+	_wet_icon_label.add_theme_color_override("font_color", Color.WHITE)
+	_wet_icon_label.position = Vector2(1, -1)
+	_wet_icon_bg.add_child(_wet_icon_label)
+
+func _update_status_icons() -> void:
+	if _wet_icon_bg != null:
+		_wet_icon_bg.visible = wet_rounds > 0
+
+func _play_slip_stagger() -> void:
+	var base_rotation = rotation
+	var tween = create_tween()
+	tween.tween_property(self, "rotation", base_rotation + 0.18, 0.06).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "rotation", base_rotation - 0.14, 0.08).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, "rotation", base_rotation, 0.06).set_ease(Tween.EASE_IN)
+	await tween.finished
 
 func _depth_for(cell: Vector2i, height: int) -> int:
 	# 高度用加法：良度越高的單位 z 越大，確保展示在暊面之上且不被斷層牆逢住

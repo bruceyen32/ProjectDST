@@ -10,6 +10,8 @@ extends Node2D
 @onready var input_handler = $GridInputHandler
 @onready var camera: Camera2D = $Camera2D
 
+@export var map_size: Vector2i = Vector2i(10, 10)
+
 const UNIT_SCENE = preload("res://scenes/units/BattleUnit.tscn")
 const UNIT_DATA_CSV = "res://resources/units/unit_data.csv"
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
@@ -17,6 +19,7 @@ const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 var _unit_data_by_id: Dictionary = {}
 
 func _ready() -> void:
+	_apply_map_size()
 	_setup_highland_test_terrain()
 	iso_grid.draw_base_map()
 	input_handler.grid = iso_grid
@@ -25,8 +28,7 @@ func _ready() -> void:
 		push_error("No unit data loaded from CSV: %s" % UNIT_DATA_CSV)
 		return
 
-	var map_center = iso_grid.cell_to_world(Vector2i(iso_grid.map_width / 2, iso_grid.map_height / 2))
-	camera.position = map_center
+	_center_camera_to_map()
 
 	# 測試圖只放玩家單位（無敵人），資料由 .tres 載入
 	_spawn_unit_by_id("test_player_eir", Vector2i(2, 5))
@@ -34,6 +36,17 @@ func _ready() -> void:
 
 	battle_ui.battle_manager = battle_manager
 	battle_manager.start_battle()
+
+func _apply_map_size() -> void:
+	iso_grid.map_width = maxi(1, map_size.x)
+	iso_grid.map_height = maxi(1, map_size.y)
+
+func _center_camera_to_map() -> void:
+	var p0 = iso_grid.cell_to_world(Vector2i(0, 0))
+	var p1 = iso_grid.cell_to_world(Vector2i(iso_grid.map_width - 1, iso_grid.map_height - 1))
+	camera.position = (p0 + p1) * 0.5
+	if camera.has_method("refresh_limits"):
+		camera.refresh_limits()
 
 func _spawn_unit_by_id(unit_id: String, grid_pos: Vector2i) -> void:
 	if not _unit_data_by_id.has(unit_id):

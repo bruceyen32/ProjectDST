@@ -3,6 +3,10 @@
 
 extends CanvasLayer
 
+const BattleUILayoutConfig = preload("res://scripts/ui/BattleUILayoutConfig.gd")
+const DEFAULT_UI_LAYOUT: BattleUILayoutConfig = preload("res://resources/ui/battle_ui_layout_config.tres")
+const CHARACTER_PORTRAIT_PANEL_SCENE = preload("res://scenes/ui/CharacterPortraitPanel.tscn")
+
 @onready var EventBus: Node = get_node("/root/EventBus")
 @onready var main_hud: Control = $MainHUD
 
@@ -23,19 +27,32 @@ extends CanvasLayer
 @onready var result_label: Label = %ResultLabel
 @onready var btn_restart: Button = %BtnRestart
 
+@export var layout_config: BattleUILayoutConfig = DEFAULT_UI_LAYOUT
+
 # ── 連結 BattleManager ────────────────────────────────────────
 var battle_manager: Node = null
 
 # ── 回合順序顯示容器 ────────────────────────────────────────
 var turn_order_container: VBoxContainer = null
+var player_portrait_panel: PanelContainer = null
+var player_portrait_container: VBoxContainer = null
 var _focus_unit = null
 var _hover_preview_unit = null
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
 const ENEMY_TURN_COLOR := Color(1.0, 0.7, 0.35)
 
+# ── 標籤配置模式 ────────────────────────────────────────────
+## 開啟動態布局計算（自動調整panel位置以避免重疊）
+## 關閉則保留手動調整的位置
+@export var use_dynamic_layout: bool = false
+
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
 	_ensure_hover_preview_nodes()
+	_ensure_player_portrait_nodes()
+	if use_dynamic_layout:
+		call_deferred("_configure_non_overlapping_layout")
+		get_viewport().size_changed.connect(_configure_non_overlapping_layout)
 
 	# Let clicks on empty HUD space pass through to the battlefield.
 	main_hud.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -70,11 +87,48 @@ func _ready() -> void:
 	EventBus.cell_hovered.connect(_on_cell_hovered)
 	EventBus.round_started.connect(_on_round_started)
 	EventBus.battle_ended.connect(_on_battle_ended)
+	EventBus.battle_started.connect(_on_battle_started)
 
 	result_overlay.visible = false
 	action_panel.visible = false
 	if hover_info_label:
 		hover_info_label.text = "[b]角色預覽[/b]\n滑鼠移到角色格可查看資訊"
+	_refresh_player_portrait_list()
+
+func _configure_non_overlapping_layout() -> void:
+	var cfg = layout_config if layout_config != null else DEFAULT_UI_LAYOUT
+	var viewport_size = get_viewport().get_visible_rect().size
+	var safe_bottom = viewport_size.y - cfg.panel_bottom_safe_margin
+
+	# Turn order panel: place on right side below both round panel and battle log.
+	var log_panel = log_label.get_parent() as Control
+	var round_panel = round_label.get_parent() as Control
+	var log_bottom = log_panel.offset_bottom if log_panel != null else cfg.turn_order_min_top
+	var round_bottom = round_panel.offset_bottom if round_panel != null else cfg.turn_order_min_top
+	var turn_top = maxf(cfg.turn_order_min_top, maxf(log_bottom, round_bottom) + cfg.turn_order_gap_below_battle_log)
+	if turn_top + cfg.turn_order_height > safe_bottom:
+		turn_top = maxf(cfg.turn_order_min_top, safe_bottom - cfg.turn_order_height)
+
+	turn_order_panel.anchor_left = 1.0
+	turn_order_panel.anchor_top = 0.0
+	turn_order_panel.anchor_right = 1.0
+	turn_order_panel.anchor_bottom = 0.0
+	turn_order_panel.offset_left = -(cfg.right_margin + cfg.right_panel_width)
+	turn_order_panel.offset_top = turn_top
+	turn_order_panel.offset_right = -cfg.right_margin
+	turn_order_panel.offset_bottom = turn_top + cfg.turn_order_height
+	turn_order_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+	# Portrait panel: fixed-height panel on left, clamped above bottom action area.
+	var portrait_bottom = minf(cfg.portrait_top + cfg.portrait_height, viewport_size.y - 140.0)
+	player_portrait_panel.anchor_left = 0.0
+	player_portrait_panel.anchor_top = 0.0
+	player_portrait_panel.anchor_right = 0.0
+	player_portrait_panel.anchor_bottom = 0.0
+	player_portrait_panel.offset_left = cfg.portrait_left
+	player_portrait_panel.offset_top = cfg.portrait_top
+	player_portrait_panel.offset_right = cfg.portrait_left + cfg.portrait_width
+	player_portrait_panel.offset_bottom = portrait_bottom
 
 func _ensure_hover_preview_nodes() -> void:
 	if hover_info_label != null:
@@ -103,6 +157,18 @@ func _ensure_hover_preview_nodes() -> void:
 	hover_panel.add_child(label)
 
 	hover_info_label = label
+
+func _ensure_player_portrait_nodes() -> void:
+	if player_portrait_container != null:
+		return
+
+	# Instance the CharacterPortraitPanel prefab
+	player_portrait_panel = CHARACTER_PORTRAIT_PANEL_SCENE.instantiate() as PanelContainer
+	main_hud.add_child(player_portrait_panel)
+
+	# Get the VBox container from the prefab
+	player_portrait_container = player_portrait_panel.get_child(0) as VBoxContainer
+	player_portrait_container.add_theme_constant_override("separation", 6)
 
 func _set_parent_mouse_ignore(node: Node) -> void:
 	if node == null:
@@ -142,7 +208,7 @@ func refresh_skill_buttons(unit) -> void:
 	if unit == null or unit.data == null:
 		return
 
-	for skill_res in unit.data.skills:
+	for skill_res in unit.data.get_effective_skills():
 		if not skill_res is SkillData:
 			continue
 		var skill = skill_res
@@ -165,6 +231,7 @@ func refresh_skill_buttons(unit) -> void:
 func _on_turn_started(unit) -> void:
 	_focus_unit = unit
 	_update_unit_info(_focus_unit)
+	_refresh_player_portrait_list()
 	if unit.data.team == 0:
 		action_panel.visible = true
 		refresh_skill_buttons(unit)
@@ -183,6 +250,7 @@ func _on_unit_hp_changed(unit, old_hp: int, new_hp: int) -> void:
 		_update_unit_info(unit)
 	if unit == _hover_preview_unit:
 		_set_hover_preview(unit)
+	_refresh_player_portrait_list()
 
 func _on_unit_ap_changed(unit, old_ap: int, new_ap: int) -> void:
 	if unit == _focus_unit:
@@ -193,6 +261,7 @@ func _on_unit_ap_changed(unit, old_ap: int, new_ap: int) -> void:
 			btn_attack.disabled = unit.current_ap < 1
 	# 更新回合順序顯示
 	_refresh_turn_order_display()
+	_refresh_player_portrait_list()
 
 func _on_unit_attacked(attacker, target, damage: int) -> void:
 	var reduced = max(0, damage - target.data.defense)
@@ -203,11 +272,16 @@ func _on_unit_died(unit) -> void:
 	if unit == _focus_unit:
 		_update_unit_info(unit)
 	_refresh_turn_order_display()
+	_refresh_player_portrait_list()
 
 func _on_round_started(round_num: int) -> void:
 	round_label.text = "Round %d" % round_num
 	_add_log("\n[b]═══ 第 %d 回合 ═══[/b]" % round_num)
 	_refresh_turn_order_display()
+	_refresh_player_portrait_list()
+
+func _on_battle_started() -> void:
+	_refresh_player_portrait_list()
 
 func _on_battle_ended(winner: String) -> void:
 	action_panel.visible = false
@@ -254,7 +328,11 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 	var unit = grid.get_unit_on_cell(cell)
 	if unit == null or unit.data == null:
 		_hover_preview_unit = null
-		hover_info_label.text = "[b]角色預覽[/b]\n滑鼠移到角色格可查看資訊"
+		hover_info_label.text = "[b]格子(%d,%d)[/b]\n%s" % [
+			cell.x,
+			cell.y,
+			grid.get_surface_hover_text(cell)
+		]
 		return
 	_set_hover_preview(unit)
 
@@ -313,3 +391,75 @@ func _refresh_turn_order_display() -> void:
 		if is_spent:
 			label.modulate = Color(1.0, 1.0, 1.0, 0.5)
 		turn_order_container.add_child(label)
+
+func _refresh_player_portrait_list() -> void:
+	if player_portrait_container == null:
+		return
+
+	for child in player_portrait_container.get_children():
+		child.queue_free()
+
+	var title = Label.new()
+	title.text = "玩家角色"
+	title.add_theme_font_size_override("font_size", 14)
+	player_portrait_container.add_child(title)
+
+	if battle_manager == null:
+		return
+
+	for unit in battle_manager.all_units:
+		if unit == null or not is_instance_valid(unit):
+			continue
+		if unit.data == null or unit.data.team != 0:
+			continue
+
+		var row = HBoxContainer.new()
+		row.custom_minimum_size = Vector2(150, 42)
+		row.add_theme_constant_override("separation", 6)
+
+		var avatar_bg = ColorRect.new()
+		avatar_bg.custom_minimum_size = Vector2(28, 28)
+		avatar_bg.color = Color(0.26, 0.46, 0.8, 1.0)
+		row.add_child(avatar_bg)
+
+		var avatar_label = Label.new()
+		avatar_label.text = unit.data.get_display_name().left(1)
+		avatar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		avatar_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		avatar_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		avatar_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		avatar_bg.add_child(avatar_label)
+
+		var item_btn = Button.new()
+		item_btn.custom_minimum_size = Vector2(112, 42)
+		item_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		item_btn.add_theme_font_size_override("font_size", 12)
+		var marker = "●" if unit.is_alive else "✖"
+		item_btn.text = "%s %s\nHP %d/%d" % [
+			marker,
+			unit.data.get_display_name(),
+			unit.current_hp,
+			unit.data.max_hp
+		]
+		if not unit.is_alive:
+			item_btn.disabled = true
+			item_btn.modulate = Color(1.0, 1.0, 1.0, 0.5)
+			avatar_bg.modulate = Color(1.0, 1.0, 1.0, 0.5)
+		item_btn.pressed.connect(func():
+			_focus_camera_on_unit(unit)
+		)
+		row.add_child(item_btn)
+		player_portrait_container.add_child(row)
+
+func _focus_camera_on_unit(unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	if battle_manager == null:
+		return
+	var camera = battle_manager.get_node_or_null("../Camera2D")
+	if camera == null:
+		return
+	if camera.has_method("focus_on_unit"):
+		camera.focus_on_unit(unit, 0.15)
+	elif camera is Camera2D:
+		(camera as Camera2D).position = unit.global_position

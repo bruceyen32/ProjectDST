@@ -33,7 +33,19 @@ const GameText = preload("res://scripts/localization/GameText.gd")
 
 # ── 技能列表 ──────────────────────────────────────────────────
 @export_group("Skills")
-@export var skills: Array = []  # 掛載 SkillData 陣列
+@export var skills: Array = []           # 職業基礎技能（由 ClassDataLoader 填入）
+
+# ── 職業系統（對應 GDD 4.2）──────────────────────────────────
+@export_group("Class System")
+@export var class_id: String = ""        # 職業 ID（對應 class_data.csv）；空 = 無職業
+
+# ── 裝備技能（對應 GDD 4.3，預留）────────────────────────────
+@export_group("Equipment")
+@export var equipment_skills: Array = [] # 裝備詞綴注入的技能（目前為空，裝備系統完成後填充）
+
+## 本回合全部可用技能 = 職業技能 + 裝備技能
+func get_effective_skills() -> Array:
+	return skills + equipment_skills
 
 func get_display_name() -> String:
 	return GameText.text(unit_name_key, unit_name)

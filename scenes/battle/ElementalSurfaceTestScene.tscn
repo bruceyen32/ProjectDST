@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://ctodmksjfxqhb"]
+
+[ext_resource type="Script" uid="uid://ddpb7t0i5upoi" path="res://scripts/battle/ElementalSurfaceTestScene.gd" id="1_scene"]
+[ext_resource type="Script" uid="uid://clg7jcdon01kq" path="res://scripts/battle/BattleManager.gd" id="2_manager"]
+[ext_resource type="Script" uid="uid://5tn56t7txxug" path="res://scripts/battle/IsoGrid.gd" id="3_grid"]
+[ext_resource type="Script" uid="uid://ch1mtbhdxty6g" path="res://scripts/battle/GridInputHandler.gd" id="4_input"]
+[ext_resource type="PackedScene" path="res://scenes/ui/BattleUI.tscn" id="5_ui"]
+[ext_resource type="Script" uid="uid://dqxfw4qx8m82b" path="res://scripts/battle/MapCameraController.gd" id="6_camera"]
+
+[node name="ElementalSurfaceTestScene" type="Node2D" unique_id=323448471]
+script = ExtResource("1_scene")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=901732412]
+zoom = Vector2(1.5, 1.5)
+script = ExtResource("6_camera")
+grid_path = NodePath("../BattleManager/IsoGrid")
+
+[node name="GridInputHandler" type="Node2D" parent="." unique_id=1165215794]
+script = ExtResource("4_input")
+
+[node name="BattleManager" type="Node" parent="." unique_id=2118372305]
+script = ExtResource("2_manager")
+
+[node name="IsoGrid" type="Node2D" parent="BattleManager" unique_id=1958351618]
+script = ExtResource("3_grid")
+
+[node name="TileContainer" type="Node2D" parent="BattleManager/IsoGrid" unique_id=1070131008]
+
+[node name="HighlightLayer" type="Node2D" parent="BattleManager/IsoGrid" unique_id=846096933]
+
+[node name="UnitsLayer" type="Node2D" parent="BattleManager" unique_id=1802712690]
+
+[node name="BattleUI" parent="BattleManager" instance=ExtResource("5_ui")]

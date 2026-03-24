@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/SurfaceData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+surface_id = "water"
+display_name = "水域"
+description = "踩踏附加潮濕，為多數元素反應基底。"
+move_cost_multiplier = 1.0
+displacement_immune = false
+slip_chance = 0.0
+step_damage = 0
+blocks_line_of_sight = false
+tags = PackedStringArray("潮濕")
+tint = Color(0.2, 0.45, 0.8, 0.4)

@@ -22,6 +22,11 @@ enum DamageType {
 	HEAL,            # 負傷害（治療）
 }
 
+enum EffectPattern {
+	SINGLE,
+	FRONT_SWEEP_3,
+}
+
 # ── 基本資訊 ──────────────────────────────────────────────────
 @export var skill_name: String = "Attack"
 @export var skill_name_key: String = "skill.attack.name"
@@ -38,6 +43,7 @@ enum DamageType {
 @export var range: int = 1               # 施放距離（曼哈頓距離）
 @export var area_radius: int = 0         # AoE 半徑（0 = 單格）
 @export var target_type: TargetType = TargetType.SINGLE_ENEMY
+@export var effect_pattern: EffectPattern = EffectPattern.SINGLE
 
 # ── 傷害 ──────────────────────────────────────────────────────
 @export_group("Damage")
@@ -48,6 +54,12 @@ enum DamageType {
 # ── 位移效果（對應 GDD 3.2）──────────────────────────────────
 @export_group("Displacement")
 @export var knockback_force: int = 0     # 推擊格數（正 = 遠離，負 = 拉近）
+
+# ── 地表效果（對應 GDD 3.3）──────────────────────────────────
+@export_group("Surface Effects")
+@export var can_target_empty_cell: bool = false  # 是否可對空地施放（無敵單位）
+@export var surface_effect: String = ""  # 轉換地表 ID（空 = 無效果；例 "fire" 將油汙轉為火海）
+@export var surface_effect_when_hit: String = ""  # 擊中地表後轉換為（例 "fire"）
 
 func get_display_name() -> String:
 	return GameText.text(skill_name_key, skill_name)

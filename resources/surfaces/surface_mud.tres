@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/SurfaceData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+surface_id = "mud"
+display_name = "泥沼"
+description = "移動成本加倍，站在上方時免疫強制位移。"
+move_cost_multiplier = 2.0
+displacement_immune = true
+slip_chance = 0.0
+step_damage = 0
+blocks_line_of_sight = false
+tags = PackedStringArray("泥濘", "位移免疫")
+tint = Color(0.36, 0.26, 0.15, 0.5)

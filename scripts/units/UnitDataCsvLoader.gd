@@ -1,11 +1,8 @@
 ## UnitDataCsvLoader.gd — 從單一 CSV 載入角色資料為 UnitData
 extends RefCounted
 
-const SKILL_PATHS := {
-	"slash": "res://resources/units/skills/skill_slash.tres",
-	"push": "res://resources/units/skills/skill_push.tres",
-	"fireball": "res://resources/units/skills/skill_fireball.tres",
-}
+const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
+const ClassDataLoader    = preload("res://scripts/units/ClassDataLoader.gd")
 
 static func load_units(csv_path: String) -> Dictionary:
 	var result: Dictionary = {}
@@ -45,7 +42,19 @@ static func load_units(csv_path: String) -> Dictionary:
 		d.move_ap_cost = _to_int(_value_by_name(header, row, "move_ap_cost"), 1)
 		d.move_rate = _to_int(_value_by_name(header, row, "move_rate"), 3)
 		d.speed = _to_int(_value_by_name(header, row, "speed"), 10)
-		d.skills = _parse_skills(_value_by_name(header, row, "skills"))
+
+		# 技能載入：優先使用 class_id 對應的職業技能庫；無職業時回退至 skills 欄
+		var cid := _value_by_name(header, row, "class_id")
+		d.class_id = cid
+		if cid != "":
+			var cdata := ClassDataLoader.find_class(cid)
+			if cdata != null:
+				d.skills = cdata.base_skills.duplicate()
+			else:
+				push_warning("Unknown class_id '%s' for unit: %s, falling back to skills column" % [cid, id])
+				d.skills = _parse_skills(_value_by_name(header, row, "skills"))
+		else:
+			d.skills = _parse_skills(_value_by_name(header, row, "skills"))
 
 		result[id] = d
 
@@ -76,10 +85,7 @@ static func _parse_skills(text: String) -> Array:
 		var key := String(token).strip_edges().to_lower()
 		if key == "":
 			continue
-		if not SKILL_PATHS.has(key):
-			push_warning("Unknown skill key in CSV: %s" % key)
-			continue
-		var res := load(SKILL_PATHS[key])
-		if res != null:
-			out.append(res)
+		var skill := SkillDataCsvLoader.load_skill(key)
+		if skill != null:
+			out.append(skill)
 	return out

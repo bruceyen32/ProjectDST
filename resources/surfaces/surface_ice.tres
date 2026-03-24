@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/SurfaceData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+surface_id = "ice"
+display_name = "冰面"
+description = "主動進入時低機率滑倒，並附加寒冷標籤。"
+move_cost_multiplier = 1.0
+displacement_immune = false
+slip_chance = 0.25
+step_damage = 0
+blocks_line_of_sight = false
+tags = PackedStringArray("寒冷", "滑行")
+tint = Color(0.65, 0.88, 0.98, 0.45)
