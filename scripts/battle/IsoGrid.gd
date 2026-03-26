@@ -50,6 +50,7 @@ const COLOR_SKILL  := Color(0.8, 0.2, 1.0, 0.5)    # 紫色 = 技能範圍
 const COLOR_SELECT := Color(1.0, 1.0, 0.0, 0.6)    # 黃色 = 選中單位
 const COLOR_PATH      := Color(0.2, 1.0, 0.5, 0.4)    # 綠色 = 移動路徑
 const COLOR_CURSOR    := Color(1.0, 1.0, 1.0, 0.3)    # 白色 = 游標懸停
+const COLOR_MOVE_PREVIEW := Color(0.62, 0.82, 1.0, 0.38) # 淡青藍 = 移動預覽（單色）
 const COLOR_MOVE_FREE := Color(0.2, 0.9, 0.3, 0.5)    # 綠 = 剩餘配額範圍（免費）
 const COLOR_MOVE_1AP  := Color(0.95, 0.85, 0.1, 0.5)  # 黃 = 需追加 1 AP
 const COLOR_MOVE_2AP  := Color(0.9, 0.45, 0.1, 0.5)   # 橘 = 需追加 2+ AP
@@ -169,6 +170,18 @@ func clear_all_surfaces() -> void:
 	cell_surfaces.clear()
 	surface_duration_rounds.clear()
 
+func reset_level_layout() -> void:
+	clear_highlights()
+	clear_all_surfaces()
+	obstacle_cells.clear()
+	terrain_height.clear()
+	ramp_cells.clear()
+	blocked_cells.clear()
+	unit_on_cell.clear()
+	if obstacle_layer != null:
+		for child in obstacle_layer.get_children():
+			child.queue_free()
+
 func get_cell_surface_id(cell: Vector2i) -> String:
 	if not is_valid_cell(cell):
 		return SURFACE_NONE
@@ -192,7 +205,16 @@ func is_displacement_blocked(cell: Vector2i) -> bool:
 	var surface = get_cell_surface_data(cell)
 	return surface != null and surface.displacement_immune
 
-func get_surface_hover_text(cell: Vector2i) -> String:
+func get_cell_terrain_text(cell: Vector2i) -> String:
+	if not is_valid_cell(cell):
+		return "地形: 無效格"
+	if is_obstacle_cell(cell):
+		return "地形: 障礙物（不可通行）"
+	if is_ramp_cell(cell):
+		return "地形: 斜坡（可通行）"
+	return "地形: 一般地形"
+
+func get_cell_surface_text(cell: Vector2i) -> String:
 	var surface = get_cell_surface_data(cell)
 	if surface == null:
 		return "地表: 一般地面"
@@ -216,6 +238,17 @@ func get_surface_hover_text(cell: Vector2i) -> String:
 		lines.append("標籤: %s" % ",".join(surface.tags))
 	return "\n".join(lines)
 
+func get_cell_hover_text(cell: Vector2i) -> String:
+	var lines: Array[String] = []
+	lines.append(get_cell_terrain_text(cell))
+	lines.append("高度: %d" % get_cell_height(cell))
+	lines.append(get_cell_surface_text(cell))
+	return "\n".join(lines)
+
+func get_surface_hover_text(cell: Vector2i) -> String:
+	# Backward-compatible wrapper.
+	return get_cell_hover_text(cell)
+
 func set_cell_height(cell: Vector2i, height: int) -> void:
 	if not is_valid_cell(cell):
 		return
@@ -238,17 +271,35 @@ func set_ramp_cell(cell: Vector2i, uphill_dir: Vector2i) -> void:
 		return
 
 	var low_h = get_cell_height(low_cell)
-	if get_cell_height(cell) != low_h:
-		terrain_height[cell] = low_h
-
+	var cell_h = get_cell_height(cell)
 	var high_h = get_cell_height(high_cell)
-	if high_h != low_h + 1:
+
+	# Case 1: standard ramp — entry cell is flat ground at the same height as this cell.
+	var low_ok = (cell_h == low_h)
+	# Case 2: chained ramp — the entry cell is itself a ramp going the same direction
+	# one level lower (e.g. ramp 0→1 leading directly into this ramp 1→2).
+	if not low_ok:
+		low_ok = (ramp_cells.get(low_cell, Vector2i.ZERO) == uphill_dir) and (low_h == cell_h - 1)
+
+	if not low_ok:
+		return
+	if high_h != cell_h + 1:
 		return
 
 	ramp_cells[cell] = uphill_dir
 
 func is_ramp_cell(cell: Vector2i) -> bool:
 	return ramp_cells.has(cell)
+
+func get_ramp_uphill_dir(cell: Vector2i) -> Vector2i:
+	if not ramp_cells.has(cell):
+		return Vector2i.ZERO
+	return ramp_cells[cell]
+
+func is_obstacle_cell(cell: Vector2i) -> bool:
+	if not is_valid_cell(cell):
+		return false
+	return obstacle_cells.has(cell)
 
 func _ramp_allows_step(ramp_cell: Vector2i, other_cell: Vector2i) -> bool:
 	if not ramp_cells.has(ramp_cell):
@@ -369,6 +420,25 @@ func _render_obstacle(cell: Vector2i) -> void:
 	outline.default_color = Color(0.1, 0.1, 0.12, 0.9)
 	block.add_child(outline)
 
+	# Functional-test marker: draw a red X on the obstacle ground tile.
+	var cross_a = Line2D.new()
+	cross_a.width = 3.5
+	cross_a.default_color = Color(0.95, 0.12, 0.12, 0.98)
+	cross_a.points = PackedVector2Array([
+		Vector2(-hw * 0.62, -hh * 0.62),
+		Vector2(hw * 0.62, hh * 0.62),
+	])
+	block.add_child(cross_a)
+
+	var cross_b = Line2D.new()
+	cross_b.width = 3.5
+	cross_b.default_color = Color(0.95, 0.12, 0.12, 0.98)
+	cross_b.points = PackedVector2Array([
+		Vector2(hw * 0.62, -hh * 0.62),
+		Vector2(-hw * 0.62, hh * 0.62),
+	])
+	block.add_child(cross_b)
+
 	obstacle_layer.add_child(block)
 
 func set_unit_on_cell(cell: Vector2i, unit) -> void:
@@ -385,6 +455,19 @@ func set_unit_on_cell(cell: Vector2i, unit) -> void:
 func get_unit_on_cell(cell: Vector2i):
 	return unit_on_cell.get(cell, null)
 
+func _get_path_terrain_penalty(cell: Vector2i) -> int:
+	var surface = get_cell_surface_data(cell)
+	if surface == null:
+		return 0
+	var penalty = 0
+	if surface.move_cost_multiplier > 1.0:
+		penalty += maxi(1, ceili((surface.move_cost_multiplier - 1.0) * 10.0))
+	if surface.slip_chance > 0.0:
+		penalty += maxi(1, ceili(surface.slip_chance * 10.0))
+	if surface.step_damage > 0:
+		penalty += surface.step_damage
+	return penalty
+
 func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null) -> Array[Vector2i]:
 	if origin == destination:
 		return []
@@ -393,26 +476,41 @@ func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null) -> A
 	if obstacle_cells.has(destination):
 		return []
 
-	var visited: Dictionary = {origin: true}
+	var best_cost: Dictionary = {origin: 0}
 	var came_from: Dictionary = {}
-	var queue: Array[Vector2i] = [origin]
+	var open: Array[Vector2i] = [origin]
 	var directions = _get_move_directions()
 
-	while not queue.is_empty():
-		var current = queue.pop_front()
+	while not open.is_empty():
+		var best_idx := 0
+		var current: Vector2i = open[0]
+		var current_cost: int = int(best_cost[current])
+		for i in range(1, open.size()):
+			var candidate: Vector2i = open[i]
+			var candidate_cost: int = int(best_cost[candidate])
+			if candidate_cost < current_cost:
+				best_idx = i
+				current = candidate
+				current_cost = candidate_cost
+		open.remove_at(best_idx)
+
 		if current == destination:
 			break
 
 		for direction in directions:
 			var next = current + direction
-			if visited.has(next):
-				continue
 			if not can_traverse(current, next, ignore_unit):
 				continue
 
-			visited[next] = true
+			var step_cost = get_step_buffer_cost(current, next)
+			var new_cost = current_cost + step_cost
+			if best_cost.has(next) and int(best_cost[next]) <= new_cost:
+				continue
+
+			best_cost[next] = new_cost
 			came_from[next] = current
-			queue.append(next)
+			if not open.has(next):
+				open.append(next)
 
 	if not came_from.has(destination):
 		return []
@@ -514,20 +612,11 @@ func get_reachable_tiered(origin: Vector2i, buffer: int, move_rate: int,
 
 	return result
 
-## AP 批發制：依三層顏色繪製移動範圍（GDD 3.6）
-## tiered: { cell: ap_tier } 0=綠(免費) 1=黃(1AP) 2=橘(2+AP)
+## AP 批發制：以單一淡色繪製移動預覽（視覺簡化）
+## tiered: { cell: ap_tier } 僅使用 keys 當作可移動範圍
 func highlight_move_tiered(tiered: Dictionary) -> void:
-	var tier2: Array = []
-	var tier1: Array = []
-	var tier0: Array = []
-	for cell in tiered:
-		match int(tiered[cell]):
-			0: tier0.append(cell)
-			1: tier1.append(cell)
-			_: tier2.append(cell)
-	highlight_cells(tier2, COLOR_MOVE_2AP)
-	highlight_cells(tier1, COLOR_MOVE_1AP)
-	highlight_cells(tier0, COLOR_MOVE_FREE)
+	var cells: Array = tiered.keys()
+	highlight_cells(cells, COLOR_MOVE_PREVIEW)
 
 ## 取得以 origin 為中心，曼哈頓距離 <= max_range 的所有格子（技能/攻擊範圍用）
 func get_cells_in_range(origin: Vector2i, max_range: int, min_range: int = 1) -> Array[Vector2i]:
@@ -557,6 +646,47 @@ func get_cells_in_range_8(origin: Vector2i, max_range: int, min_range: int = 1) 
 ## 取得以 origin 為中心，半徑 radius 的 AoE 格（含中心）
 func get_aoe_cells(origin: Vector2i, radius: int) -> Array[Vector2i]:
 	return get_cells_in_range(origin, radius, 0)
+
+func get_line_cells(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not is_valid_cell(from_cell) or not is_valid_cell(to_cell):
+		return result
+
+	var steps = maxi(abs(to_cell.x - from_cell.x), abs(to_cell.y - from_cell.y))
+	if steps == 0:
+		result.append(from_cell)
+		return result
+
+	for i in range(steps + 1):
+		var t = float(i) / float(steps)
+		var x = roundi(lerpf(float(from_cell.x), float(to_cell.x), t))
+		var y = roundi(lerpf(float(from_cell.y), float(to_cell.y), t))
+		var cell = Vector2i(x, y)
+		if is_valid_cell(cell) and (result.is_empty() or result[result.size() - 1] != cell):
+			result.append(cell)
+	return result
+
+func has_flat_trajectory_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if not is_valid_cell(from_cell) or not is_valid_cell(to_cell):
+		return false
+	if from_cell == to_cell:
+		return true
+
+	var shot_height = get_cell_height(from_cell)
+	var line_cells = get_line_cells(from_cell, to_cell)
+	if line_cells.size() <= 2:
+		return true
+
+	for i in range(1, line_cells.size() - 1):
+		var cell = line_cells[i]
+		if is_obstacle_cell(cell):
+			return false
+		if get_cell_height(cell) > shot_height:
+			return false
+		var surface = get_cell_surface_data(cell)
+		if surface != null and surface.blocks_line_of_sight:
+			return false
+	return true
 
 # ═══════════════════════════════════════════════════════════════
 #  高亮繪製
@@ -685,8 +815,13 @@ func draw_base_map() -> void:
 			line.z_index = (x + y) * 4 - h * 2
 			tile_container.add_child(line)
 
+	_draw_obstacles()
 	_draw_height_faces()
 	_draw_ramps()
+
+func _draw_obstacles() -> void:
+	for cell in obstacle_cells.keys():
+		_render_obstacle(cell)
 
 func _draw_height_faces() -> void:
 	var directions = [Vector2i(1, 0), Vector2i(0, 1)]
@@ -726,7 +861,12 @@ func _draw_ramps() -> void:
 
 		var ramp_poly = Polygon2D.new()
 		ramp_poly.polygon = _get_ramp_polygon(cell, dir)
-		ramp_poly.color = Color(0.78, 0.56, 0.28, 0.95)
+		var ramp_color = Color(0.78, 0.56, 0.28, 0.95)
+		var surface = get_cell_surface_data(cell)
+		if surface != null:
+			ramp_color = ramp_color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
+			ramp_color.a = 0.95
+		ramp_poly.color = ramp_color
 		ramp_poly.z_as_relative = false
 		ramp_poly.z_index = (cell.x + cell.y) * 4 - get_cell_height(cell) * 2
 		obstacle_layer.add_child(ramp_poly)

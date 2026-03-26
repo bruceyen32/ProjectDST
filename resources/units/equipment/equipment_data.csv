@@ -1,0 +1,10 @@
+id,fallback_name,display_name_key,description_key,equip_type,req_str,req_dex,req_int,bonus_max_hp,bonus_attack,bonus_defense,bonus_move_range,bonus_speed,bonus_str,bonus_dex,bonus_int,granted_skills
+iron_sword,Iron Sword,equip.iron_sword.name,equip.iron_sword.desc,weapon,5,0,0,0,10,0,0,0,0,0,0,slash
+battle_axe,Battle Axe,equip.battle_axe.name,equip.battle_axe.desc,weapon,8,0,0,0,18,0,0,0,2,0,0,push
+fire_staff,Fire Staff,equip.fire_staff.name,equip.fire_staff.desc,weapon,0,0,8,0,15,0,0,0,0,0,3,fireball
+storm_bow,Storm Bow,equip.storm_bow.name,equip.storm_bow.desc,weapon,0,6,0,0,12,0,0,2,0,2,0,rainstorm
+leather_armor,Leather Armor,equip.leather_armor.name,equip.leather_armor.desc,armor,0,3,0,20,0,5,0,0,0,1,0,
+chainmail,Chainmail,equip.chainmail.name,equip.chainmail.desc,armor,6,0,0,30,0,10,0,0,2,0,0,
+mages_robe,Mage's Robe,equip.mages_robe.name,equip.mages_robe.desc,armor,0,0,5,15,0,3,0,0,0,0,3,
+swift_boots,Swift Boots,equip.swift_boots.name,equip.swift_boots.desc,accessory,0,5,0,0,0,0,1,3,0,2,0,
+heavy_shield,Heavy Shield,equip.heavy_shield.name,equip.heavy_shield.desc,accessory,8,0,0,30,0,10,0,0,2,0,0,

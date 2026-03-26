@@ -12,6 +12,7 @@ attack = 25
 defense = 8
 move_range = 8
 attack_range = 1
+attack_trajectory = 0
 jump_height = 2
 max_ap = 12
 ap_per_turn = 12

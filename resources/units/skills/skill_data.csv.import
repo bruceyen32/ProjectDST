@@ -1,19 +1,3 @@
 [remap]
 
-importer="csv_translation"
-type="Translation"
-uid="uid://bxjooi581ouel"
-
-[deps]
-
-files=["res://resources/units/skills/skill_data.ap.translation", "res://resources/units/skills/skill_data.range.translation", "res://resources/units/skills/skill_data.area.translation", "res://resources/units/skills/skill_data.target.translation", "res://resources/units/skills/skill_data.effect.translation", "res://resources/units/skills/skill_data.damage.translation", "res://resources/units/skills/skill_data.base.translation", "res://resources/units/skills/skill_data.damage.translation", "res://resources/units/skills/skill_data.knockback.translation", "res://resources/units/skills/skill_data.can.translation", "res://resources/units/skills/skill_data.surface.translation", "res://resources/units/skills/skill_data.surface.translation"]
-
-source_file="res://resources/units/skills/skill_data.csv"
-dest_files=["res://resources/units/skills/skill_data.ap.translation", "res://resources/units/skills/skill_data.range.translation", "res://resources/units/skills/skill_data.area.translation", "res://resources/units/skills/skill_data.target.translation", "res://resources/units/skills/skill_data.effect.translation", "res://resources/units/skills/skill_data.damage.translation", "res://resources/units/skills/skill_data.base.translation", "res://resources/units/skills/skill_data.damage.translation", "res://resources/units/skills/skill_data.knockback.translation", "res://resources/units/skills/skill_data.can.translation", "res://resources/units/skills/skill_data.surface.translation", "res://resources/units/skills/skill_data.surface.translation"]
-
-[params]
-
-compress=1
-delimiter=0
-unescape_keys=false
-unescape_translations=true
+importer="keep"

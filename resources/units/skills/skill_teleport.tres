@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name = ""
+skill_name_key = "skill.teleport.name"
+description = ""
+description_key = "skill.teleport.desc"
+ap_cost = 3
+range = 5
+area_radius = 0
+target_type = 0
+effect_pattern = 0
+damage_type = 0
+base_damage = 0
+damage_multiplier = 0.0
+knockback_force = 0
+can_target_empty_cell = false
+surface_effect = ""
+surface_effect_when_hit = ""

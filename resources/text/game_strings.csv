@@ -1,4 +1,4 @@
-key,zh_TW,en
+keys,zh_TW,en
 unit.player_eir.name,艾爾,Eir
 unit.player_lena.name,蓮娜,Lena
 unit.enemy_archer_fast.name,哥布林弓手,Goblin Archer
@@ -12,6 +12,8 @@ skill.fireball.name,火球術,Fireball
 skill.fireball.desc,對目標格周圍 1 格範圍造成火焰傷害,Deal fire damage in a 1-tile area around the target cell
 skill.rainstorm.name,暴雨術,Rainstorm
 skill.rainstorm.desc,在指定位置與周圍 1 格降下暴雨，造成少量傷害並使命中目標潮濕 3 回合,Call down heavy rain in a 3x3 area, dealing light damage and applying Wet for 3 turns
+skill.teleport.name,傳送術,Teleport
+skill.teleport.desc,先選擇一個單位再選擇地格，將該單位傳送至目的地,Select any unit first, then choose a ground tile to teleport it there
 class.warrior.name,戰士,Warrior
 class.warrior.desc,物理坦度、強制位移、封鎖前排,Physical tank who dominates space and forces displacement
 class.mage.name,法師,Mage

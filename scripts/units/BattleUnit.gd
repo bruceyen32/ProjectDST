@@ -31,6 +31,7 @@ var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP�
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
 var _wet_icon_bg: ColorRect = null
 var _wet_icon_label: Label = null
+var _body_polygon: Polygon2D = null
 
 # ?????????????????????????????????????????????????????????????
 func _ready() -> void:
@@ -39,12 +40,13 @@ func _ready() -> void:
 		_initialize_from_data()
 
 func _initialize_from_data() -> void:
-	current_hp = data.max_hp
+	current_hp = data.get_effective_max_hp()
 	# 戰鬥開始時先給基礎 AP，等同 ap_per_turn
 	current_ap = min(data.ap_per_turn, data.max_ap)
 	_is_first_turn = true
 	if unit_name_label:
 		unit_name_label.text = data.get_display_name()
+	_setup_body_shape()
 	_sync_depth()
 	_update_health_bar()
 	_update_ap_label()
@@ -95,7 +97,7 @@ func consume_movement(buffer_cells: int) -> bool:
 	return true
 # ?? ?踹??瑕拿 ??????????????????????????????????????????????????
 func take_damage(amount: int, defer_death: bool = false, damage_color: Color = Color.WHITE) -> void:
-	var actual = max(0, amount - data.defense)
+	var actual = max(0, amount - data.get_effective_defense())
 	var old_hp = current_hp
 	current_hp = max(0, current_hp - actual)
 	EventBus.unit_hp_changed.emit(self, old_hp, current_hp)
@@ -113,7 +115,7 @@ func take_damage(amount: int, defer_death: bool = false, damage_color: Color = C
 # ?? 瘝餌? ??????????????????????????????????????????????????????
 func heal(amount: int) -> void:
 	var old_hp = current_hp
-	current_hp = min(data.max_hp, current_hp + amount)
+	current_hp = min(data.get_effective_max_hp(), current_hp + amount)
 	EventBus.unit_hp_changed.emit(self, old_hp, current_hp)
 	_update_health_bar()
 
@@ -176,7 +178,7 @@ func reset_done_visual() -> void:
 # ?? UI ?湔 ???????????????????????????????????????????????????
 func _update_health_bar() -> void:
 	if health_bar and data:
-		health_bar.max_value = data.max_hp
+		health_bar.max_value = data.get_effective_max_hp()
 		health_bar.value = current_hp
 
 func _update_ap_label() -> void:
@@ -256,6 +258,53 @@ func apply_wet(rounds: int = 3) -> void:
 
 func has_wet_status() -> bool:
 	return wet_rounds > 0
+
+## 建立膠囊型暫代外形（含邊框、主體、光澤層）
+func _setup_body_shape() -> void:
+	if sprite:
+		sprite.visible = false
+	for n in ["BodyOutline", "BodyMain", "BodyShine"]:
+		var old = get_node_or_null(n)
+		if old:
+			old.queue_free()
+
+	var team_color := Color(0.3, 0.55, 1.0) if data.team == 0 else Color(1.0, 0.45, 0.2)
+
+	var outline := Polygon2D.new()
+	outline.name = "BodyOutline"
+	outline.polygon = _make_capsule_points(7.8, -7.8, -29.2, 10)
+	outline.color = team_color.darkened(0.45)
+	add_child(outline)
+	move_child(outline, 0)
+
+	var body := Polygon2D.new()
+	body.name = "BodyMain"
+	body.polygon = _make_capsule_points(7.0, -7.0, -28.0, 10)
+	body.color = team_color
+	add_child(body)
+	move_child(body, 1)
+
+	var shine := Polygon2D.new()
+	shine.name = "BodyShine"
+	shine.polygon = _make_capsule_points(3.0, -19.0, -30.0, 8)
+	shine.position = Vector2(-2.5, 0.0)
+	shine.color = team_color.lightened(0.45)
+	shine.modulate.a = 0.55
+	add_child(shine)
+	move_child(shine, 2)
+
+	_body_polygon = body
+
+## 產生膠囊形頂點（上下各一個半圓；w=半寬, bot_y=下圓心y, top_y=上圓心y）
+func _make_capsule_points(w: float, bot_y: float, top_y: float, steps: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(steps + 1):
+		var a = PI + i * PI / steps
+		pts.append(Vector2(cos(a) * w, top_y + sin(a) * w))
+	for i in range(steps + 1):
+		var a = i * PI / steps
+		pts.append(Vector2(cos(a) * w, bot_y + sin(a) * w))
+	return pts
 
 func _setup_status_icons() -> void:
 	_wet_icon_bg = ColorRect.new()

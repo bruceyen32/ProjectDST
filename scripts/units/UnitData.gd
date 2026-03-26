@@ -5,6 +5,13 @@ class_name UnitData
 extends Resource
 
 const GameText = preload("res://scripts/localization/GameText.gd")
+const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
+
+# 攻擊軌跡類型
+enum AttackTrajectory {
+	FLAT,       # 平射（被地形、高度阻擋）
+	PARABOLIC   # 拋物（無視地形，但受高度限制）
+}
 
 # ── 基本識別 ──────────────────────────────────────────────────
 @export var unit_name: String = "Unknown"
@@ -18,6 +25,7 @@ const GameText = preload("res://scripts/localization/GameText.gd")
 @export var defense: int = 5              # 物理防禦
 @export var move_range: int = 4           # 可移動格數（每回合）
 @export var attack_range: int = 1         # 普攻射程（格數）
+@export var attack_trajectory: int = AttackTrajectory.FLAT  # 攻擊軌跡類型（平射/拋物）
 @export var jump_height: int = 2          # 可跨越高度差（預留地形高度用）
 
 # ── AP 系統（對應 GDD 3.1）────────────────────────────────────
@@ -39,13 +47,65 @@ const GameText = preload("res://scripts/localization/GameText.gd")
 @export_group("Class System")
 @export var class_id: String = ""        # 職業 ID（對應 class_data.csv）；空 = 無職業
 
-# ── 裝備技能（對應 GDD 4.3，預留）────────────────────────────
-@export_group("Equipment")
-@export var equipment_skills: Array = [] # 裝備詞綴注入的技能（目前為空，裝備系統完成後填充）
+# ── 核心屬性（對應 GDD 4.1 STR/DEX/INT 門檻系統）────────────
+@export_group("Attributes")
+@export var str_stat: int = 0            # 力量（重甲/巨劍門檻、影響物理負重）
+@export var dex_stat: int = 0            # 敏捷（輕甲/匕首門檻、影響機動力）
+@export var int_stat: int = 0            # 智力（法杖/魔導書門檻、影響元素效果）
 
-## 本回合全部可用技能 = 職業技能 + 裝備技能
+# ── 裝備與背包（對應 GDD 4.3）────────────────────────────────
+@export_group("Equipment")
+@export var equipment_skills: Array = [] # 預留：舊版裝備技能欄（向下相容）
+@export var inventory: Inventory = null  # 角色背包（含裝備槽）
+
+# ── 有效數值查詢（基礎值 + 裝備加成）────────────────────────
+
+func get_effective_max_hp() -> int:
+	return max_hp + _equip_sum(func(eq): return eq.bonus_max_hp)
+
+func get_effective_attack() -> int:
+	return attack + _equip_sum(func(eq): return eq.bonus_attack)
+
+func get_effective_defense() -> int:
+	return defense + _equip_sum(func(eq): return eq.bonus_defense)
+
+func get_effective_move_range() -> int:
+	return move_range + _equip_sum(func(eq): return eq.bonus_move_range)
+
+func get_effective_speed() -> int:
+	return speed + _equip_sum(func(eq): return eq.bonus_speed)
+
+## 有效 STR = 基礎 + 裝備加成（用於判斷是否能裝備其他需要更高STR的裝備）
+func get_effective_str() -> int:
+	return str_stat + _equip_sum(func(eq): return eq.bonus_str)
+
+func get_effective_dex() -> int:
+	return dex_stat + _equip_sum(func(eq): return eq.bonus_dex)
+
+func get_effective_int() -> int:
+	return int_stat + _equip_sum(func(eq): return eq.bonus_int)
+
+## 本回合全部可用技能 = 職業技能 + 裝備授予技能 + 舊版 equipment_skills
 func get_effective_skills() -> Array:
-	return skills + equipment_skills
+	var all_skills: Array = skills.duplicate()
+	if inventory != null:
+		for eq in inventory.get_equipped_data():
+			for skill_id in eq.granted_skills:
+				var loaded = SkillDataCsvLoader.load_skill(skill_id)
+				if loaded != null:
+					all_skills.append(loaded)
+	all_skills += equipment_skills
+	return all_skills
 
 func get_display_name() -> String:
 	return GameText.text(unit_name_key, unit_name)
+
+# ── 私有輔助 ──────────────────────────────────────────────────
+
+func _equip_sum(getter: Callable) -> int:
+	if inventory == null:
+		return 0
+	var total := 0
+	for eq in inventory.get_equipped_data():
+		total += getter.call(eq)
+	return total

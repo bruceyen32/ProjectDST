@@ -1,19 +1,3 @@
 [remap]
 
-importer="csv_translation"
-type="Translation"
-uid="uid://btqpceycc76aa"
-
-[deps]
-
-files=["res://resources/units/unit_data.unit.translation", "res://resources/units/unit_data.team.translation", "res://resources/units/unit_data.max.translation", "res://resources/units/unit_data.attack.translation", "res://resources/units/unit_data.defense.translation", "res://resources/units/unit_data.move.translation", "res://resources/units/unit_data.attack.translation", "res://resources/units/unit_data.jump.translation", "res://resources/units/unit_data.max.translation", "res://resources/units/unit_data.ap.translation", "res://resources/units/unit_data.move.translation", "res://resources/units/unit_data.move.translation", "res://resources/units/unit_data.speed.translation", "res://resources/units/unit_data.class.translation", "res://resources/units/unit_data.skills.translation"]
-
-source_file="res://resources/units/unit_data.csv"
-dest_files=["res://resources/units/unit_data.unit.translation", "res://resources/units/unit_data.team.translation", "res://resources/units/unit_data.max.translation", "res://resources/units/unit_data.attack.translation", "res://resources/units/unit_data.defense.translation", "res://resources/units/unit_data.move.translation", "res://resources/units/unit_data.attack.translation", "res://resources/units/unit_data.jump.translation", "res://resources/units/unit_data.max.translation", "res://resources/units/unit_data.ap.translation", "res://resources/units/unit_data.move.translation", "res://resources/units/unit_data.move.translation", "res://resources/units/unit_data.speed.translation", "res://resources/units/unit_data.class.translation", "res://resources/units/unit_data.skills.translation"]
-
-[params]
-
-compress=1
-delimiter=0
-unescape_keys=false
-unescape_translations=true
+importer="keep"

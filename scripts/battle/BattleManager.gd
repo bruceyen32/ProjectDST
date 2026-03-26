@@ -30,9 +30,14 @@ var all_units: Array = []
 var turn_order: Array = []
 var turn_index: int = 0
 var round_number: int = 0
+var _round_started_units: Dictionary = {}
+var _round_delayed_units: Dictionary = {}
+var _turn_entry_ap_by_unit: Dictionary = {}
 
 var selected_unit = null
 var pending_skill = null      # 待選擇目標的技能（SkillData）
+var pending_teleport_unit = null
+var teleport_selecting_destination: bool = false
 
 var _reachable_cells: Array = []
 var _targetable_cells: Array = []
@@ -70,8 +75,11 @@ func _start_round() -> void:
 	for u in all_units:
 		if is_instance_valid(u) and u.is_alive:
 			turn_order.append(u)
-	turn_order.sort_custom(func(a, b): return a.data.speed > b.data.speed)
+	turn_order.sort_custom(func(a, b): return a.data.get_effective_speed() > b.data.get_effective_speed())
 	turn_index = 0
+	_round_started_units.clear()
+	_round_delayed_units.clear()
+	_turn_entry_ap_by_unit.clear()
 	EventBus.round_started.emit(round_number)
 	# 所有單位重置回合已行動顏色
 	for u in turn_order:
@@ -96,20 +104,27 @@ func _begin_next_turn() -> void:
 		turn_index += 1
 		_begin_next_turn()
 		return
-	unit.start_turn()
-	await _apply_fire_dot_if_needed(unit)
-	if not is_instance_valid(unit) or not unit.is_alive:
-		_begin_next_turn()
-		return
-	EventBus.turn_started.emit(unit)
+	var unit_id = unit.get_instance_id()
+	if not _round_started_units.has(unit_id):
+		_round_started_units[unit_id] = true
+		unit.start_turn()
+		await _apply_fire_dot_if_needed(unit)
+		if not is_instance_valid(unit) or not unit.is_alive:
+			_begin_next_turn()
+			return
+	_turn_entry_ap_by_unit[unit_id] = unit.current_ap
 
 	if unit.data.team == 0:
+		if battle_camera and battle_camera.has_method("start_follow_unit"):
+			battle_camera.start_follow_unit(unit, true)
 		_enter_state(BattleState.PLAYER_TURN)
 		selected_unit = unit
 		unit.set_selected(true)
 		EventBus.unit_selected.emit(unit)
+		EventBus.turn_started.emit(unit)
 	else:
 		_enter_state(BattleState.ENEMY_TURN)
+		EventBus.turn_started.emit(unit)
 		_run_enemy_ai(unit)
 
 # ── 前進至下一個行動者 ────────────────────────────────────────
@@ -139,6 +154,13 @@ func request_move() -> void:
 		selected_unit.current_ap,
 		selected_unit
 	)
+	# 保險過濾：只保留「實際找得到路徑」的格子，避免預覽與實際可達不一致
+	var filtered_tiered: Dictionary = {}
+	for cell in _tiered.keys():
+		var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit)
+		if not path.is_empty():
+			filtered_tiered[cell] = _tiered[cell]
+	_tiered = filtered_tiered
 	_reachable_cells.assign(_tiered.keys())
 	EventBus.tile_highlight_cleared.emit()
 	iso_grid.highlight_move_tiered(_tiered)
@@ -151,9 +173,26 @@ func request_attack() -> void:
 	# AP 不足（普攻消耗 1 AP）
 	if selected_unit.current_ap < 1:
 		return
+	var attack_query_range = selected_unit.data.attack_range
+	if _is_ranged_basic_attack(selected_unit):
+		attack_query_range += _get_max_downhill_range_bonus(selected_unit.grid_pos)
 	_targetable_cells = iso_grid.get_cells_in_range_8(
-		selected_unit.grid_pos, selected_unit.data.attack_range
+		selected_unit.grid_pos, attack_query_range
 	)
+	if _is_ranged_basic_attack(selected_unit):
+		_targetable_cells = _targetable_cells.filter(func(cell):
+			return _is_in_effective_range_with_high_ground_bonus(selected_unit.grid_pos, cell, selected_unit.data.attack_range)
+		)
+	else:
+		# 近戰：排除高於施放者的地格
+		var attacker_height = iso_grid.get_cell_height(selected_unit.grid_pos)
+		_targetable_cells = _targetable_cells.filter(func(cell):
+			return iso_grid.get_cell_height(cell) <= attacker_height
+		)
+	if _is_flat_trajectory_basic_attack(selected_unit):
+		_targetable_cells = _targetable_cells.filter(func(cell):
+			return iso_grid.has_flat_trajectory_line_of_sight(selected_unit.grid_pos, cell)
+		)
 	EventBus.tile_highlight_cleared.emit()
 	EventBus.tile_highlight_requested.emit(_targetable_cells, "attack")
 	_enter_state(BattleState.SELECT_ATTACK)
@@ -165,7 +204,12 @@ func request_skill(skill) -> void:
 	if selected_unit.current_ap < skill.ap_cost:
 		return
 	pending_skill = skill
-	_targetable_cells = _get_skill_targetable_cells(selected_unit, skill)
+	pending_teleport_unit = null
+	teleport_selecting_destination = false
+	if _is_teleport_skill(skill):
+		_targetable_cells = _get_teleportable_unit_cells(selected_unit, skill)
+	else:
+		_targetable_cells = _get_skill_targetable_cells(selected_unit, skill)
 	_refresh_skill_preview(Vector2i(-9999, -9999))
 	_enter_state(BattleState.SELECT_SKILL)
 
@@ -180,6 +224,62 @@ func request_end_turn() -> void:
 	if state in [BattleState.SELECT_MOVE, BattleState.SELECT_ATTACK, BattleState.SELECT_SKILL]:
 		_cancel_selection()
 	advance_turn()
+
+## 玩家按下「推遲行動」按鈕
+## 將當前角色移到本大回合行動序列最後，不觸發二次回合開始效果
+func request_delay_action() -> void:
+	if selected_unit == null or not is_instance_valid(selected_unit):
+		return
+	if selected_unit.data.team != 0:
+		return
+	var unit_id = selected_unit.get_instance_id()
+	if not _turn_entry_ap_by_unit.has(unit_id):
+		return
+	if selected_unit.current_ap < int(_turn_entry_ap_by_unit[unit_id]):
+		return
+	if state in [BattleState.IDLE, BattleState.ROUND_START, BattleState.ANIMATING, BattleState.ENEMY_TURN, BattleState.BATTLE_END]:
+		return
+	if state in [BattleState.SELECT_MOVE, BattleState.SELECT_ATTACK, BattleState.SELECT_SKILL]:
+		_cancel_selection()
+	if _round_delayed_units.has(unit_id):
+		return
+	if turn_index < 0 or turn_index >= turn_order.size():
+		return
+	if turn_order.size() <= 1 or turn_index == turn_order.size() - 1:
+		return
+
+	var unit = selected_unit
+	turn_order.remove_at(turn_index)
+	turn_order.append(unit)
+	_round_delayed_units[unit_id] = true
+
+	if selected_unit and is_instance_valid(selected_unit):
+		selected_unit.set_selected(false)
+	selected_unit = null
+	EventBus.unit_deselected.emit()
+	EventBus.tile_highlight_cleared.emit()
+
+	_begin_next_turn()
+
+func can_request_delay_action(unit) -> bool:
+	if unit == null or not is_instance_valid(unit):
+		return false
+	if selected_unit != unit:
+		return false
+	if unit.data.team != 0:
+		return false
+	var unit_id = unit.get_instance_id()
+	if not _turn_entry_ap_by_unit.has(unit_id):
+		return false
+	if unit.current_ap < int(_turn_entry_ap_by_unit[unit_id]):
+		return false
+	if state in [BattleState.IDLE, BattleState.ROUND_START, BattleState.ANIMATING, BattleState.ENEMY_TURN, BattleState.BATTLE_END]:
+		return false
+	if turn_index < 0 or turn_index >= turn_order.size():
+		return false
+	if turn_order.size() <= 1 or turn_index == turn_order.size() - 1:
+		return false
+	return not _round_delayed_units.has(unit_id)
 
 # ═══════════════════════════════════════════════════════════════
 #  格子點擊處理
@@ -223,11 +323,16 @@ func _handle_attack_select(cell: Vector2i) -> void:
 	if target == null or target.data.team == selected_unit.data.team:
 		_cancel_selection()
 		return
+	if _is_flat_trajectory_basic_attack(selected_unit) and not iso_grid.has_flat_trajectory_line_of_sight(selected_unit.grid_pos, cell):
+		_cancel_selection()
+		return
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
 	selected_unit.spend_ap(1)
+	if _is_flat_trajectory_basic_attack(selected_unit):
+		await _play_projectile(iso_grid.cell_to_world(selected_unit.grid_pos), iso_grid.cell_to_world(cell), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 	# 傷害計算（可加入隨機浮動）
-	var damage = selected_unit.data.attack
+	var damage = selected_unit.data.get_effective_attack()
 	target.take_damage(damage)
 	EventBus.unit_attacked.emit(selected_unit, target, damage)
 	await get_tree().create_timer(0.3).timeout
@@ -238,6 +343,36 @@ func _handle_skill_select(cell: Vector2i) -> void:
 	if not cell in _targetable_cells or pending_skill == null:
 		_cancel_selection()
 		return
+
+	if _is_teleport_skill(pending_skill):
+		if not teleport_selecting_destination:
+			var picked = iso_grid.get_unit_on_cell(cell)
+			if picked == null or not is_instance_valid(picked) or not picked.is_alive:
+				_cancel_selection()
+				return
+			pending_teleport_unit = picked
+			teleport_selecting_destination = true
+			_targetable_cells = _get_teleport_destination_cells(selected_unit, pending_skill, pending_teleport_unit)
+			_refresh_skill_preview(Vector2i(-9999, -9999))
+			return
+
+		if iso_grid.get_unit_on_cell(cell) != null:
+			_cancel_selection()
+			return
+		if pending_teleport_unit == null or not is_instance_valid(pending_teleport_unit) or not pending_teleport_unit.is_alive:
+			_cancel_selection()
+			return
+		_enter_state(BattleState.ANIMATING)
+		EventBus.tile_highlight_cleared.emit()
+		selected_unit.spend_ap(pending_skill.ap_cost)
+		await _execute_teleport_skill(selected_unit, pending_skill, pending_teleport_unit, cell)
+		pending_teleport_unit = null
+		teleport_selecting_destination = false
+		pending_skill = null
+		if state != BattleState.BATTLE_END:
+			_enter_state(BattleState.PLAYER_TURN)
+		return
+
 	var target = iso_grid.get_unit_on_cell(cell)
 	if pending_skill.effect_pattern == SkillData.EffectPattern.SINGLE:
 		if target == null:
@@ -262,6 +397,14 @@ func _handle_skill_select(cell: Vector2i) -> void:
 
 func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 	var affected_cells: Array = _get_skill_affected_cells(caster, skill, target_cell)
+
+	if skill.skill_name_key == "skill.fireball.name":
+		await _play_projectile(
+			iso_grid.cell_to_world(caster.grid_pos),
+			iso_grid.cell_to_world(target_cell),
+			Color(1.0, 0.5, 0.2, 1.0),
+			650.0
+		)
 
 	# 火球術特殊邏輯：先處理所有相連油汙區塊的轉化（再處理敵人傷害）
 	var oil_blocks_processed: Dictionary = {}  # 已處理的油汙連通塊（避免重複）
@@ -290,12 +433,12 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 		if skill.damage_type == SkillData.DamageType.HEAL:
 			# 治療：只對友方生效
 			if target.data.team == caster.data.team:
-				var heal_amt = int(skill.base_damage + caster.data.attack * skill.damage_multiplier)
+				var heal_amt = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
 				target.heal(heal_amt)
 		else:
 			# 攻擊：只對敵方生效
 			if target.data.team != caster.data.team:
-				var dmg = int(skill.base_damage + caster.data.attack * skill.damage_multiplier)
+				var dmg = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
 				target.take_damage(dmg, skill.knockback_force != 0)
 				EventBus.unit_attacked.emit(caster, target, dmg)
 				if skill.skill_name_key == "skill.rainstorm.name" and target.has_method("apply_wet"):
@@ -311,10 +454,78 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 	EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
 	await get_tree().create_timer(0.2).timeout
 
+func _execute_teleport_skill(caster, skill, target_unit, destination_cell: Vector2i) -> void:
+	if target_unit == null or not is_instance_valid(target_unit) or not target_unit.is_alive:
+		return
+	var from_cell: Vector2i = target_unit.grid_pos
+	if not iso_grid.is_valid_cell(destination_cell):
+		return
+	if iso_grid.get_unit_on_cell(destination_cell) != null:
+		return
+
+	iso_grid.set_unit_on_cell(from_cell, null)
+	iso_grid.set_unit_on_cell(destination_cell, target_unit)
+	await target_unit.move_to_cell(destination_cell, iso_grid.cell_to_world(destination_cell), iso_grid.get_cell_height(destination_cell))
+	EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [destination_cell])
+	await get_tree().create_timer(0.2).timeout
+
 func _get_skill_targetable_cells(caster, skill) -> Array:
+	# Default rule: skills use 8-direction range.
+	# Explicit exception: front-sweep keeps orthogonal targeting for design intent.
+	var base_range = skill.range
+	var query_range = base_range
+	if _is_ranged_skill(skill):
+		query_range += _get_max_downhill_range_bonus(caster.grid_pos)
+	var cells: Array = []
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
-		return iso_grid.get_cells_in_range(caster.grid_pos, skill.range)
-	return iso_grid.get_cells_in_range(caster.grid_pos, skill.range)
+		cells = iso_grid.get_cells_in_range(caster.grid_pos, query_range)
+	else:
+		cells = iso_grid.get_cells_in_range_8(caster.grid_pos, query_range)
+
+	if _is_ranged_skill(skill):
+		cells = cells.filter(func(cell):
+			return _is_in_effective_range_with_high_ground_bonus(caster.grid_pos, cell, base_range)
+		)
+	else:
+		# 近戰技能：排除高於施放者的地格
+		var caster_height = iso_grid.get_cell_height(caster.grid_pos)
+		cells = cells.filter(func(cell):
+			return iso_grid.get_cell_height(cell) <= caster_height
+		)
+
+	if _uses_flat_trajectory_skill(skill):
+		cells = cells.filter(func(cell):
+			# 平射 LoS 檢查只檢查中間格，故「阻擋格本身」仍可成為目標。
+			return iso_grid.has_flat_trajectory_line_of_sight(caster.grid_pos, cell)
+		)
+
+	return cells
+
+func _uses_flat_trajectory_skill(skill) -> bool:
+	if skill == null:
+		return false
+	return skill.trajectory_type == SkillData.TrajectoryType.FLAT
+
+func _is_teleport_skill(skill) -> bool:
+	return skill != null and skill.skill_name_key == "skill.teleport.name"
+
+func _get_teleportable_unit_cells(caster, skill) -> Array:
+	var cells: Array = []
+	for unit in all_units:
+		if unit == null or not is_instance_valid(unit) or not unit.is_alive:
+			continue
+		if _chebyshev(caster.grid_pos, unit.grid_pos) <= skill.range:
+			cells.append(unit.grid_pos)
+	return cells
+
+func _get_teleport_destination_cells(caster, skill, target_unit) -> Array:
+	var cells = iso_grid.get_cells_in_range_8(caster.grid_pos, skill.range, 0)
+	var out: Array = []
+	for cell in cells:
+		var occupant = iso_grid.get_unit_on_cell(cell)
+		if occupant == null:
+			out.append(cell)
+	return out
 
 func _get_skill_affected_cells(caster, skill, target_cell: Vector2i) -> Array:
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
@@ -322,7 +533,7 @@ func _get_skill_affected_cells(caster, skill, target_cell: Vector2i) -> Array:
 	if skill.skill_name_key == "skill.rainstorm.name":
 		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)
 	if skill.area_radius > 0:
-		return iso_grid.get_aoe_cells(target_cell, skill.area_radius)
+		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)
 	return [target_cell]
 
 func _get_front_sweep_cells(origin_cell: Vector2i, target_cell: Vector2i) -> Array:
@@ -333,22 +544,40 @@ func _get_front_sweep_cells(origin_cell: Vector2i, target_cell: Vector2i) -> Arr
 	if direction == Vector2i.ZERO:
 		return []
 
+	var origin_height = iso_grid.get_cell_height(origin_cell)
 	var front_cell = origin_cell + direction
 	var perpendicular = Vector2i(direction.y, -direction.x)
 	var cells: Array = []
 	for offset in [-1, 0, 1]:
 		var sweep_cell = front_cell + perpendicular * offset
-		if iso_grid.is_valid_cell(sweep_cell) and not cells.has(sweep_cell):
+		if iso_grid.is_valid_cell(sweep_cell) and iso_grid.get_cell_height(sweep_cell) <= origin_height and not cells.has(sweep_cell):
 			cells.append(sweep_cell)
 	return cells
 
 func _refresh_skill_preview(hovered_cell: Vector2i) -> void:
 	EventBus.tile_highlight_cleared.emit()
+	if pending_skill == null:
+		return
+	if _is_teleport_skill(pending_skill):
+		if teleport_selecting_destination:
+			if not _targetable_cells.is_empty():
+				EventBus.tile_highlight_requested.emit(_targetable_cells, "skill")
+			if pending_teleport_unit != null and is_instance_valid(pending_teleport_unit):
+				EventBus.tile_highlight_requested.emit([pending_teleport_unit.grid_pos], "select")
+			if hovered_cell in _targetable_cells:
+				EventBus.tile_highlight_requested.emit([hovered_cell], "select")
+		else:
+			var teleport_range_cells = iso_grid.get_cells_in_range_8(selected_unit.grid_pos, pending_skill.range, 0)
+			if not teleport_range_cells.is_empty():
+				EventBus.tile_highlight_requested.emit(teleport_range_cells, "skill")
+			if not _targetable_cells.is_empty():
+				EventBus.tile_highlight_requested.emit(_targetable_cells, "select")
+			if hovered_cell in _targetable_cells:
+				EventBus.tile_highlight_requested.emit([hovered_cell], "select")
+		return
 	if _targetable_cells.is_empty():
 		return
 	EventBus.tile_highlight_requested.emit(_targetable_cells, "skill")
-	if pending_skill == null:
-		return
 	if hovered_cell in _targetable_cells:
 		var preview_cells = _get_skill_affected_cells(selected_unit, pending_skill, hovered_cell)
 		if not preview_cells.is_empty():
@@ -491,13 +720,18 @@ func _run_enemy_ai(unit) -> void:
 				return
 
 	# 嘗試攻擊
-	if _chebyshev(unit.grid_pos, nearest.grid_pos) <= unit.data.attack_range:
+	if _is_in_basic_attack_range(unit, nearest.grid_pos):
 		if unit.current_ap >= 1:
-			unit.spend_ap(1)
-			var dmg = unit.data.attack
-			nearest.take_damage(dmg)
-			EventBus.unit_attacked.emit(unit, nearest, dmg)
-			await get_tree().create_timer(0.3).timeout
+			if _is_flat_trajectory_basic_attack(unit) and not iso_grid.has_flat_trajectory_line_of_sight(unit.grid_pos, nearest.grid_pos):
+				pass
+			else:
+				unit.spend_ap(1)
+				if _is_flat_trajectory_basic_attack(unit):
+					await _play_projectile(iso_grid.cell_to_world(unit.grid_pos), iso_grid.cell_to_world(nearest.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
+				var dmg = unit.data.get_effective_attack()
+				nearest.take_damage(dmg)
+				EventBus.unit_attacked.emit(unit, nearest, dmg)
+				await get_tree().create_timer(0.3).timeout
 
 	await get_tree().create_timer(0.3).timeout
 	if battle_camera and battle_camera.has_method("stop_follow"):
@@ -611,6 +845,8 @@ func _on_action_cancelled() -> void:
 func _cancel_selection() -> void:
 	EventBus.tile_highlight_cleared.emit()
 	pending_skill = null
+	pending_teleport_unit = null
+	teleport_selecting_destination = false
 	if state in [BattleState.SELECT_MOVE, BattleState.SELECT_ATTACK, BattleState.SELECT_SKILL]:
 		_enter_state(BattleState.PLAYER_TURN)
 
@@ -622,6 +858,88 @@ func _manhattan(a: Vector2i, b: Vector2i) -> int:
 
 func _chebyshev(a: Vector2i, b: Vector2i) -> int:
 	return maxi(abs(a.x - b.x), abs(a.y - b.y))
+
+func _get_max_downhill_range_bonus(from_cell: Vector2i) -> int:
+	if iso_grid == null:
+		return 0
+	var from_height = iso_grid.get_cell_height(from_cell)
+	var min_height = from_height
+	for x in range(iso_grid.map_width):
+		for y in range(iso_grid.map_height):
+			var h = iso_grid.get_cell_height(Vector2i(x, y))
+			if h < min_height:
+				min_height = h
+	return maxi(0, from_height - min_height)
+
+func _is_in_effective_range_with_high_ground_bonus(from_cell: Vector2i, to_cell: Vector2i, base_range: int) -> bool:
+	var from_height = iso_grid.get_cell_height(from_cell)
+	var to_height = iso_grid.get_cell_height(to_cell)
+	var downhill_bonus = maxi(0, from_height - to_height)
+	return _chebyshev(from_cell, to_cell) <= base_range + downhill_bonus
+
+func _is_ranged_basic_attack(attacker) -> bool:
+	if attacker == null or not is_instance_valid(attacker):
+		return false
+	if attacker.data == null:
+		return false
+	return attacker.data.attack_range > 1
+
+func _is_in_basic_attack_range(attacker, target_cell: Vector2i) -> bool:
+	if attacker == null or not is_instance_valid(attacker):
+		return false
+	if attacker.data == null:
+		return false
+	if _is_ranged_basic_attack(attacker):
+		return _is_in_effective_range_with_high_ground_bonus(attacker.grid_pos, target_cell, attacker.data.attack_range)
+	# 近戰：排除高於施放者的地格
+	if iso_grid.get_cell_height(target_cell) > iso_grid.get_cell_height(attacker.grid_pos):
+		return false
+	return _chebyshev(attacker.grid_pos, target_cell) <= attacker.data.attack_range
+
+func _is_ranged_skill(skill) -> bool:
+	if skill == null:
+		return false
+	if _is_teleport_skill(skill):
+		return false
+	return skill.range > 1
+
+func _is_flat_trajectory_basic_attack(attacker) -> bool:
+	if attacker == null or not is_instance_valid(attacker):
+		return false
+	if attacker.data == null:
+		return false
+	return attacker.data.attack_trajectory == UnitData.AttackTrajectory.FLAT
+
+func _play_projectile(from_world: Vector2, to_world: Vector2, tint: Color, speed: float = 800.0) -> void:
+	var projectile = Node2D.new()
+	projectile.position = from_world
+	projectile.z_as_relative = false
+	projectile.z_index = 20000
+
+	var body = Polygon2D.new()
+	body.polygon = PackedVector2Array([
+		Vector2(0, -6),
+		Vector2(6, 0),
+		Vector2(0, 6),
+		Vector2(-6, 0),
+	])
+	body.color = tint
+	projectile.add_child(body)
+
+	var trail = Line2D.new()
+	trail.width = 2.0
+	trail.default_color = Color(tint.r, tint.g, tint.b, 0.55)
+	trail.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, 0)])
+	projectile.add_child(trail)
+
+	units_layer.add_child(projectile)
+	var distance = from_world.distance_to(to_world)
+	var duration = maxf(0.08, distance / maxf(10.0, speed))
+	var tween = create_tween()
+	tween.tween_property(projectile, "position", to_world, duration)
+	await tween.finished
+	if is_instance_valid(projectile):
+		projectile.queue_free()
 
 func _prune_unit_lists() -> void:
 	all_units = all_units.filter(func(u): return is_instance_valid(u) and u.is_alive)

@@ -1,0 +1,581 @@
+[gd_resource type="Resource" script_class="LevelConfigData" format=3 uid="uid://bslgjx6x31l5w"]
+
+[ext_resource type="Script" uid="uid://24pvforgbbjs" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" uid="uid://ck4o0wxbb1uii" path="res://scripts/battle/LevelTileData.gd" id="3"]
+[ext_resource type="Script" uid="uid://bmmkjabephbgk" path="res://scripts/battle/LevelSpawnData.gd" id="4"]
+
+[sub_resource type="Resource" id="Resource_bwums"]
+script = ExtResource("4")
+cell = Vector2i(8, 4)
+unit_id = "enemy_archer_scout"
+
+[sub_resource type="Resource" id="Resource_gnvg6"]
+script = ExtResource("4")
+cell = Vector2i(11, 4)
+unit_id = "enemy_warrior"
+
+[sub_resource type="Resource" id="Resource_wsu8n"]
+script = ExtResource("4")
+cell = Vector2i(9, 6)
+unit_id = "enemy_warrior"
+
+[sub_resource type="Resource" id="Resource_4wvo6"]
+script = ExtResource("4")
+cell = Vector2i(11, 10)
+unit_id = "enemy_archer_fast"
+
+[sub_resource type="Resource" id="Resource_ry881"]
+script = ExtResource("4")
+cell = Vector2i(17, 7)
+unit_id = "enemy_archer_fast"
+
+[sub_resource type="Resource" id="Resource_5g8fd"]
+script = ExtResource("4")
+cell = Vector2i(16, 15)
+unit_id = "player_eir"
+
+[sub_resource type="Resource" id="Resource_dqwvo"]
+script = ExtResource("4")
+cell = Vector2i(17, 15)
+unit_id = "player_lena"
+
+[sub_resource type="Resource" id="Tile_4"]
+script = ExtResource("3")
+cell = Vector2i(14, 7)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Tile_5"]
+script = ExtResource("3")
+cell = Vector2i(10, 10)
+height = 1
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Tile_6"]
+script = ExtResource("3")
+cell = Vector2i(14, 10)
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_aigml"]
+script = ExtResource("3")
+cell = Vector2i(4, 3)
+
+[sub_resource type="Resource" id="Resource_rj83w"]
+script = ExtResource("3")
+cell = Vector2i(10, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_kyshk"]
+script = ExtResource("3")
+cell = Vector2i(9, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_dg2d2"]
+script = ExtResource("3")
+cell = Vector2i(10, 8)
+height = 1
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_kq6h5"]
+script = ExtResource("3")
+cell = Vector2i(8, 15)
+
+[sub_resource type="Resource" id="Resource_arau4"]
+script = ExtResource("3")
+cell = Vector2i(7, 14)
+
+[sub_resource type="Resource" id="Resource_4qobn"]
+script = ExtResource("3")
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_qv3yo"]
+script = ExtResource("3")
+cell = Vector2i(1, 0)
+
+[sub_resource type="Resource" id="Resource_a7swt"]
+script = ExtResource("3")
+cell = Vector2i(0, 1)
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_t6v8b"]
+script = ExtResource("3")
+cell = Vector2i(1, 1)
+
+[sub_resource type="Resource" id="Resource_cpvg7"]
+script = ExtResource("3")
+cell = Vector2i(0, 2)
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_pynt2"]
+script = ExtResource("3")
+cell = Vector2i(1, 2)
+
+[sub_resource type="Resource" id="Resource_dbqye"]
+script = ExtResource("3")
+cell = Vector2i(0, 3)
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_sxijh"]
+script = ExtResource("3")
+cell = Vector2i(1, 3)
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_dy3rv"]
+script = ExtResource("3")
+cell = Vector2i(1, 4)
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_1m6ds"]
+script = ExtResource("3")
+cell = Vector2i(0, 4)
+height = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_3hlor"]
+script = ExtResource("3")
+cell = Vector2i(0, 5)
+
+[sub_resource type="Resource" id="Resource_5wtgc"]
+script = ExtResource("3")
+cell = Vector2i(0, 7)
+
+[sub_resource type="Resource" id="Resource_axjis"]
+script = ExtResource("3")
+cell = Vector2i(0, 8)
+
+[sub_resource type="Resource" id="Resource_va2x7"]
+script = ExtResource("3")
+cell = Vector2i(1, 9)
+
+[sub_resource type="Resource" id="Resource_ttn05"]
+script = ExtResource("3")
+cell = Vector2i(1, 6)
+
+[sub_resource type="Resource" id="Resource_iy3sv"]
+script = ExtResource("3")
+cell = Vector2i(2, 2)
+
+[sub_resource type="Resource" id="Resource_7vdyy"]
+script = ExtResource("3")
+cell = Vector2i(2, 1)
+
+[sub_resource type="Resource" id="Resource_uh3qh"]
+script = ExtResource("3")
+cell = Vector2i(2, 0)
+
+[sub_resource type="Resource" id="Resource_aq8lk"]
+script = ExtResource("3")
+cell = Vector2i(3, 1)
+
+[sub_resource type="Resource" id="Resource_oipiq"]
+script = ExtResource("3")
+cell = Vector2i(3, 3)
+
+[sub_resource type="Resource" id="Resource_3eddb"]
+script = ExtResource("3")
+cell = Vector2i(5, 3)
+
+[sub_resource type="Resource" id="Resource_q6btp"]
+script = ExtResource("3")
+cell = Vector2i(7, 5)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_5bse2"]
+script = ExtResource("3")
+cell = Vector2i(5, 4)
+
+[sub_resource type="Resource" id="Resource_wuxu4"]
+script = ExtResource("3")
+cell = Vector2i(3, 2)
+
+[sub_resource type="Resource" id="Resource_ys1wj"]
+script = ExtResource("3")
+cell = Vector2i(4, 4)
+
+[sub_resource type="Resource" id="Resource_at4ra"]
+script = ExtResource("3")
+cell = Vector2i(2, 3)
+
+[sub_resource type="Resource" id="Resource_e875i"]
+script = ExtResource("3")
+cell = Vector2i(11, 9)
+tile_type = 2
+height = 1
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_7328m"]
+script = ExtResource("3")
+cell = Vector2i(12, 14)
+
+[sub_resource type="Resource" id="Resource_6t5li"]
+script = ExtResource("3")
+cell = Vector2i(15, 10)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_jd24b"]
+script = ExtResource("3")
+cell = Vector2i(16, 10)
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_clmr8"]
+script = ExtResource("3")
+cell = Vector2i(14, 9)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_5c1or"]
+script = ExtResource("3")
+cell = Vector2i(7, 13)
+
+[sub_resource type="Resource" id="Resource_11ht2"]
+script = ExtResource("3")
+cell = Vector2i(4, 2)
+
+[sub_resource type="Resource" id="Resource_dskv3"]
+script = ExtResource("3")
+cell = Vector2i(11, 7)
+height = 2
+
+[sub_resource type="Resource" id="Resource_l37vs"]
+script = ExtResource("3")
+cell = Vector2i(10, 11)
+
+[sub_resource type="Resource" id="Resource_y0w52"]
+script = ExtResource("3")
+cell = Vector2i(11, 10)
+height = 2
+
+[sub_resource type="Resource" id="Resource_o5pin"]
+script = ExtResource("3")
+cell = Vector2i(6, 8)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_7jjyq"]
+script = ExtResource("3")
+cell = Vector2i(5, 7)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_112rr"]
+script = ExtResource("3")
+cell = Vector2i(5, 8)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_jhd8j"]
+script = ExtResource("3")
+cell = Vector2i(9, 10)
+
+[sub_resource type="Resource" id="Resource_p3ujw"]
+script = ExtResource("3")
+cell = Vector2i(11, 8)
+height = 1
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_pg4ky"]
+script = ExtResource("3")
+cell = Vector2i(10, 7)
+height = 1
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_xtrti"]
+script = ExtResource("3")
+cell = Vector2i(4, 7)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_txcao"]
+script = ExtResource("3")
+cell = Vector2i(13, 7)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_s5cc6"]
+script = ExtResource("3")
+cell = Vector2i(13, 8)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_fx4t4"]
+script = ExtResource("3")
+cell = Vector2i(14, 8)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_5ihqx"]
+script = ExtResource("3")
+cell = Vector2i(13, 9)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_nmo07"]
+script = ExtResource("3")
+cell = Vector2i(15, 7)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_5j2fa"]
+script = ExtResource("3")
+cell = Vector2i(15, 8)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_kbaiq"]
+script = ExtResource("3")
+cell = Vector2i(15, 9)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_dodo3"]
+script = ExtResource("3")
+cell = Vector2i(16, 9)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_emrx6"]
+script = ExtResource("3")
+cell = Vector2i(16, 8)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_6ntla"]
+script = ExtResource("3")
+cell = Vector2i(13, 10)
+surface_id = "oil"
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_1i38j"]
+script = ExtResource("3")
+cell = Vector2i(13, 6)
+height = 2
+
+[sub_resource type="Resource" id="Resource_v17tw"]
+script = ExtResource("3")
+cell = Vector2i(17, 6)
+tile_type = 2
+height = 1
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_n1km2"]
+script = ExtResource("3")
+cell = Vector2i(13, 12)
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_y4woo"]
+script = ExtResource("3")
+cell = Vector2i(14, 12)
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_i4tum"]
+script = ExtResource("3")
+cell = Vector2i(16, 12)
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_0ocx4"]
+script = ExtResource("3")
+cell = Vector2i(17, 12)
+height = 2
+
+[sub_resource type="Resource" id="Resource_ybs5p"]
+script = ExtResource("3")
+cell = Vector2i(15, 12)
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_6fbpu"]
+script = ExtResource("3")
+cell = Vector2i(18, 12)
+height = 1
+
+[sub_resource type="Resource" id="Resource_8bmy5"]
+script = ExtResource("3")
+cell = Vector2i(19, 12)
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_1r2v3"]
+script = ExtResource("3")
+cell = Vector2i(20, 12)
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_j82x1"]
+script = ExtResource("3")
+cell = Vector2i(8, 4)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_rb5gs"]
+script = ExtResource("3")
+cell = Vector2i(7, 4)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_7ippg"]
+script = ExtResource("3")
+cell = Vector2i(8, 5)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_txow0"]
+script = ExtResource("3")
+cell = Vector2i(7, 6)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_o2vwf"]
+script = ExtResource("3")
+cell = Vector2i(6, 6)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_s78wy"]
+script = ExtResource("3")
+cell = Vector2i(8, 6)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_s2nuj"]
+script = ExtResource("3")
+cell = Vector2i(15, 11)
+
+[sub_resource type="Resource" id="Resource_qrxt7"]
+script = ExtResource("3")
+cell = Vector2i(16, 11)
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_25kf2"]
+script = ExtResource("3")
+cell = Vector2i(14, 11)
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_yg714"]
+script = ExtResource("3")
+cell = Vector2i(9, 7)
+tile_type = 2
+
+[sub_resource type="Resource" id="Resource_pa3fu"]
+script = ExtResource("3")
+cell = Vector2i(17, 5)
+height = 1
+
+[sub_resource type="Resource" id="Resource_7rh8b"]
+script = ExtResource("3")
+cell = Vector2i(18, 5)
+tile_type = 2
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_ftk23"]
+script = ExtResource("3")
+cell = Vector2i(17, 4)
+tile_type = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_tav32"]
+script = ExtResource("3")
+cell = Vector2i(14, 16)
+
+[sub_resource type="Resource" id="Resource_o4qcn"]
+script = ExtResource("3")
+cell = Vector2i(17, 7)
+height = 2
+
+[sub_resource type="Resource" id="Resource_ihfvq"]
+script = ExtResource("3")
+cell = Vector2i(14, 6)
+height = 2
+
+[sub_resource type="Resource" id="Resource_rmca2"]
+script = ExtResource("3")
+cell = Vector2i(15, 6)
+tile_type = 2
+height = 1
+ramp_uphill_dir = Vector2i(-1, 0)
+
+[sub_resource type="Resource" id="Resource_upxqv"]
+script = ExtResource("3")
+cell = Vector2i(16, 6)
+height = 1
+
+[sub_resource type="Resource" id="Resource_fay2j"]
+script = ExtResource("3")
+cell = Vector2i(12, 12)
+
+[sub_resource type="Resource" id="Resource_5i6bn"]
+script = ExtResource("3")
+cell = Vector2i(7, 12)
+
+[sub_resource type="Resource" id="Resource_rafny"]
+script = ExtResource("3")
+cell = Vector2i(6, 12)
+
+[sub_resource type="Resource" id="Resource_54rmm"]
+script = ExtResource("3")
+cell = Vector2i(5, 12)
+
+[sub_resource type="Resource" id="Resource_gbe0c"]
+script = ExtResource("3")
+cell = Vector2i(4, 12)
+
+[sub_resource type="Resource" id="Resource_n80hp"]
+script = ExtResource("3")
+cell = Vector2i(3, 12)
+
+[sub_resource type="Resource" id="Resource_aal5s"]
+script = ExtResource("3")
+cell = Vector2i(8, 13)
+
+[sub_resource type="Resource" id="Resource_0v2y1"]
+script = ExtResource("3")
+cell = Vector2i(9, 13)
+
+[sub_resource type="Resource" id="Resource_ke8w4"]
+script = ExtResource("3")
+cell = Vector2i(9, 11)
+
+[sub_resource type="Resource" id="Resource_xwaw1"]
+script = ExtResource("3")
+cell = Vector2i(10, 14)
+
+[sub_resource type="Resource" id="Resource_q005h"]
+script = ExtResource("3")
+cell = Vector2i(10, 12)
+
+[sub_resource type="Resource" id="Resource_ven6q"]
+script = ExtResource("3")
+cell = Vector2i(11, 13)
+
+[sub_resource type="Resource" id="Resource_ra5ut"]
+script = ExtResource("3")
+cell = Vector2i(11, 15)
+
+[sub_resource type="Resource" id="Resource_xh7fu"]
+script = ExtResource("3")
+cell = Vector2i(13, 13)
+
+[sub_resource type="Resource" id="Resource_cm2wi"]
+script = ExtResource("3")
+cell = Vector2i(9, 15)
+
+[sub_resource type="Resource" id="Resource_4511y"]
+script = ExtResource("3")
+cell = Vector2i(17, 13)
+tile_type = 2
+height = 1
+ramp_uphill_dir = Vector2i(0, -1)
+
+[sub_resource type="Resource" id="Resource_rqa2m"]
+script = ExtResource("3")
+cell = Vector2i(18, 13)
+
+[sub_resource type="Resource" id="Resource_i7sq3"]
+script = ExtResource("3")
+cell = Vector2i(17, 14)
+tile_type = 2
+ramp_uphill_dir = Vector2i(0, -1)
+
+[resource]
+script = ExtResource("1")
+map_size = Vector2i(24, 24)
+tiles = Array[ExtResource("3")]([SubResource("Tile_4"), SubResource("Tile_5"), SubResource("Tile_6"), SubResource("Resource_aigml"), SubResource("Resource_rj83w"), SubResource("Resource_kyshk"), SubResource("Resource_dg2d2"), SubResource("Resource_kq6h5"), SubResource("Resource_arau4"), SubResource("Resource_4qobn"), SubResource("Resource_qv3yo"), SubResource("Resource_a7swt"), SubResource("Resource_t6v8b"), SubResource("Resource_cpvg7"), SubResource("Resource_pynt2"), SubResource("Resource_dbqye"), SubResource("Resource_sxijh"), SubResource("Resource_dy3rv"), SubResource("Resource_1m6ds"), SubResource("Resource_3hlor"), SubResource("Resource_5wtgc"), SubResource("Resource_axjis"), SubResource("Resource_va2x7"), SubResource("Resource_ttn05"), SubResource("Resource_iy3sv"), SubResource("Resource_7vdyy"), SubResource("Resource_uh3qh"), SubResource("Resource_aq8lk"), SubResource("Resource_oipiq"), SubResource("Resource_3eddb"), SubResource("Resource_q6btp"), SubResource("Resource_5bse2"), SubResource("Resource_wuxu4"), SubResource("Resource_ys1wj"), SubResource("Resource_at4ra"), SubResource("Resource_e875i"), SubResource("Resource_7328m"), SubResource("Resource_6t5li"), SubResource("Resource_jd24b"), SubResource("Resource_clmr8"), SubResource("Resource_5c1or"), SubResource("Resource_11ht2"), SubResource("Resource_dskv3"), SubResource("Resource_l37vs"), SubResource("Resource_y0w52"), SubResource("Resource_o5pin"), SubResource("Resource_7jjyq"), SubResource("Resource_112rr"), SubResource("Resource_jhd8j"), SubResource("Resource_p3ujw"), SubResource("Resource_pg4ky"), SubResource("Resource_xtrti"), SubResource("Resource_txcao"), SubResource("Resource_s5cc6"), SubResource("Resource_fx4t4"), SubResource("Resource_5ihqx"), SubResource("Resource_nmo07"), SubResource("Resource_5j2fa"), SubResource("Resource_kbaiq"), SubResource("Resource_dodo3"), SubResource("Resource_emrx6"), SubResource("Resource_6ntla"), SubResource("Resource_1i38j"), SubResource("Resource_v17tw"), SubResource("Resource_n1km2"), SubResource("Resource_y4woo"), SubResource("Resource_i4tum"), SubResource("Resource_0ocx4"), SubResource("Resource_ybs5p"), SubResource("Resource_6fbpu"), SubResource("Resource_8bmy5"), SubResource("Resource_1r2v3"), SubResource("Resource_j82x1"), SubResource("Resource_rb5gs"), SubResource("Resource_7ippg"), SubResource("Resource_txow0"), SubResource("Resource_o2vwf"), SubResource("Resource_s78wy"), SubResource("Resource_s2nuj"), SubResource("Resource_qrxt7"), SubResource("Resource_25kf2"), SubResource("Resource_yg714"), SubResource("Resource_pa3fu"), SubResource("Resource_7rh8b"), SubResource("Resource_ftk23"), SubResource("Resource_tav32"), SubResource("Resource_o4qcn"), SubResource("Resource_ihfvq"), SubResource("Resource_rmca2"), SubResource("Resource_upxqv"), SubResource("Resource_fay2j"), SubResource("Resource_5i6bn"), SubResource("Resource_rafny"), SubResource("Resource_54rmm"), SubResource("Resource_gbe0c"), SubResource("Resource_n80hp"), SubResource("Resource_aal5s"), SubResource("Resource_0v2y1"), SubResource("Resource_ke8w4"), SubResource("Resource_xwaw1"), SubResource("Resource_q005h"), SubResource("Resource_ven6q"), SubResource("Resource_ra5ut"), SubResource("Resource_xh7fu"), SubResource("Resource_cm2wi"), SubResource("Resource_4511y"), SubResource("Resource_rqa2m"), SubResource("Resource_i7sq3")])
+player_spawns = Array[ExtResource("4")]([SubResource("Resource_5g8fd"), SubResource("Resource_dqwvo")])
+enemy_spawns = Array[ExtResource("4")]([SubResource("Resource_bwums"), SubResource("Resource_gnvg6"), SubResource("Resource_wsu8n"), SubResource("Resource_4wvo6"), SubResource("Resource_ry881")])

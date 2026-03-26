@@ -3,3 +3,4 @@ slash,2,1,0,single_enemy,front_sweep_3,physical,0,1,0,TRUE,,
 push,2,1,0,single_enemy,single,physical,10,0.5,2,FALSE,,
 fireball,3,4,1,area,single,fire,35,0.8,0,TRUE,fire,
 rainstorm,3,4,1,area,single,physical,8,0.35,0,TRUE,water,water
+teleport,3,5,0,single,single,physical,0,0,0,FALSE,,

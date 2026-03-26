@@ -13,6 +13,7 @@ range = 4
 area_radius = 1
 target_type = 2
 damage_type = 1
+trajectory_type = 1
 base_damage = 35
 damage_multiplier = 0.8
 knockback_force = 0

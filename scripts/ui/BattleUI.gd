@@ -15,6 +15,8 @@ const CHARACTER_PORTRAIT_PANEL_SCENE = preload("res://scenes/ui/CharacterPortrai
 @onready var btn_move: Button = %BtnMove
 @onready var btn_attack: Button = %BtnAttack
 @onready var btn_end_turn: Button = %BtnEndTurn
+@onready var btn_delay_action: Button = %BtnDelayAction
+@onready var ap_dots_row: HBoxContainer = %APDotsRow
 @onready var skill_container: HBoxContainer = %SkillContainer
 
 @onready var turn_order_panel: PanelContainer = %TurnOrderPanel
@@ -38,8 +40,12 @@ var player_portrait_panel: PanelContainer = null
 var player_portrait_container: VBoxContainer = null
 var _focus_unit = null
 var _hover_preview_unit = null
+var _ap_dot_labels: Array[Label] = []
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
 const ENEMY_TURN_COLOR := Color(1.0, 0.7, 0.35)
+const AP_DOT_SLOTS := 6
+const AP_DOT_ACTIVE_COLOR := Color(1.0, 0.86, 0.35, 1.0)
+const AP_DOT_INACTIVE_COLOR := Color(0.23, 0.25, 0.29, 1.0)
 
 # ── 標籤配置模式 ────────────────────────────────────────────
 ## 開啟動態布局計算（自動調整panel位置以避免重疊）
@@ -76,6 +82,8 @@ func _ready() -> void:
 	btn_move.pressed.connect(_on_btn_move)
 	btn_attack.pressed.connect(_on_btn_attack)
 	btn_end_turn.pressed.connect(_on_btn_end_turn)
+	btn_delay_action.pressed.connect(_on_btn_delay_action)
+	_setup_ap_dots()
 	btn_restart.pressed.connect(_on_btn_restart)
 
 	# EventBus 訊號
@@ -193,6 +201,10 @@ func _on_btn_end_turn() -> void:
 	if battle_manager:
 		battle_manager.request_end_turn()
 
+func _on_btn_delay_action() -> void:
+	if battle_manager:
+		battle_manager.request_delay_action()
+
 func _on_btn_restart() -> void:
 	get_tree().reload_current_scene()
 
@@ -231,12 +243,17 @@ func refresh_skill_buttons(unit) -> void:
 func _on_turn_started(unit) -> void:
 	_focus_unit = unit
 	_update_unit_info(_focus_unit)
+	_refresh_ap_dots(unit)
 	_refresh_player_portrait_list()
 	if unit.data.team == 0:
 		action_panel.visible = true
 		refresh_skill_buttons(unit)
 		btn_move.disabled = false
 		btn_attack.disabled = unit.current_ap < 1
+		if battle_manager and battle_manager.has_method("can_request_delay_action"):
+			btn_delay_action.disabled = not battle_manager.can_request_delay_action(unit)
+		else:
+			btn_delay_action.disabled = false
 		_add_log("[color=cyan]── %s 的回合 ──[/color]" % unit.data.get_display_name())
 	else:
 		action_panel.visible = false
@@ -255,16 +272,21 @@ func _on_unit_hp_changed(unit, old_hp: int, new_hp: int) -> void:
 func _on_unit_ap_changed(unit, old_ap: int, new_ap: int) -> void:
 	if unit == _focus_unit:
 		_update_unit_info(unit)
+		_refresh_ap_dots(unit)
 		if unit.data.team == 0:
 			refresh_skill_buttons(unit)
 			btn_move.disabled = false
 			btn_attack.disabled = unit.current_ap < 1
+			if battle_manager and battle_manager.has_method("can_request_delay_action"):
+				btn_delay_action.disabled = not battle_manager.can_request_delay_action(unit)
+			else:
+				btn_delay_action.disabled = false
 	# 更新回合順序顯示
 	_refresh_turn_order_display()
 	_refresh_player_portrait_list()
 
 func _on_unit_attacked(attacker, target, damage: int) -> void:
-	var reduced = max(0, damage - target.data.defense)
+	var reduced = max(0, damage - target.data.get_effective_defense())
 	_add_log("[color=red]%s 攻擊 %s：造成 %d 傷害[/color]" % [attacker.data.get_display_name(), target.data.get_display_name(), reduced])
 
 func _on_unit_died(unit) -> void:
@@ -285,6 +307,7 @@ func _on_battle_started() -> void:
 
 func _on_battle_ended(winner: String) -> void:
 	action_panel.visible = false
+	_refresh_ap_dots(null)
 	result_overlay.visible = true
 	if winner == "player":
 		result_label.text = "勝利！"
@@ -303,10 +326,41 @@ func _update_unit_info(unit) -> void:
 	unit_info_label.text = (
 		"[b]%s[/b]\nHP: %d / %d\nAP: %d / %d" % [
 			unit.data.get_display_name(),
-			unit.current_hp, unit.data.max_hp,
+			unit.current_hp, unit.data.get_effective_max_hp(),
 			unit.current_ap, unit.data.max_ap
 		]
 	)
+
+func _setup_ap_dots() -> void:
+	if ap_dots_row == null:
+		return
+	for child in ap_dots_row.get_children():
+		child.queue_free()
+	_ap_dot_labels.clear()
+	ap_dots_row.add_theme_constant_override("separation", 8)
+	for i in range(AP_DOT_SLOTS):
+		var dot := Label.new()
+		dot.text = "●"
+		dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		dot.custom_minimum_size = Vector2(18, 18)
+		dot.add_theme_font_size_override("font_size", 20)
+		dot.add_theme_color_override("font_color", AP_DOT_INACTIVE_COLOR)
+		ap_dots_row.add_child(dot)
+		_ap_dot_labels.append(dot)
+
+func _refresh_ap_dots(unit) -> void:
+	if _ap_dot_labels.is_empty():
+		return
+	var current_ap := 0
+	var max_ap := 0
+	if unit != null and unit.data != null:
+		current_ap = clampi(int(unit.current_ap), 0, AP_DOT_SLOTS)
+		max_ap = clampi(int(unit.data.max_ap), 0, AP_DOT_SLOTS)
+	for i in range(_ap_dot_labels.size()):
+		var dot = _ap_dot_labels[i]
+		var is_active = i < current_ap and i < max_ap
+		dot.add_theme_color_override("font_color", AP_DOT_ACTIVE_COLOR if is_active else AP_DOT_INACTIVE_COLOR)
 
 var _log_lines: Array[String] = []
 const MAX_LOG_LINES := 12
@@ -331,7 +385,7 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 		hover_info_label.text = "[b]格子(%d,%d)[/b]\n%s" % [
 			cell.x,
 			cell.y,
-			grid.get_surface_hover_text(cell)
+			grid.get_cell_hover_text(cell)
 		]
 		return
 	_set_hover_preview(unit)
@@ -345,12 +399,12 @@ func _set_hover_preview(unit) -> void:
 		"[b]%s[/b]\nHP: %d / %d\n攻擊: %d  防禦: %d\n移動: %d  射程: %d\n速度: %d  回AP: %d" % [
 			unit.data.get_display_name(),
 			unit.current_hp,
-			unit.data.max_hp,
-			unit.data.attack,
-			unit.data.defense,
-			unit.data.move_range,
+			unit.data.get_effective_max_hp(),
+			unit.data.get_effective_attack(),
+			unit.data.get_effective_defense(),
+			unit.data.get_effective_move_range(),
 			unit.data.attack_range,
-			unit.data.speed,
+			unit.data.get_effective_speed(),
 			unit.data.ap_per_turn,
 		]
 	)
@@ -362,7 +416,7 @@ func _set_hover_preview(unit) -> void:
 func _refresh_turn_order_display() -> void:
 	if turn_order_container == null or battle_manager == null:
 		return
-	
+
 	# 清除舊列表
 	for child in turn_order_container.get_children():
 		child.queue_free()
@@ -378,19 +432,51 @@ func _refresh_turn_order_display() -> void:
 		if unit == null or unit.current_hp <= 0:
 			continue
 
-		var label = Label.new()
-		var is_current = i == current_index
-		var is_spent = i < battle_manager.turn_index
-		var marker = "▶" if is_current else ("✓" if is_spent else "•")
-		label.text = "%s %s  SPD:%d  AP:%d" % [marker, unit.data.get_display_name(), unit.data.speed, unit.current_ap]
-		label.add_theme_font_size_override("font_size", 12)
-		label.add_theme_color_override(
-			"font_color",
-			PLAYER_TURN_COLOR if unit.data.team == 0 else ENEMY_TURN_COLOR
+		var is_current: bool = (i == current_index)
+		var is_spent: bool = (i < battle_manager.turn_index)
+
+		# 每個單位一行：頭像色塊 + 名字按鈕
+		var row := HBoxContainer.new()
+		row.custom_minimum_size = Vector2(160, 36)
+		row.add_theme_constant_override("separation", 4)
+
+		# 頭像色塊（按隊伍上色，藍色=玩家，橘色=敵方）
+		var avatar_bg := ColorRect.new()
+		avatar_bg.custom_minimum_size = Vector2(28, 28)
+		avatar_bg.color = Color(0.26, 0.46, 0.8) if unit.data.team == 0 else Color(0.8, 0.35, 0.2)
+		avatar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(avatar_bg)
+
+		var avatar_lbl := Label.new()
+		avatar_lbl.text = unit.data.get_display_name().left(1)
+		avatar_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		avatar_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		avatar_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		avatar_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		avatar_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		avatar_bg.add_child(avatar_lbl)
+
+		# 名字按鈕（可點擊移動鏡頭）
+		var name_btn := Button.new()
+		name_btn.text = unit.data.get_display_name()
+		name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_btn.custom_minimum_size = Vector2(0, 36)
+		name_btn.add_theme_font_size_override("font_size", 12)
+		name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var captured_unit: BattleUnit = unit
+		name_btn.pressed.connect(func():
+			_focus_camera_on_unit(captured_unit)
 		)
-		if is_spent:
-			label.modulate = Color(1.0, 1.0, 1.0, 0.5)
-		turn_order_container.add_child(label)
+		row.add_child(name_btn)
+
+		# 當前行動中：整排亮起
+		if is_current:
+			row.modulate = PLAYER_TURN_COLOR if unit.data.team == 0 else ENEMY_TURN_COLOR
+		# 已行動過：壓灰
+		elif is_spent:
+			row.modulate = Color(0.6, 0.6, 0.6, 0.55)
+
+		turn_order_container.add_child(row)
 
 func _refresh_player_portrait_list() -> void:
 	if player_portrait_container == null:
@@ -439,7 +525,7 @@ func _refresh_player_portrait_list() -> void:
 			marker,
 			unit.data.get_display_name(),
 			unit.current_hp,
-			unit.data.max_hp
+			unit.data.get_effective_max_hp()
 		]
 		if not unit.is_alive:
 			item_btn.disabled = true

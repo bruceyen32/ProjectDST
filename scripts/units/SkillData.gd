@@ -27,6 +27,12 @@ enum EffectPattern {
 	FRONT_SWEEP_3,
 }
 
+enum TrajectoryType {
+	NONE,
+	FLAT,
+	PARABOLIC,
+}
+
 # ── 基本資訊 ──────────────────────────────────────────────────
 @export var skill_name: String = "Attack"
 @export var skill_name_key: String = "skill.attack.name"
@@ -44,6 +50,7 @@ enum EffectPattern {
 @export var area_radius: int = 0         # AoE 半徑（0 = 單格）
 @export var target_type: TargetType = TargetType.SINGLE_ENEMY
 @export var effect_pattern: EffectPattern = EffectPattern.SINGLE
+@export var trajectory_type: TrajectoryType = TrajectoryType.NONE
 
 # ── 傷害 ──────────────────────────────────────────────────────
 @export_group("Damage")

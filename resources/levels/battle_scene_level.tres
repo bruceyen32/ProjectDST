@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="LevelConfigData" format=3 uid="uid://cv4i8uaswaipi"]
+
+[ext_resource type="Script" uid="uid://24pvforgbbjs" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" uid="uid://ck4o0wxbb1uii" path="res://scripts/battle/LevelTileData.gd" id="2"]
+[ext_resource type="Script" uid="uid://bmmkjabephbgk" path="res://scripts/battle/LevelSpawnData.gd" id="3"]
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("3")
+unit_id = "enemy_archer_fast"
+cell = Vector2i(7, 3)
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("3")
+unit_id = "enemy_warrior"
+cell = Vector2i(8, 5)
+
+[sub_resource type="Resource" id="Spawn_5"]
+script = ExtResource("3")
+unit_id = "enemy_archer_scout"
+cell = Vector2i(6, 7)
+
+[sub_resource type="Resource" id="Spawn_1"]
+script = ExtResource("3")
+unit_id = "player_eir"
+cell = Vector2i(1, 4)
+
+[sub_resource type="Resource" id="Spawn_2"]
+script = ExtResource("3")
+unit_id = "player_lena"
+cell = Vector2i(2, 6)
+
+[sub_resource type="Resource" id="Tile_1"]
+script = ExtResource("2")
+cell = Vector2i(4, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_2"]
+script = ExtResource("2")
+cell = Vector2i(4, 4)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_3"]
+script = ExtResource("2")
+cell = Vector2i(5, 4)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_4"]
+script = ExtResource("2")
+cell = Vector2i(3, 6)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_5"]
+script = ExtResource("2")
+cell = Vector2i(3, 7)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_6"]
+script = ExtResource("2")
+cell = Vector2i(6, 6)
+tile_type = 1
+
+[resource]
+script = ExtResource("1")
+tiles = Array[ExtResource("2")]([SubResource("Tile_1"), SubResource("Tile_2"), SubResource("Tile_3"), SubResource("Tile_4"), SubResource("Tile_5"), SubResource("Tile_6")])
+player_spawns = Array[ExtResource("3")]([SubResource("Spawn_1"), SubResource("Spawn_2")])
+enemy_spawns = Array[ExtResource("3")]([SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5")])

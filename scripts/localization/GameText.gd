@@ -15,9 +15,16 @@ static func reload() -> void:
 	_ensure_loaded()
 
 static func text(key: String, fallback: String = "") -> String:
-	_ensure_loaded()
 	if key == "":
 		return fallback
+
+	# Prefer Godot's translation resources (.translation) in exported builds.
+	var translated := String(TranslationServer.translate(key)).strip_edges()
+	if translated != "" and translated != key:
+		return translated
+
+	# Fallback: legacy CSV table lookup.
+	_ensure_loaded()
 	if not _table.has(key):
 		return fallback if fallback != "" else key
 
@@ -34,7 +41,7 @@ static func _ensure_loaded() -> void:
 	_loaded = true
 	var file := FileAccess.open(STRINGS_CSV, FileAccess.READ)
 	if file == null:
-		push_error("Failed to open strings CSV: %s" % STRINGS_CSV)
+		push_warning("Failed to open strings CSV: %s" % STRINGS_CSV)
 		return
 
 	_headers = file.get_csv_line()
@@ -48,14 +55,16 @@ static func _ensure_loaded() -> void:
 			continue
 		if row.size() == 1 and String(row[0]).strip_edges() == "":
 			continue
-		var key := _value_by_name(_headers, row, "key")
+		var key := _value_by_name(_headers, row, "keys")
+		if key == "":
+			key = _value_by_name(_headers, row, "key")
 		if key == "" or key.begins_with("#"):
 			continue
 
 		var entry: Dictionary = {}
 		for column in _headers:
 			var column_name := String(column)
-			if column_name == "key":
+			if column_name == "key" or column_name == "keys":
 				continue
 			entry[column_name] = _value_by_name(_headers, row, column_name)
 		_table[key] = entry

@@ -3,18 +3,19 @@ extends RefCounted
 
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const ClassDataLoader    = preload("res://scripts/units/ClassDataLoader.gd")
+const UNIT_DATA_TRES_DIR := "res://resources/units"
 
 static func load_units(csv_path: String) -> Dictionary:
 	var result: Dictionary = {}
 	var file := FileAccess.open(csv_path, FileAccess.READ)
 	if file == null:
-		push_error("Failed to open unit CSV: %s" % csv_path)
-		return result
+		push_warning("Failed to open unit CSV: %s, fallback to .tres unit data." % csv_path)
+		return _load_units_from_tres_directory()
 
 	var header := file.get_csv_line()
 	if header.is_empty():
-		push_error("Unit CSV header is empty: %s" % csv_path)
-		return result
+		push_warning("Unit CSV header is empty: %s, fallback to .tres unit data." % csv_path)
+		return _load_units_from_tres_directory()
 
 	while not file.eof_reached():
 		var row := file.get_csv_line()
@@ -58,6 +59,37 @@ static func load_units(csv_path: String) -> Dictionary:
 
 		result[id] = d
 
+	return result
+
+static func _load_units_from_tres_directory() -> Dictionary:
+	var result: Dictionary = {}
+	var dir := DirAccess.open(UNIT_DATA_TRES_DIR)
+	if dir == null:
+		push_error("Failed to open unit data dir: %s" % UNIT_DATA_TRES_DIR)
+		return result
+
+	dir.list_dir_begin()
+	while true:
+		var file_name := dir.get_next()
+		if file_name == "":
+			break
+		if dir.current_is_dir():
+			continue
+		if not file_name.ends_with(".tres"):
+			continue
+
+		var id := file_name.trim_suffix(".tres")
+		if id.is_empty():
+			continue
+
+		var full_path := "%s/%s" % [UNIT_DATA_TRES_DIR, file_name]
+		var data = load(full_path)
+		if data == null or not (data is UnitData):
+			continue
+
+		result[id] = (data as UnitData).duplicate(true)
+
+	dir.list_dir_end()
 	return result
 
 static func _value_by_name(header: Array, row: Array, name: String) -> String:
