@@ -9,7 +9,7 @@ const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 
 # 攻擊軌跡類型
 enum AttackTrajectory {
-	FLAT,       # 平射（被地形、高度阻擋）
+	LINEAR,     # Linear（被地形、高度阻擋）
 	PARABOLIC   # 拋物（無視地形，但受高度限制）
 }
 
@@ -25,7 +25,7 @@ enum AttackTrajectory {
 @export var defense: int = 5              # 物理防禦
 @export var move_range: int = 4           # 可移動格數（每回合）
 @export var attack_range: int = 1         # 普攻射程（格數）
-@export var attack_trajectory: int = AttackTrajectory.FLAT  # 攻擊軌跡類型（平射/拋物）
+@export var attack_trajectory: int = AttackTrajectory.LINEAR  # 攻擊軌跡類型（Linear/拋物）
 @export var jump_height: int = 2          # 可跨越高度差（預留地形高度用）
 
 # ── AP 系統（對應 GDD 3.1）────────────────────────────────────

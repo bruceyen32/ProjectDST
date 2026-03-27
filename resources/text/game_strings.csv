@@ -12,6 +12,8 @@ skill.fireball.name,火球術,Fireball
 skill.fireball.desc,對目標格周圍 1 格範圍造成火焰傷害,Deal fire damage in a 1-tile area around the target cell
 skill.rainstorm.name,暴雨術,Rainstorm
 skill.rainstorm.desc,在指定位置與周圍 1 格降下暴雨，造成少量傷害並使命中目標潮濕 3 回合,Call down heavy rain in a 3x3 area, dealing light damage and applying Wet for 3 turns
+skill.thunder_lance.name,導雷槍,Thunder Lance
+skill.thunder_lance.desc,朝指定方向 6 格直線放出雷槍，命中敵人並使接觸到的整片水域轉為感電水域,Fire a lightning lance in a straight line up to 6 tiles, damaging enemies and electrifying any connected water it touches
 skill.teleport.name,傳送術,Teleport
 skill.teleport.desc,先選擇一個單位再選擇地格，將該單位傳送至目的地,Select any unit first, then choose a ground tile to teleport it there
 class.warrior.name,戰士,Warrior

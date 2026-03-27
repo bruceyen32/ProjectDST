@@ -1,29 +1,29 @@
-[gd_resource type="Resource" script_class="LevelConfigData" format=3 uid="uid://clo7a0kv6vbft"]
+[gd_resource type="Resource" script_class="LevelConfigData" format=3 uid="uid://cvhkcugv2yanq"]
 
 [ext_resource type="Script" uid="uid://24pvforgbbjs" path="res://scripts/battle/LevelConfigData.gd" id="1"]
 [ext_resource type="Script" uid="uid://cgjmyto2ir73a" path="res://scripts/battle/LevelRegionData.gd" id="2"]
 [ext_resource type="Script" uid="uid://ck4o0wxbb1uii" path="res://scripts/battle/LevelTileData.gd" id="3"]
 [ext_resource type="Script" uid="uid://bmmkjabephbgk" path="res://scripts/battle/LevelSpawnData.gd" id="4"]
 
-[sub_resource type="Resource" id="Spawn_3"]
+[sub_resource type="Resource" id="Resource_2dhfk"]
 script = ExtResource("4")
+cell = Vector2i(5, 11)
 unit_id = "enemy_warrior"
-cell = Vector2i(5, 5)
 
-[sub_resource type="Resource" id="Spawn_4"]
+[sub_resource type="Resource" id="Resource_pexr2"]
 script = ExtResource("4")
-unit_id = "enemy_archer_scout"
-cell = Vector2i(9, 8)
+cell = Vector2i(7, 11)
+unit_id = "enemy_warrior"
 
 [sub_resource type="Resource" id="Spawn_1"]
 script = ExtResource("4")
+cell = Vector2i(11, 0)
 unit_id = "player_eir"
-cell = Vector2i(1, 2)
 
 [sub_resource type="Resource" id="Spawn_2"]
 script = ExtResource("4")
-unit_id = "player_lena"
 cell = Vector2i(1, 4)
+unit_id = "player_lena"
 
 [sub_resource type="Resource" id="Region_1"]
 script = ExtResource("2")
@@ -79,9 +79,46 @@ from_cell = Vector2i(10, 3)
 to_cell = Vector2i(10, 6)
 tile_type = 1
 
+[sub_resource type="Resource" id="Resource_7hyhw"]
+script = ExtResource("3")
+cell = Vector2i(5, 2)
+surface_id = "ice"
+
+[sub_resource type="Resource" id="Resource_hde28"]
+script = ExtResource("3")
+cell = Vector2i(7, 1)
+surface_id = "electrified_water"
+
+[sub_resource type="Resource" id="Resource_ybif4"]
+script = ExtResource("3")
+cell = Vector2i(7, 2)
+surface_id = "electrified_water"
+
+[sub_resource type="Resource" id="Resource_t3wmq"]
+script = ExtResource("3")
+cell = Vector2i(7, 3)
+surface_id = "electrified_water"
+
+[sub_resource type="Resource" id="Resource_fcm2p"]
+script = ExtResource("3")
+cell = Vector2i(7, 4)
+surface_id = "electrified_water"
+
+[sub_resource type="Resource" id="Resource_5o3hy"]
+script = ExtResource("3")
+cell = Vector2i(8, 4)
+surface_id = "electrified_water"
+
+[sub_resource type="Resource" id="Resource_2l0p8"]
+script = ExtResource("3")
+cell = Vector2i(9, 4)
+surface_id = "electrified_water"
+
 [resource]
 script = ExtResource("1")
 map_size = Vector2i(12, 12)
-regions = Array[ExtResource("2")]([SubResource("Region_1"), SubResource("Region_2"), SubResource("Region_3"), SubResource("Region_4"), SubResource("Region_5"), SubResource("Region_6"), SubResource("Region_7"), SubResource("Region_8"), SubResource("Region_9")])
+regions = Array[Resource]([SubResource("Region_1"), SubResource("Region_2"), SubResource("Region_3"), SubResource("Region_4"), SubResource("Region_5"), SubResource("Region_6"), SubResource("Region_7"), SubResource("Region_8"), SubResource("Region_9")])
+tiles = Array[ExtResource("3")]([SubResource("Resource_7hyhw"), SubResource("Resource_hde28"), SubResource("Resource_ybif4"), SubResource("Resource_t3wmq"), SubResource("Resource_fcm2p"), SubResource("Resource_5o3hy"), SubResource("Resource_2l0p8")])
 player_spawns = Array[ExtResource("4")]([SubResource("Spawn_1"), SubResource("Spawn_2")])
-enemy_spawns = Array[ExtResource("4")]([SubResource("Spawn_3"), SubResource("Spawn_4")])
+enemy_spawns = Array[ExtResource("4")]([SubResource("Resource_2dhfk"), SubResource("Resource_pexr2")])
+

@@ -6,6 +6,7 @@ const SKILL_PATHS := {
 	"push": "res://resources/units/skills/skill_push.tres",
 	"fireball": "res://resources/units/skills/skill_fireball.tres",
 	"rainstorm": "res://resources/units/skills/skill_rainstorm.tres",
+	"thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
 	"teleport": "res://resources/units/skills/skill_teleport.tres",
 }
 

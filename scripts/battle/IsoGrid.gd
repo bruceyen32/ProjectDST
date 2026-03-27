@@ -6,6 +6,7 @@ extends Node2D
 
 @onready var EventBus: Node = get_node("/root/EventBus")
 
+const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 const SurfaceData = preload("res://scripts/battle/SurfaceData.gd")
 const SURFACE_WATER: SurfaceData = preload("res://resources/surfaces/surface_water.tres")
 const SURFACE_FIRE: SurfaceData = preload("res://resources/surfaces/surface_fire.tres")
@@ -25,6 +26,8 @@ const SURFACE_NONE := "none"
 @export var elevation_step: int = 18
 @export_enum("4-way", "8-way") var movement_directions: int = 1
 @export var fire_duration_rounds: int = 3
+@export var electrified_water_duration_rounds: int = 2
+@export var steam_duration_rounds: int = 3
 
 # ── 子節點引用 ────────────────────────────────────────────────
 @onready var tile_container: Node2D = $TileContainer
@@ -145,7 +148,7 @@ func _register_surface(surface: SurfaceData) -> void:
 		return
 	surface_catalog[surface.surface_id] = surface
 
-func set_cell_surface(cell: Vector2i, surface_id: String) -> void:
+func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: bool = true, override_duration_rounds: int = -1) -> void:
 	if not is_valid_cell(cell):
 		return
 	if surface_id == SURFACE_NONE or surface_id.is_empty():
@@ -157,9 +160,25 @@ func set_cell_surface(cell: Vector2i, surface_id: String) -> void:
 		return
 	cell_surfaces[cell] = surface_id
 	if surface_id == "fire":
-		surface_duration_rounds[cell] = maxi(1, fire_duration_rounds)
+		if override_duration_rounds > 0:
+			surface_duration_rounds[cell] = override_duration_rounds
+		else:
+			surface_duration_rounds[cell] = maxi(1, fire_duration_rounds)
+	elif surface_id == "steam":
+		if override_duration_rounds > 0:
+			surface_duration_rounds[cell] = override_duration_rounds
+		else:
+			surface_duration_rounds[cell] = maxi(1, steam_duration_rounds)
+	elif surface_id == "electrified_water":
+		if override_duration_rounds > 0:
+			surface_duration_rounds[cell] = override_duration_rounds
+		else:
+			surface_duration_rounds[cell] = maxi(1, electrified_water_duration_rounds)
 	else:
 		surface_duration_rounds.erase(cell)
+
+	if surface_id == "water" and propagate_from_water:
+		_propagate_electrified_water(cell)
 
 func clear_cell_surface(cell: Vector2i) -> void:
 	if is_valid_cell(cell):
@@ -232,6 +251,12 @@ func get_cell_surface_text(cell: Vector2i) -> String:
 		lines.append("踩踏傷害 %d" % surface.step_damage)
 	if surface.surface_id == "fire" and surface_duration_rounds.has(cell):
 		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
+	if surface.surface_id == "steam" and surface_duration_rounds.has(cell):
+		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
+	if surface.surface_id == "electrified_water" and surface_duration_rounds.has(cell):
+		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
+	if surface.paralysis_chance > 0.0:
+		lines.append("麻痺機率 %.0f%%（觸發時 -1 AP）" % (surface.paralysis_chance * 100.0))
 	if surface.blocks_line_of_sight:
 		lines.append("效果: 阻擋視線")
 	if not surface.tags.is_empty():
@@ -372,11 +397,12 @@ func _render_obstacle(cell: Vector2i) -> void:
 	var hw = tile_width / 2.0
 	var hh = tile_height / 2.0
 	var wall_height = 26.0
+	var h = get_cell_height(cell)
 
 	var block = Node2D.new()
 	block.position = center
 	block.z_as_relative = false
-	block.z_index = (cell.x + cell.y) * 4 + 6
+	block.z_index = GridDepthScript.obstacle(cell, h)
 
 	var top = Polygon2D.new()
 	top.polygon = PackedVector2Array([
@@ -419,25 +445,6 @@ func _render_obstacle(cell: Vector2i) -> void:
 	outline.width = 1.5
 	outline.default_color = Color(0.1, 0.1, 0.12, 0.9)
 	block.add_child(outline)
-
-	# Functional-test marker: draw a red X on the obstacle ground tile.
-	var cross_a = Line2D.new()
-	cross_a.width = 3.5
-	cross_a.default_color = Color(0.95, 0.12, 0.12, 0.98)
-	cross_a.points = PackedVector2Array([
-		Vector2(-hw * 0.62, -hh * 0.62),
-		Vector2(hw * 0.62, hh * 0.62),
-	])
-	block.add_child(cross_a)
-
-	var cross_b = Line2D.new()
-	cross_b.width = 3.5
-	cross_b.default_color = Color(0.95, 0.12, 0.12, 0.98)
-	cross_b.points = PackedVector2Array([
-		Vector2(hw * 0.62, -hh * 0.62),
-		Vector2(-hw * 0.62, hh * 0.62),
-	])
-	block.add_child(cross_b)
 
 	obstacle_layer.add_child(block)
 
@@ -666,7 +673,7 @@ func get_line_cells(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
 			result.append(cell)
 	return result
 
-func has_flat_trajectory_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+func has_linear_trajectory_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 	if not is_valid_cell(from_cell) or not is_valid_cell(to_cell):
 		return false
 	if from_cell == to_cell:
@@ -686,6 +693,14 @@ func has_flat_trajectory_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -
 		var surface = get_cell_surface_data(cell)
 		if surface != null and surface.blocks_line_of_sight:
 			return false
+	return true
+
+func has_ranged_target_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if not has_linear_trajectory_line_of_sight(from_cell, to_cell):
+		return false
+	var target_surface = get_cell_surface_data(to_cell)
+	if target_surface != null and target_surface.blocks_line_of_sight:
+		return false
 	return true
 
 # ═══════════════════════════════════════════════════════════════
@@ -730,7 +745,7 @@ func highlight_cells(cells: Array, color: Color) -> void:
 			poly.polygon = piece
 			poly.color = color
 			poly.z_as_relative = false
-			poly.z_index = (cell.x + cell.y) * 4 - get_cell_height(cell) * 2 + 3
+			poly.z_index = GridDepthScript.highlight(cell, get_cell_height(cell))
 			highlight_layer.add_child(poly)
 			_highlight_polys.append(poly)
 
@@ -771,7 +786,7 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 	line.width = 2.0
 	line.default_color = Color.WHITE
 	line.z_as_relative = false
-	line.z_index = (cell.x + cell.y) * 4 - get_cell_height(cell) * 2 + 2
+	line.z_index = GridDepthScript.cursor(cell, get_cell_height(cell))
 	highlight_layer.add_child(line)
 	_cursor_polys.append(line)
 
@@ -802,7 +817,7 @@ func draw_base_map() -> void:
 				base_color = base_color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
 			poly.color = base_color.lightened(h * 0.12)
 			poly.z_as_relative = false
-			poly.z_index = (x + y) * 4 - h * 2
+			poly.z_index = GridDepthScript.tile(cell, h)
 			tile_container.add_child(poly)
 
 			# 繪製格子邊線（Line2D）
@@ -812,7 +827,7 @@ func draw_base_map() -> void:
 			line.width = 0.7
 			line.default_color = Color(0.0, 0.0, 0.0, 0.3)
 			line.z_as_relative = false
-			line.z_index = (x + y) * 4 - h * 2
+			line.z_index = GridDepthScript.tile(cell, h)
 			tile_container.add_child(line)
 
 	_draw_obstacles()
@@ -852,7 +867,7 @@ func _draw_height_faces() -> void:
 				])
 				face.color = Color(0.18, 0.2, 0.22, 0.95) if dir == Vector2i(1, 0) else Color(0.22, 0.24, 0.27, 0.95)
 				face.z_as_relative = false
-				face.z_index = (cell.x + cell.y) * 4 + 2
+				face.z_index = GridDepthScript.height_face(cell)
 				obstacle_layer.add_child(face)
 
 func _draw_ramps() -> void:
@@ -868,7 +883,7 @@ func _draw_ramps() -> void:
 			ramp_color.a = 0.95
 		ramp_poly.color = ramp_color
 		ramp_poly.z_as_relative = false
-		ramp_poly.z_index = (cell.x + cell.y) * 4 - get_cell_height(cell) * 2
+		ramp_poly.z_index = GridDepthScript.tile(cell, get_cell_height(cell))
 		obstacle_layer.add_child(ramp_poly)
 
 
@@ -940,17 +955,65 @@ func convert_surfaces(cells: Array, from_surface_id: String, to_surface_id: Stri
 		if is_valid_cell(cell) and get_cell_surface_id(cell) == from_surface_id:
 			set_cell_surface(cell, to_surface_id)
 
-func advance_surface_round() -> void:
-	var to_clear: Array = []
-	for cell in cell_surfaces.keys():
-		if get_cell_surface_id(cell) != "fire":
+func _propagate_electrified_water(origin_water_cell: Vector2i) -> void:
+	if not is_valid_cell(origin_water_cell):
+		return
+	if get_cell_surface_id(origin_water_cell) != "water":
+		return
+
+	var inherited_rounds = _get_adjacent_electrified_duration(origin_water_cell)
+	if inherited_rounds <= 0:
+		return
+
+	var connected_waters = find_connected_surfaces(origin_water_cell, "water")
+	if connected_waters.is_empty():
+		return
+	for water_cell in connected_waters:
+		set_cell_surface(water_cell, "electrified_water", false, inherited_rounds)
+
+func _get_adjacent_electrified_duration(cell: Vector2i) -> int:
+	var best_rounds := -1
+	for dir in _get_move_directions():
+		var neighbor = cell + dir
+		if not is_valid_cell(neighbor):
 			continue
-		var rounds_left = int(surface_duration_rounds.get(cell, maxi(1, fire_duration_rounds))) - 1
-		if rounds_left <= 0:
-			to_clear.append(cell)
-		else:
-			surface_duration_rounds[cell] = rounds_left
-	for cell in to_clear:
+		if get_cell_surface_id(neighbor) != "electrified_water":
+			continue
+		var rounds = int(surface_duration_rounds.get(neighbor, maxi(1, electrified_water_duration_rounds)))
+		best_rounds = maxi(best_rounds, rounds)
+	return best_rounds
+
+func advance_surface_round() -> void:
+	var fire_to_clear: Array = []
+	var steam_to_clear: Array = []
+	var electrified_to_water: Array = []
+	for cell in cell_surfaces.keys():
+		var sid := get_cell_surface_id(cell)
+		if sid == "fire":
+			var fire_rounds_left = int(surface_duration_rounds.get(cell, maxi(1, fire_duration_rounds))) - 1
+			if fire_rounds_left <= 0:
+				fire_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = fire_rounds_left
+		elif sid == "steam":
+			var steam_rounds_left = int(surface_duration_rounds.get(cell, maxi(1, steam_duration_rounds))) - 1
+			if steam_rounds_left <= 0:
+				steam_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = steam_rounds_left
+		elif sid == "electrified_water":
+			var elec_rounds_left = int(surface_duration_rounds.get(cell, maxi(1, electrified_water_duration_rounds))) - 1
+			if elec_rounds_left <= 0:
+				electrified_to_water.append(cell)
+			else:
+				surface_duration_rounds[cell] = elec_rounds_left
+
+	for cell in fire_to_clear:
 		clear_cell_surface(cell)
-	if not to_clear.is_empty():
+	for cell in steam_to_clear:
+		clear_cell_surface(cell)
+	for cell in electrified_to_water:
+		set_cell_surface(cell, "water", false)
+
+	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty():
 		draw_base_map()

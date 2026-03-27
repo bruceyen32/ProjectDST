@@ -189,9 +189,9 @@ func request_attack() -> void:
 		_targetable_cells = _targetable_cells.filter(func(cell):
 			return iso_grid.get_cell_height(cell) <= attacker_height
 		)
-	if _is_flat_trajectory_basic_attack(selected_unit):
+	if _is_linear_trajectory_basic_attack(selected_unit):
 		_targetable_cells = _targetable_cells.filter(func(cell):
-			return iso_grid.has_flat_trajectory_line_of_sight(selected_unit.grid_pos, cell)
+			return iso_grid.has_ranged_target_line_of_sight(selected_unit.grid_pos, cell)
 		)
 	EventBus.tile_highlight_cleared.emit()
 	EventBus.tile_highlight_requested.emit(_targetable_cells, "attack")
@@ -323,13 +323,13 @@ func _handle_attack_select(cell: Vector2i) -> void:
 	if target == null or target.data.team == selected_unit.data.team:
 		_cancel_selection()
 		return
-	if _is_flat_trajectory_basic_attack(selected_unit) and not iso_grid.has_flat_trajectory_line_of_sight(selected_unit.grid_pos, cell):
+	if _is_linear_trajectory_basic_attack(selected_unit) and not iso_grid.has_ranged_target_line_of_sight(selected_unit.grid_pos, cell):
 		_cancel_selection()
 		return
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
 	selected_unit.spend_ap(1)
-	if _is_flat_trajectory_basic_attack(selected_unit):
+	if _is_linear_trajectory_basic_attack(selected_unit):
 		await _play_projectile(iso_grid.cell_to_world(selected_unit.grid_pos), iso_grid.cell_to_world(cell), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 	# 傷害計算（可加入隨機浮動）
 	var damage = selected_unit.data.get_effective_attack()
@@ -408,6 +408,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 
 	# 火球術特殊邏輯：先處理所有相連油汙區塊的轉化（再處理敵人傷害）
 	var oil_blocks_processed: Dictionary = {}  # 已處理的油汙連通塊（避免重複）
+	var steam_changed := false
 	if skill.damage_type == SkillData.DamageType.FIRE:
 		for cell in affected_cells:
 			var current_surface_id = iso_grid.get_cell_surface_id(cell)
@@ -417,8 +418,16 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 				# 標記此區塊為已處理（避免同一油汙塊重複轉化）
 				for oil_cell in connected_oils:
 					oil_blocks_processed[oil_cell] = true
-		if not oil_blocks_processed.is_empty():
+			elif current_surface_id == "water" or current_surface_id == "electrified_water":
+				iso_grid.set_cell_surface(cell, "steam")
+				steam_changed = true
+		if not oil_blocks_processed.is_empty() or steam_changed:
 			iso_grid.draw_base_map()  # 刷新渲染
+
+	if skill.skill_name_key == "skill.thunder_lance.name":
+		var electrified_any = _electrify_connected_waters(affected_cells)
+		if electrified_any:
+			iso_grid.draw_base_map()
 
 	# 處理敵人傷害與其他地表效果
 	for cell in affected_cells:
@@ -454,6 +463,26 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 	EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
 	await get_tree().create_timer(0.2).timeout
 
+func _electrify_connected_waters(cells: Array) -> bool:
+	var processed: Dictionary = {}
+	var changed_any := false
+	for cell in cells:
+		if processed.has(cell):
+			continue
+		if iso_grid.get_cell_surface_id(cell) != "water":
+			continue
+
+		var connected_waters = iso_grid.find_connected_surfaces(cell, "water")
+		if connected_waters.is_empty():
+			continue
+
+		for water_cell in connected_waters:
+			processed[water_cell] = true
+		iso_grid.convert_surfaces(connected_waters, "water", "electrified_water")
+		changed_any = true
+
+	return changed_any
+
 func _execute_teleport_skill(caster, skill, target_unit, destination_cell: Vector2i) -> void:
 	if target_unit == null or not is_instance_valid(target_unit) or not target_unit.is_alive:
 		return
@@ -486,6 +515,9 @@ func _get_skill_targetable_cells(caster, skill) -> Array:
 		cells = cells.filter(func(cell):
 			return _is_in_effective_range_with_high_ground_bonus(caster.grid_pos, cell, base_range)
 		)
+		cells = cells.filter(func(cell):
+			return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, cell)
+		)
 	else:
 		# 近戰技能：排除高於施放者的地格
 		var caster_height = iso_grid.get_cell_height(caster.grid_pos)
@@ -493,18 +525,18 @@ func _get_skill_targetable_cells(caster, skill) -> Array:
 			return iso_grid.get_cell_height(cell) <= caster_height
 		)
 
-	if _uses_flat_trajectory_skill(skill):
+	if _uses_linear_trajectory_skill(skill):
 		cells = cells.filter(func(cell):
-			# 平射 LoS 檢查只檢查中間格，故「阻擋格本身」仍可成為目標。
-			return iso_grid.has_flat_trajectory_line_of_sight(caster.grid_pos, cell)
+			# 蒸氣雲與其他視線遮蔽地表會連目標格本身一起阻擋；高地/障礙仍沿用既有中途阻擋規則。
+			return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, cell)
 		)
 
 	return cells
 
-func _uses_flat_trajectory_skill(skill) -> bool:
+func _uses_linear_trajectory_skill(skill) -> bool:
 	if skill == null:
 		return false
-	return skill.trajectory_type == SkillData.TrajectoryType.FLAT
+	return skill.trajectory_type == SkillData.TrajectoryType.LINEAR
 
 func _is_teleport_skill(skill) -> bool:
 	return skill != null and skill.skill_name_key == "skill.teleport.name"
@@ -528,6 +560,8 @@ func _get_teleport_destination_cells(caster, skill, target_unit) -> Array:
 	return out
 
 func _get_skill_affected_cells(caster, skill, target_cell: Vector2i) -> Array:
+	if skill.target_type == SkillData.TargetType.LINE:
+		return _get_line_skill_cells(caster.grid_pos, target_cell, skill.range)
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
 		return _get_front_sweep_cells(caster.grid_pos, target_cell)
 	if skill.skill_name_key == "skill.rainstorm.name":
@@ -535,6 +569,22 @@ func _get_skill_affected_cells(caster, skill, target_cell: Vector2i) -> Array:
 	if skill.area_radius > 0:
 		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)
 	return [target_cell]
+
+func _get_line_skill_cells(origin_cell: Vector2i, target_cell: Vector2i, max_range: int) -> Array:
+	var direction = Vector2i(
+		sign(target_cell.x - origin_cell.x),
+		sign(target_cell.y - origin_cell.y)
+	)
+	if direction == Vector2i.ZERO:
+		return []
+
+	var end_cell = origin_cell + direction * max_range
+	var line_cells: Array = iso_grid.get_line_cells(origin_cell, end_cell)
+	if line_cells.is_empty():
+		return []
+
+	line_cells.remove_at(0)  # 移除施法者所在格
+	return line_cells
 
 func _get_front_sweep_cells(origin_cell: Vector2i, target_cell: Vector2i) -> Array:
 	var direction = Vector2i(
@@ -590,18 +640,37 @@ func _apply_surface_effect(skill, cell: Vector2i, override_surface: String = "")
 		return  # 技能無地表效果
 
 	var current_surface_id = iso_grid.get_cell_surface_id(cell)
+	var reacted_surface = _resolve_surface_reaction(current_surface_id, target_surface)
+	if not reacted_surface.is_empty():
+		iso_grid.set_cell_surface(cell, reacted_surface)
+		iso_grid.draw_base_map()
+		return
 
 	# 火球術：只對油汙有反應，非油汙格子完全不受影響
 	if skill.damage_type == SkillData.DamageType.FIRE:
 		if current_surface_id == "oil":
 			await _ignite_connected_oils(cell)
 			iso_grid.draw_base_map()
-		# 非油汙：直接返回，不做任何地表轉換
+		elif current_surface_id == "water" or current_surface_id == "electrified_water":
+			iso_grid.set_cell_surface(cell, "steam")
+			iso_grid.draw_base_map()
+		# 非油汙/非水域：直接返回，不做任何地表轉換
 		return
 
 	# 其他技能：直接設定目標地表
 	iso_grid.set_cell_surface(cell, target_surface)
 	iso_grid.draw_base_map()
+
+func _resolve_surface_reaction(current_surface_id: String, incoming_surface_id: String) -> String:
+	if incoming_surface_id == "":
+		return ""
+
+	var current_is_water = current_surface_id == "water" or current_surface_id == "electrified_water"
+	var incoming_is_water = incoming_surface_id == "water" or incoming_surface_id == "electrified_water"
+	if (current_surface_id == "fire" and incoming_is_water) or (incoming_surface_id == "fire" and current_is_water):
+		return "steam"
+
+	return ""
 
 func _ignite_connected_oils(origin_cell: Vector2i, caster = null) -> Array:
 	var connected_oils = iso_grid.find_connected_surfaces(origin_cell, "oil")
@@ -669,6 +738,9 @@ func _apply_knockback(target, source_cell: Vector2i, force: int) -> void:
 		iso_grid.set_unit_on_cell(next, target)
 		current = next
 		await target.move_to_cell(current, iso_grid.cell_to_world(current), iso_grid.get_cell_height(current))
+		await _apply_surface_on_enter_effects(target, false)
+		if not is_instance_valid(target) or not target.is_alive:
+			break
 
 		if steps_remaining > 0:
 			steps_remaining -= 1
@@ -722,11 +794,11 @@ func _run_enemy_ai(unit) -> void:
 	# 嘗試攻擊
 	if _is_in_basic_attack_range(unit, nearest.grid_pos):
 		if unit.current_ap >= 1:
-			if _is_flat_trajectory_basic_attack(unit) and not iso_grid.has_flat_trajectory_line_of_sight(unit.grid_pos, nearest.grid_pos):
+			if _is_linear_trajectory_basic_attack(unit) and not iso_grid.has_ranged_target_line_of_sight(unit.grid_pos, nearest.grid_pos):
 				pass
 			else:
 				unit.spend_ap(1)
-				if _is_flat_trajectory_basic_attack(unit):
+				if _is_linear_trajectory_basic_attack(unit):
 					await _play_projectile(iso_grid.cell_to_world(unit.grid_pos), iso_grid.cell_to_world(nearest.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 				var dmg = unit.data.get_effective_attack()
 				nearest.take_damage(dmg)
@@ -754,7 +826,8 @@ func _move_unit_with_surface_checks(unit, path: Array) -> void:
 		iso_grid.set_unit_on_cell(step, unit)
 		if await _check_oil_slip_interrupt(unit):
 			return
-		await _apply_fire_dot_if_needed(unit)
+		if await _apply_surface_on_enter_effects(unit, true):
+			return
 		if not is_instance_valid(unit) or not unit.is_alive:
 			return
 		prev_cell = step
@@ -788,6 +861,28 @@ func _apply_fire_dot_if_needed(unit) -> void:
 		return
 	unit.apply_surface_damage(surface_data.step_damage)
 	await get_tree().create_timer(0.1).timeout
+
+func _apply_surface_on_enter_effects(unit, stop_on_ap_depleted: bool = false) -> bool:
+	if not is_instance_valid(unit) or not unit.is_alive:
+		return true
+	var surface_data = iso_grid.get_cell_surface_data(unit.grid_pos)
+	if surface_data == null:
+		return false
+
+	if surface_data.step_damage > 0:
+		var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
+		unit.apply_surface_damage(surface_data.step_damage, damage_color)
+		await get_tree().create_timer(0.1).timeout
+		if not is_instance_valid(unit) or not unit.is_alive:
+			return true
+
+	if surface_data.surface_id == "electrified_water" and surface_data.paralysis_chance > 0.0:
+		if randf() < surface_data.paralysis_chance:
+			var ap_depleted = unit.apply_paralysis(1)
+			if stop_on_ap_depleted and ap_depleted:
+				return true
+
+	return false
 
 # ═══════════════════════════════════════════════════════════════
 #  勝負判定
@@ -903,12 +998,12 @@ func _is_ranged_skill(skill) -> bool:
 		return false
 	return skill.range > 1
 
-func _is_flat_trajectory_basic_attack(attacker) -> bool:
+func _is_linear_trajectory_basic_attack(attacker) -> bool:
 	if attacker == null or not is_instance_valid(attacker):
 		return false
 	if attacker.data == null:
 		return false
-	return attacker.data.attack_trajectory == UnitData.AttackTrajectory.FLAT
+	return attacker.data.attack_trajectory == UnitData.AttackTrajectory.LINEAR
 
 func _play_projectile(from_world: Vector2, to_world: Vector2, tint: Color, speed: float = 800.0) -> void:
 	var projectile = Node2D.new()

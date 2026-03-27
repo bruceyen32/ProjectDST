@@ -6,6 +6,8 @@ extends Node2D
 
 @onready var EventBus: Node = get_node("/root/EventBus")
 
+const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
+
 # ?? ?????????????????????????????????????????????????????
 @export var data: Resource  # UnitData
 
@@ -191,15 +193,13 @@ func _play_hit_flash() -> void:
 	tween.tween_property(self, "modulate", Color.WHITE, 0.07)
 
 ## 地表傷害（火海 DoT）- 直接傷害，不計防禦
-func apply_surface_damage(amount: int) -> void:
+func apply_surface_damage(amount: int, damage_color: Color = Color(0.95, 0.28, 0.12, 1.0)) -> void:
 	var old_hp = current_hp
 	current_hp = max(0, current_hp - amount)
 	EventBus.unit_hp_changed.emit(self, old_hp, current_hp)
 	_update_health_bar()
 	_play_hit_flash()
-	# 橘紅色傷害數字（地表傷害）
-	var surface_damage_color = Color(0.95, 0.28, 0.12, 1.0)  # 火海橘紅
-	_show_damage_number(amount, surface_damage_color)
+	_show_damage_number(amount, damage_color)
 
 	if current_hp <= 0:
 		_die()
@@ -255,6 +255,17 @@ func apply_wet(rounds: int = 3) -> void:
 	wet_rounds = maxi(wet_rounds, rounds)
 	show_status_text("潮濕", Color(0.46, 0.83, 1.0, 1.0))
 	_update_status_icons()
+
+func apply_paralysis(ap_penalty: int = 1) -> bool:
+	if not is_alive:
+		return false
+	if ap_penalty > 0:
+		var old_ap = current_ap
+		current_ap = max(0, current_ap - ap_penalty)
+		EventBus.unit_ap_changed.emit(self, old_ap, current_ap)
+		_update_ap_label()
+	show_status_text("麻痺", Color(0.7, 0.86, 1.0, 1.0))
+	return current_ap <= 0
 
 func has_wet_status() -> bool:
 	return wet_rounds > 0
@@ -335,9 +346,8 @@ func _play_slip_stagger() -> void:
 	await tween.finished
 
 func _depth_for(cell: Vector2i, height: int) -> int:
-	# 高度用加法：良度越高的單位 z 越大，確保展示在暊面之上且不被斷層牆逢住
-	return (cell.x + cell.y) * 4 + height * 2 + 1
+	return GridDepthScript.unit(cell, height)
 
 func _sync_depth() -> void:
 	z_as_relative = false
-	z_index = (grid_pos.x + grid_pos.y) * 4 + elevation_level * 2 + 1
+	z_index = GridDepthScript.unit(grid_pos, elevation_level)

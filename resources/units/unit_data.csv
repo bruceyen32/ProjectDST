@@ -1,8 +1,8 @@
 id,unit_name_key,team,max_hp,attack,defense,move_range,attack_range,jump_height,max_ap,ap_per_turn,move_ap_cost,move_rate,speed,class_id,skills
-player_eir,unit.player_eir.name,0,100,15,4,4,1,2,6,4,1,1,12,warrior,slash|push|fireball
-player_lena,unit.player_lena.name,0,60,15,2,4,3,2,6,4,1,1,8,mage,slash|push|fireball
-enemy_archer_fast,unit.enemy_archer_fast.name,1,60,10,3,3,5,2,3,3,1,1,11,,
-enemy_warrior,unit.enemy_warrior.name,1,90,15,4,3,1,2,3,3,1,1,7,,
-enemy_archer_scout,unit.enemy_archer_scout.name,1,50,10,2,4,5,2,3,3,1,1,10,,
+player_eir,unit.player_eir.name,0,100,15,4,4,1,2,6,4,1,1,12,warrior,
+player_lena,unit.player_lena.name,0,60,15,2,4,3,2,6,4,1,1,8,mage,
+enemy_archer_fast,unit.enemy_archer_fast.name,1,60,10,3,3,5,2,4,4,1,1,11,,
+enemy_warrior,unit.enemy_warrior.name,1,90,15,4,3,1,2,4,4,1,1,7,,
+enemy_archer_scout,unit.enemy_archer_scout.name,1,50,10,2,4,5,2,4,4,1,1,10,,
 test_player_eir,unit.player_eir.name,0,120,25,8,8,1,2,6,4,1,1,12,,
 test_player_lena,unit.player_lena.name,0,120,25,8,8,1,2,6,4,1,1,8,,

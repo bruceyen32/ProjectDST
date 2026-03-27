@@ -29,7 +29,7 @@ enum EffectPattern {
 
 enum TrajectoryType {
 	NONE,
-	FLAT,
+	LINEAR,
 	PARABOLIC,
 }
 

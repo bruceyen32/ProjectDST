@@ -14,6 +14,7 @@ const UNIT_SCENE = preload("res://scenes/units/BattleUnit.tscn")
 const UNIT_DATA_CSV = "res://resources/units/unit_data.csv"
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
+const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 
 @export var level_config: LevelConfigData
 @export var enable_level_edit_mode: bool = false
@@ -367,24 +368,12 @@ func _draw_invalid_ramp_marker(tile) -> void:
 	var marker = Node2D.new()
 	marker.position = iso_grid.cell_to_world(tile.cell)
 	marker.z_as_relative = false
-	marker.z_index = (tile.cell.x + tile.cell.y) * 4 - iso_grid.get_cell_height(tile.cell) * 2 + 8
+	marker.z_index = GridDepthScript.invalid_ramp_overlay(tile.cell, iso_grid.get_cell_height(tile.cell))
 
 	var poly = Polygon2D.new()
 	poly.polygon = _build_ramp_polygon_local(_normalize_ramp_dir(tile.ramp_uphill_dir))
 	poly.color = Color(0.78, 0.56, 0.28, 0.35)
 	marker.add_child(poly)
-
-	var cross = Line2D.new()
-	cross.width = 2.0
-	cross.default_color = Color(0.78, 0.12, 0.12, 0.8)
-	cross.points = PackedVector2Array([
-		Vector2(-10, -10),
-		Vector2(10, 10),
-		Vector2(0, 0),
-		Vector2(-10, 10),
-		Vector2(10, -10),
-	])
-	marker.add_child(cross)
 
 	_invalid_ramp_layer.add_child(marker)
 
@@ -427,7 +416,7 @@ func _draw_spawn_marker(cell: Vector2i, is_player: bool) -> void:
 	var marker = Node2D.new()
 	marker.position = iso_grid.cell_to_world(cell)
 	marker.z_as_relative = false
-	marker.z_index = (cell.x + cell.y) * 4 + 24
+	marker.z_index = GridDepthScript.spawn_marker(cell)
 
 	var shape = Polygon2D.new()
 	if is_player:
@@ -484,7 +473,7 @@ func _spawn_unit(unit_data, grid_pos: Vector2i):
 
 	units_layer.add_child(unit)
 	unit.z_as_relative = false
-	unit.z_index = (grid_pos.x + grid_pos.y) * 4 + unit.elevation_level * 2 + 1
+	unit.z_index = GridDepthScript.unit(grid_pos, unit.elevation_level)
 	return unit
 
 func _setup_level_editor_ui() -> void:
