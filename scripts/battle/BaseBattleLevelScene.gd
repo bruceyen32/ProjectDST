@@ -15,6 +15,7 @@ const UNIT_DATA_CSV = "res://resources/units/unit_data.csv"
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
+const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerator.gd")
 
 @export var level_config: LevelConfigData
 @export var enable_level_edit_mode: bool = false
@@ -40,11 +41,34 @@ var _editor_tile_type_row: Control
 var _editor_ramp_row: Control
 var _editor_help_label: Label
 var _editor_panel: Control
+
+# Random-map-generator UI widgets (only created in edit mode).
+var _rng_width_input: SpinBox
+var _rng_height_input: SpinBox
+var _rng_max_elev_input: SpinBox
+var _rng_obstacle_density_input: SpinBox
+var _rng_surface_coverage_input: SpinBox
+var _rng_allow_obstacle_check: CheckBox
+var _rng_surface_checks: Dictionary = {}
+
+var _rng_cluster_input: SpinBox
+var _rng_hill_density_input: SpinBox
+var _rng_extra_ramp_input: SpinBox
+
+# Editor panel drag / collapse state.
+var _scroll_container: ScrollContainer
+var _panel_collapsed: bool = false
+var _collapse_btn: Button
+var _panel_dragging: bool = false
+var _panel_drag_offset: Vector2 = Vector2.ZERO
+
 var _spawn_marker_layer: Node2D
 var _invalid_ramp_layer: Node2D
+var _show_connectivity_btn: CheckButton
 
 const PLAYER_SPAWN_MARKER_COLOR := Color(0.2, 0.65, 1.0, 0.9)
 const ENEMY_SPAWN_MARKER_COLOR := Color(1.0, 0.35, 0.22, 0.9)
+const CONNECTIVITY_COLOR := Color(0.3, 1.0, 0.45, 0.3)
 
 func _ready() -> void:
 	if level_config == null:
@@ -82,6 +106,16 @@ func _get_default_level_config() -> LevelConfigData:
 func _input(event: InputEvent) -> void:
 	if not enable_level_edit_mode:
 		return
+	# Panel drag: capture motion and button-release before map editing.
+	if _panel_dragging:
+		if event is InputEventMouseMotion:
+			_editor_panel.position = get_viewport().get_mouse_position() - _panel_drag_offset
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton and not (event as InputEventMouseButton).pressed:
+			_panel_dragging = false
+			get_viewport().set_input_as_handled()
+			return
 	if level_config == null:
 		return
 	if not (event is InputEventMouseButton):
@@ -291,6 +325,7 @@ func _apply_level_and_redraw() -> void:
 	LevelConfigRuntimeScript.apply_to_grid(iso_grid, level_config)
 	iso_grid.draw_base_map()
 	_draw_invalid_ramp_overlays()
+	_update_connectivity_overlay()
 
 func _spawn_units_from_config() -> void:
 	for spawn in level_config.player_spawns:
@@ -339,6 +374,58 @@ func _ensure_invalid_ramp_layer() -> void:
 	iso_grid.add_child(_invalid_ramp_layer)
 	_invalid_ramp_layer.z_as_relative = false
 	_invalid_ramp_layer.z_index = 600
+
+func _update_connectivity_overlay() -> void:
+	iso_grid.clear_highlights()
+	if not enable_level_edit_mode:
+		return
+	if _show_connectivity_btn == null or not _show_connectivity_btn.button_pressed:
+		return
+	if level_config == null or level_config.player_spawns.is_empty():
+		return
+	var dirs_4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var visited: Dictionary = {}
+	var queue: Array = []
+	for spawn in level_config.player_spawns:
+		if spawn == null:
+			continue
+		var c: Vector2i = spawn.cell
+		if iso_grid.is_valid_cell(c) and not visited.has(c):
+			visited[c] = true
+			queue.append(c)
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		for dir in dirs_4:
+			var nb: Vector2i = cur + dir
+			if not iso_grid.is_valid_cell(nb):
+				continue
+			if visited.has(nb):
+				continue
+			if not _terrain_can_traverse(cur, nb):
+				continue
+			visited[nb] = true
+			queue.append(nb)
+	iso_grid.highlight_cells(visited.keys(), CONNECTIVITY_COLOR)
+
+## Terrain-only traversal (no unit blocking), strict 4-directional + ramp rules.
+func _terrain_can_traverse(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if iso_grid.is_obstacle_cell(to_cell):
+		return false
+	if iso_grid.is_ramp_cell(from_cell):
+		var d: Vector2i = iso_grid.get_ramp_uphill_dir(from_cell)
+		if to_cell != from_cell + d and to_cell != from_cell - d:
+			return false
+	if iso_grid.is_ramp_cell(to_cell):
+		var d: Vector2i = iso_grid.get_ramp_uphill_dir(to_cell)
+		if from_cell != to_cell + d and from_cell != to_cell - d:
+			return false
+	var from_h: int = iso_grid.get_cell_height(from_cell)
+	var to_h: int = iso_grid.get_cell_height(to_cell)
+	if from_h == to_h:
+		return true
+	if abs(from_h - to_h) == 1:
+		return iso_grid.is_ramp_cell(from_cell) or iso_grid.is_ramp_cell(to_cell)
+	return false
 
 func _clear_invalid_ramp_overlays() -> void:
 	if _invalid_ramp_layer == null:
@@ -482,13 +569,47 @@ func _setup_level_editor_ui() -> void:
 
 	var panel = PanelContainer.new()
 	panel.position = Vector2(12, 12)
-	panel.custom_minimum_size = Vector2(340, 260)
+	panel.custom_minimum_size = Vector2(340, 0)
 	layer.add_child(panel)
 	_editor_panel = panel
 
+	var outer_vbox = VBoxContainer.new()
+	outer_vbox.add_theme_constant_override("separation", 0)
+	panel.add_child(outer_vbox)
+
+	# ── Drag handle / title bar ───────────────────────────────────────────────
+	var header = HBoxContainer.new()
+	header.custom_minimum_size = Vector2(0, 28)
+	outer_vbox.add_child(header)
+
+	var drag_btn = Button.new()
+	drag_btn.text = "⠿ Level Editor"
+	drag_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drag_btn.flat = true
+	drag_btn.button_down.connect(func() -> void:
+		_panel_dragging = true
+		_panel_drag_offset = get_viewport().get_mouse_position() - _editor_panel.position
+	)
+	header.add_child(drag_btn)
+
+	_collapse_btn = Button.new()
+	_collapse_btn.text = "▼"
+	_collapse_btn.custom_minimum_size = Vector2(30, 0)
+	_collapse_btn.flat = true
+	_collapse_btn.pressed.connect(_toggle_editor_panel_collapse)
+	header.add_child(_collapse_btn)
+
+	# ── Scrollable content ────────────────────────────────────────────────────
+	var scroll = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(328, 488)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer_vbox.add_child(scroll)
+	_scroll_container = scroll
+
 	var root = VBoxContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_theme_constant_override("separation", 6)
-	panel.add_child(root)
+	scroll.add_child(root)
 
 	var title = Label.new()
 	title.text = "Level Editor Mode"
@@ -617,6 +738,7 @@ func _setup_level_editor_ui() -> void:
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(help)
 
+	_build_random_gen_section(root)
 	_update_editor_ui_visibility()
 
 func _on_editor_mode_selected(index: int) -> void:
@@ -709,3 +831,279 @@ func _reload_level_config() -> void:
 	level_config = reloaded
 	_apply_level_and_redraw()
 	_refresh_spawn_preview_units()
+
+func _toggle_editor_panel_collapse() -> void:
+	_panel_collapsed = not _panel_collapsed
+	if _scroll_container != null:
+		_scroll_container.visible = not _panel_collapsed
+	_editor_panel.custom_minimum_size = Vector2(340, 0)
+	if _collapse_btn != null:
+		_collapse_btn.text = "▶" if _panel_collapsed else "▼"
+
+# ── Random Map Generator UI ───────────────────────────────────────────────────
+
+func _build_random_gen_section(root: VBoxContainer) -> void:
+	var sep = HSeparator.new()
+	root.add_child(sep)
+
+	var title = Label.new()
+	title.text = "Random Map Generator"
+	title.add_theme_font_size_override("font_size", 14)
+	root.add_child(title)
+
+	# Map size row.
+	var size_row = HBoxContainer.new()
+	root.add_child(size_row)
+	var w_label = Label.new()
+	w_label.text = "W"
+	size_row.add_child(w_label)
+	_rng_width_input = SpinBox.new()
+	_rng_width_input.min_value = 5
+	_rng_width_input.max_value = 30
+	_rng_width_input.step = 1
+	_rng_width_input.value = level_config.map_size.x if level_config != null else 10
+	_rng_width_input.custom_minimum_size = Vector2(64, 0)
+	size_row.add_child(_rng_width_input)
+	var h_label = Label.new()
+	h_label.text = " H"
+	size_row.add_child(h_label)
+	_rng_height_input = SpinBox.new()
+	_rng_height_input.min_value = 5
+	_rng_height_input.max_value = 30
+	_rng_height_input.step = 1
+	_rng_height_input.value = level_config.map_size.y if level_config != null else 10
+	_rng_height_input.custom_minimum_size = Vector2(64, 0)
+	size_row.add_child(_rng_height_input)
+	var elev_label2 = Label.new()
+	elev_label2.text = " MaxElev"
+	size_row.add_child(elev_label2)
+	_rng_max_elev_input = SpinBox.new()
+	_rng_max_elev_input.min_value = 0
+	_rng_max_elev_input.max_value = 3
+	_rng_max_elev_input.step = 1
+	_rng_max_elev_input.value = 2
+	_rng_max_elev_input.custom_minimum_size = Vector2(52, 0)
+	size_row.add_child(_rng_max_elev_input)
+
+	# Obstacle row.
+	var obs_row = HBoxContainer.new()
+	root.add_child(obs_row)
+	_rng_allow_obstacle_check = CheckBox.new()
+	_rng_allow_obstacle_check.text = "Obstacles"
+	_rng_allow_obstacle_check.button_pressed = true
+	_rng_allow_obstacle_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	obs_row.add_child(_rng_allow_obstacle_check)
+	var obs_pct_label = Label.new()
+	obs_pct_label.text = "Density%"
+	obs_row.add_child(obs_pct_label)
+	_rng_obstacle_density_input = SpinBox.new()
+	_rng_obstacle_density_input.min_value = 0
+	_rng_obstacle_density_input.max_value = 50
+	_rng_obstacle_density_input.step = 5
+	_rng_obstacle_density_input.value = 12
+	_rng_obstacle_density_input.custom_minimum_size = Vector2(68, 0)
+	obs_row.add_child(_rng_obstacle_density_input)
+
+	# Highland density row.
+	var hill_row = HBoxContainer.new()
+	root.add_child(hill_row)
+	var hill_label = Label.new()
+	hill_label.text = "Highland%"
+	hill_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hill_row.add_child(hill_label)
+	_rng_hill_density_input = SpinBox.new()
+	_rng_hill_density_input.min_value = 10
+	_rng_hill_density_input.max_value = 200
+	_rng_hill_density_input.step = 10
+	_rng_hill_density_input.value = 100
+	_rng_hill_density_input.custom_minimum_size = Vector2(68, 0)
+	hill_row.add_child(_rng_hill_density_input)
+
+	# Extra ramps row.
+	var extra_ramp_row = HBoxContainer.new()
+	root.add_child(extra_ramp_row)
+	var extra_ramp_label = Label.new()
+	extra_ramp_label.text = "Ramp Density%"
+	extra_ramp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	extra_ramp_row.add_child(extra_ramp_label)
+	_rng_extra_ramp_input = SpinBox.new()
+	_rng_extra_ramp_input.min_value = 0
+	_rng_extra_ramp_input.max_value = 100
+	_rng_extra_ramp_input.step = 10
+	_rng_extra_ramp_input.value = 60
+	_rng_extra_ramp_input.custom_minimum_size = Vector2(68, 0)
+	extra_ramp_row.add_child(_rng_extra_ramp_input)
+
+	# Surface coverage row.
+	var surf_cov_row = HBoxContainer.new()
+	root.add_child(surf_cov_row)
+	var surf_cov_label = Label.new()
+	surf_cov_label.text = "Surface Coverage%"
+	surf_cov_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	surf_cov_row.add_child(surf_cov_label)
+	_rng_surface_coverage_input = SpinBox.new()
+	_rng_surface_coverage_input.min_value = 0
+	_rng_surface_coverage_input.max_value = 100
+	_rng_surface_coverage_input.step = 5
+	_rng_surface_coverage_input.value = 25
+	_rng_surface_coverage_input.custom_minimum_size = Vector2(68, 0)
+	surf_cov_row.add_child(_rng_surface_coverage_input)
+
+	# Cluster strength row.
+	var cluster_row = HBoxContainer.new()
+	root.add_child(cluster_row)
+	var cluster_label = Label.new()
+	cluster_label.text = "Cluster Strength%"
+	cluster_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cluster_row.add_child(cluster_label)
+	_rng_cluster_input = SpinBox.new()
+	_rng_cluster_input.min_value = 0
+	_rng_cluster_input.max_value = 100
+	_rng_cluster_input.step = 5
+	_rng_cluster_input.value = 50
+	_rng_cluster_input.custom_minimum_size = Vector2(68, 0)
+	cluster_row.add_child(_rng_cluster_input)
+
+	# Surface type checkboxes.
+	var surf_title = Label.new()
+	surf_title.text = "Allowed Surfaces:"
+	root.add_child(surf_title)
+	var surf_grid = GridContainer.new()
+	surf_grid.columns = 3
+	root.add_child(surf_grid)
+	_rng_surface_checks = {}
+	var available_surfs = _get_available_surface_ids()
+	for surface_id in available_surfs:
+		if surface_id == "none":
+			continue
+		var cb = CheckBox.new()
+		cb.text = surface_id
+		cb.button_pressed = false
+		surf_grid.add_child(cb)
+		_rng_surface_checks[surface_id] = cb
+
+	root.add_child(HSeparator.new())
+
+	# ── Action buttons ────────────────────────────────────────────────────────
+	var row1 = HBoxContainer.new()
+	root.add_child(row1)
+
+	var terrain_btn = Button.new()
+	terrain_btn.text = "Gen Terrain"
+	terrain_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	terrain_btn.pressed.connect(_generate_terrain_only)
+	row1.add_child(terrain_btn)
+
+	var surface_btn = Button.new()
+	surface_btn.text = "Rand Surfaces"
+	surface_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	surface_btn.pressed.connect(_randomize_surfaces_only)
+	row1.add_child(surface_btn)
+
+	var ramp_btn = Button.new()
+	ramp_btn.text = "Place Ramps"
+	ramp_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ramp_btn.pressed.connect(_place_ramps_only)
+	row1.add_child(ramp_btn)
+
+	var gen_all_btn = Button.new()
+	gen_all_btn.text = "▶ Generate All"
+	gen_all_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gen_all_btn.pressed.connect(_generate_and_apply_random_map)
+	root.add_child(gen_all_btn)
+
+	root.add_child(HSeparator.new())
+
+	_show_connectivity_btn = CheckButton.new()
+	_show_connectivity_btn.text = "Show Connectivity"
+	_show_connectivity_btn.button_pressed = false
+	_show_connectivity_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_show_connectivity_btn.toggled.connect(func(_v: bool) -> void: _update_connectivity_overlay())
+	root.add_child(_show_connectivity_btn)
+
+# ── Shared generator configurator ─────────────────────────────────────────────
+
+func _configure_generator(gen) -> void:
+	gen.map_width        = int(_rng_width_input.value)
+	gen.map_height       = int(_rng_height_input.value)
+	gen.max_elevation    = int(_rng_max_elev_input.value)
+	gen.hill_density     = _rng_hill_density_input.value / 100.0
+	gen.allow_obstacles  = _rng_allow_obstacle_check.button_pressed
+	gen.obstacle_density = _rng_obstacle_density_input.value / 100.0
+	gen.ramp_density     = _rng_extra_ramp_input.value / 100.0
+	gen.surface_coverage = _rng_surface_coverage_input.value / 100.0
+	gen.cluster_strength = _rng_cluster_input.value / 100.0
+	var surfaces: Array[String] = []
+	for surface_id in _rng_surface_checks.keys():
+		if _rng_surface_checks[surface_id].button_pressed:
+			surfaces.append(surface_id)
+	gen.allowed_surfaces = surfaces
+
+# ── Action implementations ────────────────────────────────────────────────────
+
+func _generate_terrain_only() -> void:
+	var gen = RandomMapGeneratorScript.new()
+	_configure_generator(gen)
+	var player_ids: Array[String] = []
+	var enemy_ids: Array[String]  = []
+	for uid in _unit_data_by_id.keys():
+		var ud = _unit_data_by_id[uid]
+		if ud.team == 0:
+			player_ids.append(String(uid))
+		else:
+			enemy_ids.append(String(uid))
+	gen.player_unit_ids = player_ids
+	gen.enemy_unit_ids  = enemy_ids
+	var original_path: String = level_config.resource_path if level_config != null else ""
+	if level_config == null:
+		level_config = LevelConfigData.new()
+	gen.apply_new_terrain(level_config)
+	if not original_path.is_empty() and level_config.resource_path.is_empty():
+		level_config.take_over_path(original_path)
+	_apply_level_and_redraw()
+	_center_camera_to_map()
+	_refresh_spawn_preview_units()
+	print("[RNG] Terrain generated %dx%d." % [gen.map_width, gen.map_height])
+
+func _randomize_surfaces_only() -> void:
+	if level_config == null:
+		push_warning("[RNG] No level_config to apply surfaces to.")
+		return
+	var gen = RandomMapGeneratorScript.new()
+	_configure_generator(gen)
+	gen.apply_new_surfaces(level_config)
+	_apply_level_and_redraw()
+	print("[RNG] Surfaces randomized.")
+
+func _place_ramps_only() -> void:
+	if level_config == null:
+		push_warning("[RNG] No level_config to place ramps on.")
+		return
+	var gen = RandomMapGeneratorScript.new()
+	_configure_generator(gen)
+	gen.apply_new_ramps(level_config)
+	_apply_level_and_redraw()
+	print("[RNG] Ramps placed.")
+
+func _generate_and_apply_random_map() -> void:
+	var gen = RandomMapGeneratorScript.new()
+	_configure_generator(gen)
+	var player_ids: Array[String] = []
+	var enemy_ids: Array[String]  = []
+	for uid in _unit_data_by_id.keys():
+		var ud = _unit_data_by_id[uid]
+		if ud.team == 0:
+			player_ids.append(String(uid))
+		else:
+			enemy_ids.append(String(uid))
+	gen.player_unit_ids = player_ids
+	gen.enemy_unit_ids  = enemy_ids
+	var original_path: String = level_config.resource_path if level_config != null else ""
+	var new_config: LevelConfigData = gen.generate()
+	if not original_path.is_empty():
+		new_config.take_over_path(original_path)
+	level_config = new_config
+	_apply_level_and_redraw()
+	_center_camera_to_map()
+	_refresh_spawn_preview_units()
+	print("[RNG] Full map generated %dx%d." % [gen.map_width, gen.map_height])

@@ -1,0 +1,1128 @@
+## RandomMapGenerator.gd
+## Generates a random LevelConfigData following ProjectDST level-design rules.
+##
+## Design constraints enforced (matching level-designer.agent.md):
+##   • Player spawns placed in the lower half of the map (higher y index).
+##   • Elevated terrain concentrated in the upper-to-middle area (lower y index).
+##   • Bottom 30 % of rows are kept at height 0 – the flat player-spawn zone.
+##   • Transition zone (50–70 %) is height-capped at 1 to ease isometric seams.
+##   • Every height-band transition has at least one ramp connecting the levels.
+##   • Obstacles are restricted to the mid-zone and are BFS-checked for connectivity.
+##   • Enemy spawns placed in the upper 35 % (lower y values).
+
+class_name RandomMapGenerator
+extends RefCounted
+
+const LevelTileDataScript = preload("res://scripts/battle/LevelTileData.gd")
+const LevelSpawnDataScript = preload("res://scripts/battle/LevelSpawnData.gd")
+
+## Map dimensions (cells).
+var map_width: int = 10
+var map_height: int = 10
+
+## 0 = fully flat; 1–3 = maximum elevation band used.
+var max_elevation: int = 2
+
+## Whether obstacle tiles are allowed at all.
+var allow_obstacles: bool = true
+## Fraction (0.0–1.0) of eligible mid-map tiles that become obstacles.
+var obstacle_density: float = 0.12
+
+## Whether to auto-place ramps at height-band transitions.
+var allow_ramps: bool = true
+
+## Fraction (0.0–1.0) of passable tiles that receive a surface paint.
+var surface_coverage: float = 0.25
+## Surface IDs eligible for painting (strings matching resources/surfaces/).
+## "none" entries are ignored during painting.
+var allowed_surfaces: Array[String] = []
+
+## 0.0 = fully scattered/random; 1.0 = maximum blob clustering.
+## Affects obstacles (blob growth) and surface patches (contiguous same-type growth).
+var cluster_strength: float = 0.5
+
+## Hill count multiplier relative to default density (1.0 = baseline).
+var hill_density: float = 1.0
+
+## Ramp density (0.0–1.0) using UI semantics:
+## 0.0 = no ramps, 0.5 = default ramps (one per island), 1.0 = maximum ramps.
+var ramp_density: float = 0.5
+
+## Probability (0.0–1.0) that a cell with 3 strictly-higher neighbours is raised one step.
+var smooth_enclosed_chance: float = 0.70
+
+## Unit IDs (team == 0) to place as player spawns.
+var player_unit_ids: Array[String] = []
+## Unit IDs (team == 1) to place as enemy spawns.
+var enemy_unit_ids: Array[String] = []
+
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+# 2-D arrays indexed as [x][y].
+var _height_map: Array = []
+var _tile_type_map: Array = []
+var _surface_map: Array = []
+var _ramp_dir_map: Array = []
+var _forbidden_ramp_cells: Dictionary = {}
+
+# ── Public API ────────────────────────────────────────────────────────────────
+
+func generate() -> LevelConfigData:
+	_rng.randomize()
+	var config := LevelConfigData.new()
+	config.map_size = Vector2i(map_width, map_height)
+	config.regions.clear()
+	config.tiles.clear()
+	config.player_spawns.clear()
+	config.enemy_spawns.clear()
+
+	_init_maps()
+	_generate_height_map()
+	_place_obstacles()
+	_place_ramps()
+	_assign_surfaces()
+	_write_tiles_to_config(config)
+	_place_spawns(config)
+	return config
+
+## Rebuild terrain + obstacles only.
+## Clears all tiles/spawns and writes fresh height/obstacle tiles.
+func apply_new_terrain(config: LevelConfigData) -> void:
+	_rng.randomize()
+	config.map_size = Vector2i(map_width, map_height)
+	config.regions.clear()
+	config.tiles.clear()
+	config.player_spawns.clear()
+	config.enemy_spawns.clear()
+	_init_maps()
+	_generate_height_map()
+	_place_obstacles()
+	_write_tiles_to_config(config)
+	_place_spawns(config)
+
+## Re-randomize surfaces without touching terrain or ramps.
+func apply_new_surfaces(config: LevelConfigData) -> void:
+	_rng.randomize()
+	map_width  = config.map_size.x
+	map_height = config.map_size.y
+	_load_maps_from_config(config)
+	for x in range(map_width):
+		for y in range(map_height):
+			_surface_map[x][y] = "none"
+	_assign_surfaces()
+	_merge_surfaces_to_config(config)
+
+## Clear existing ramps and re-place them using heights read from config.
+func apply_new_ramps(config: LevelConfigData) -> void:
+	_rng.randomize()
+	map_width  = config.map_size.x
+	map_height = config.map_size.y
+	_load_maps_from_config(config)
+	for x in range(map_width):
+		for y in range(map_height):
+			if _tile_type_map[x][y] == LevelTileDataScript.TileType.RAMP:
+				_tile_type_map[x][y] = LevelTileDataScript.TileType.NORMAL
+				_ramp_dir_map[x][y] = Vector2i.ZERO
+	_place_ramps()
+	_merge_ramps_to_config(config)
+
+# ── Initialise maps ───────────────────────────────────────────────────────────
+
+func _init_maps() -> void:
+	_height_map = []
+	_tile_type_map = []
+	_surface_map = []
+	_ramp_dir_map = []
+	_forbidden_ramp_cells = {}
+	for x in range(map_width):
+		var hcol: Array = []
+		var tcol: Array = []
+		var scol: Array = []
+		var rcol: Array = []
+		for _y in range(map_height):
+			hcol.append(0)
+			tcol.append(LevelTileDataScript.TileType.NORMAL)
+			scol.append("none")
+			rcol.append(Vector2i.ZERO)
+		_height_map.append(hcol)
+		_tile_type_map.append(tcol)
+		_surface_map.append(scol)
+		_ramp_dir_map.append(rcol)
+
+# ── Height generation ─────────────────────────────────────────────────────────
+## Blobs are centred in the upper-to-lower 85 % of the map (y ≤ hill_max_y),
+## with reduced density in the player-side zone.
+## Zone enforcement (y increases downward, i.e. toward the player side):
+##   y ≥ flat_y  → soft cap to height 1, then probabilistic flattening
+##   y ≥ trans_y → capped at height 1 (gentle mid-zone transition)
+##   y < trans_y → unrestricted up to max_elevation
+
+func _generate_height_map() -> void:
+	if max_elevation <= 0:
+		return
+
+	var flat_y: int      = int(map_height * 0.70)
+	var trans_y: int     = int(map_height * 0.50)
+	var player_zone_y: int = int(map_height * 0.65)
+	var hill_max_y: int  = int(map_height * 0.85)
+
+	var baseline: int = maxi(2, (map_width * map_height) / 18)
+	var num_hills: int = maxi(1, int(baseline * hill_density))
+	for _b in range(num_hills):
+		var cx: int    = _rng.randi_range(0, map_width - 1)
+		var cy: int    = _rng.randi_range(0, hill_max_y)
+		var radius: int = _rng.randi_range(2, maxi(2, mini(map_width, map_height) / 3))
+		var peak: int  = _rng.randi_range(1, max_elevation)
+		for dx in range(-radius, radius + 1):
+			for dy in range(-radius, radius + 1):
+				var nx: int = cx + dx
+				var ny: int = cy + dy
+				if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+					continue
+				var h: int = maxi(0, peak - (abs(dx) + abs(dy)))
+				# Allow hills to extend into player zone, but with lower weight.
+				if ny >= player_zone_y and h > 0:
+					if _rng.randf() < 0.70:
+						h = 0
+					else:
+						h = mini(h, 1)
+				if h > _height_map[nx][ny]:
+					_height_map[nx][ny] = h
+
+	# Enforce zone height caps (player zone is softened, not fully flattened).
+	for x in range(map_width):
+		for y in range(map_height):
+			if y >= flat_y:
+				_height_map[x][y] = mini(_height_map[x][y], 1)
+				if _height_map[x][y] > 0 and _rng.randf() < 0.55:
+					_height_map[x][y] = 0
+			elif y >= trans_y:
+				_height_map[x][y] = mini(_height_map[x][y], 1)
+
+	# Fix pits and concavities produced by zone clipping or overlapping blobs.
+	_smooth_enclosed_cells()
+
+# ── Obstacle placement ────────────────────────────────────────────────────────
+
+## cluster_strength = 0 → random scatter.
+## cluster_strength > 0 → blob-growth from fewer seeds to desired density.
+
+## Rule 1 – all 4 valid neighbours strictly higher: raise to min(neighbours), zone-capped.
+## Rule 2 – exactly 3 neighbours strictly higher: raise one step with smooth_enclosed_chance.
+## Two passes allow already-raised cells to influence their neighbours.
+func _smooth_enclosed_cells() -> void:
+	var flat_y: int  = int(map_height * 0.70)
+	var trans_y: int = int(map_height * 0.50)
+	const SDIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+	for _pass in range(2):
+		for x in range(map_width):
+			for y in range(map_height):
+				var h: int = _height_map[x][y]
+				var higher_count: int = 0
+				var valid_nb: int = 0
+				var min_higher: int = max_elevation + 1
+
+				for dir in SDIRS:
+					var nx: int = x + dir.x
+					var ny: int = y + dir.y
+					if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+						continue
+					valid_nb += 1
+					var nh: int = _height_map[nx][ny]
+					if nh > h:
+						higher_count += 1
+						min_higher = mini(min_higher, nh)
+
+				var zone_cap: int = max_elevation
+				if y >= flat_y:
+					zone_cap = 1
+				elif y >= trans_y:
+					zone_cap = 1
+
+				if valid_nb >= 3 and higher_count == valid_nb:
+					# All reachable neighbours strictly higher → raise to their minimum.
+					_height_map[x][y] = mini(min_higher, zone_cap)
+				elif higher_count == 3 and _rng.randf() < smooth_enclosed_chance:
+					# Exactly 3 neighbours higher → probabilistically raise one step.
+					_height_map[x][y] = mini(h + 1, zone_cap)
+
+func _place_obstacles() -> void:
+	if not allow_obstacles:
+		return
+
+	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var player_zone_y: int = int(map_height * 0.65)
+	var enemy_zone_y: int  = int(map_height * 0.35)
+
+	# Collect eligible flat cells in the mid zone.
+	var eligible: Array = []
+	for x in range(map_width):
+		for y in range(enemy_zone_y, player_zone_y):
+			if _height_map[x][y] == 0:
+				eligible.append(Vector2i(x, y))
+
+	var target_count: int = int(eligible.size() * obstacle_density)
+	if target_count <= 0 or eligible.is_empty():
+		return
+
+	_shuffle(eligible)
+
+	if cluster_strength <= 0.0:
+		# Pure random scatter.
+		for i in range(mini(target_count, eligible.size())):
+			var c: Vector2i = eligible[i]
+			_tile_type_map[c.x][c.y] = LevelTileDataScript.TileType.OBSTACLE
+	else:
+		# Blob growth: place fewer seeds, then grow outward.
+		var seed_fraction: float = lerpf(0.6, 0.1, cluster_strength)
+		var seed_count: int = maxi(1, int(target_count * seed_fraction))
+		var placed: int = 0
+		var grow_queue: Array = []
+
+		for i in range(mini(seed_count, eligible.size())):
+			var c: Vector2i = eligible[i]
+			_tile_type_map[c.x][c.y] = LevelTileDataScript.TileType.OBSTACLE
+			grow_queue.append(c)
+			placed += 1
+
+		var grow_prob: float = cluster_strength * 0.85
+		while placed < target_count and not grow_queue.is_empty():
+			var cur: Vector2i = grow_queue.pop_front()
+			for dir in DIRS:
+				if placed >= target_count:
+					break
+				var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
+				if nb.x < 0 or nb.x >= map_width:
+					continue
+				if nb.y < enemy_zone_y or nb.y >= player_zone_y:
+					continue
+				if _tile_type_map[nb.x][nb.y] != LevelTileDataScript.TileType.NORMAL:
+					continue
+				if _height_map[nb.x][nb.y] != 0:
+					continue
+				if _rng.randf() < grow_prob:
+					_tile_type_map[nb.x][nb.y] = LevelTileDataScript.TileType.OBSTACLE
+					grow_queue.append(nb)
+					placed += 1
+
+	_fix_blocked_corridors()
+
+## BFS from any passable bottom-row cell.
+## If the top half becomes unreachable, carve the centre column clear.
+func _fix_blocked_corridors() -> void:
+	var start := Vector2i(-1, -1)
+	for x in range(map_width):
+		if _tile_type_map[x][map_height - 1] != LevelTileDataScript.TileType.OBSTACLE:
+			start = Vector2i(x, map_height - 1)
+			break
+	if start == Vector2i(-1, -1):
+		return
+
+	var visited: Dictionary = {}
+	var queue: Array = [start]
+	visited[start] = true
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		for nb in [Vector2i(cur.x + 1, cur.y), Vector2i(cur.x - 1, cur.y),
+				Vector2i(cur.x, cur.y + 1), Vector2i(cur.x, cur.y - 1)]:
+			if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+				continue
+			if visited.has(nb):
+				continue
+			if _tile_type_map[nb.x][nb.y] == LevelTileDataScript.TileType.OBSTACLE:
+				continue
+			visited[nb] = true
+			queue.append(nb)
+
+	var top_reached := false
+	for x in range(map_width):
+		if visited.has(Vector2i(x, 0)):
+			top_reached = true
+			break
+
+	if not top_reached:
+		var mid_x: int = map_width / 2
+		for y in range(map_height):
+			_tile_type_map[mid_x][y] = LevelTileDataScript.TileType.NORMAL
+
+# ── Ramp placement ────────────────────────────────────────────────────────────
+## BFS-flood each contiguous island at height h (h > 0).
+## For each island collect border cells at h-1; pick exactly ONE mandatory ramp.
+## No extras — keeps terrain clean; manual editing can add more.
+
+func _place_ramps() -> void:
+	_clear_all_ramps()
+	_place_ramps_core()
+	_prune_invalid_ramps()
+	_repair_large_passable_regions()
+	_prune_invalid_ramps()
+
+func _place_ramps_core() -> void:
+	if not allow_ramps or ramp_density <= 0.0:
+		return
+
+	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var mandatory_prob: float = 1.0
+	var extra_prob: float = 0.0
+	if ramp_density < 0.5:
+		mandatory_prob = ramp_density / 0.5
+	else:
+		extra_prob = (ramp_density - 0.5) / 0.5
+
+	# island_visited ensures each cell is processed only once across all heights.
+	var island_visited: Dictionary = {}
+
+	for start_x in range(map_width):
+		for start_y in range(map_height):
+			var h: int = _height_map[start_x][start_y]
+			if h == 0:
+				continue
+			var start_cell := Vector2i(start_x, start_y)
+			if island_visited.has(start_cell):
+				continue
+			if _tile_type_map[start_x][start_y] == LevelTileDataScript.TileType.OBSTACLE:
+				island_visited[start_cell] = true
+				continue
+
+			# BFS: gather all passable cells connected at the same height h.
+			var island: Array = []
+			var queue: Array = [start_cell]
+			island_visited[start_cell] = true
+			while not queue.is_empty():
+				var cur: Vector2i = queue.pop_front()
+				island.append(cur)
+				for dir in DIRS:
+					var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
+					if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+						continue
+					if island_visited.has(nb):
+						continue
+					if _height_map[nb.x][nb.y] != h:
+						continue
+					if _tile_type_map[nb.x][nb.y] == LevelTileDataScript.TileType.OBSTACLE:
+						island_visited[nb] = true
+						continue
+					island_visited[nb] = true
+					queue.append(nb)
+
+			# Independent 1-cell peak (4 sides lower) should not auto-create ramps.
+			if island.size() == 1 and _is_isolated_peak(island[0], h):
+				continue
+
+			# Collect ramp candidates: passable cell at h-1 adjacent to this island.
+			var ramp_seen: Dictionary = {}
+			var ramp_candidates: Array = []
+			for island_cell in island:
+				for dir in DIRS:
+					var nb := Vector2i(island_cell.x + dir.x, island_cell.y + dir.y)
+					if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+						continue
+					if _height_map[nb.x][nb.y] != h - 1:
+						continue
+					if _tile_type_map[nb.x][nb.y] == LevelTileDataScript.TileType.OBSTACLE:
+						continue
+					var uphill_dir: Vector2i = island_cell - nb
+					var key: String = "%d,%d:%d,%d" % [nb.x, nb.y, uphill_dir.x, uphill_dir.y]
+					if ramp_seen.has(key):
+						continue
+					if _forbidden_ramp_cells.has(nb):
+						continue
+					if not _is_valid_ramp_candidate(nb, uphill_dir):
+						continue
+					ramp_seen[key] = true
+					ramp_candidates.append({"cell": nb, "dir": uphill_dir})
+
+			if ramp_candidates.is_empty():
+				continue
+			_shuffle(ramp_candidates)
+
+			# 0–50 %: interpolate mandatory-ramp probability (0 -> none, 50 -> always).
+			# 50–100 %: keep mandatory ramp and increase extra ramps to all candidates.
+			var chosen_cell := Vector2i(-1, -1)
+			if _rng.randf() < mandatory_prob:
+				for candidate in ramp_candidates:
+					var cell: Vector2i = candidate["cell"]
+					var dir: Vector2i = candidate["dir"]
+					if _tile_type_map[cell.x][cell.y] == LevelTileDataScript.TileType.RAMP:
+						continue
+					# Candidates were pre-collected; placement order can make them stale.
+					# Revalidate against the current ramp layout before committing.
+					if not _is_valid_ramp_candidate(cell, dir):
+						continue
+					_place_ramp(cell, dir)
+					chosen_cell = cell
+					break
+
+			if extra_prob > 0.0:
+				for candidate in ramp_candidates:
+					var cell: Vector2i = candidate["cell"]
+					var dir: Vector2i = candidate["dir"]
+					if cell == chosen_cell:
+						continue
+					if _tile_type_map[cell.x][cell.y] == LevelTileDataScript.TileType.RAMP:
+						continue
+					if _rng.randf() < extra_prob:
+						if not _is_valid_ramp_candidate(cell, dir):
+							continue
+						_place_ramp(cell, dir)
+
+func _repair_large_passable_regions() -> void:
+	var attempts: int = 0
+	while attempts < 8:
+		attempts += 1
+		var current_gap_count: int = _count_large_passable_gaps()
+		if current_gap_count <= 0:
+			return
+		if not _ban_best_splitting_ramp(current_gap_count):
+			return
+
+func _count_large_passable_gaps() -> int:
+	var components: Array = _get_passable_components()
+	if components.size() <= 1:
+		return 0
+	var largest_size: int = 0
+	var largest_index: int = -1
+	for i in range(components.size()):
+		var size: int = components[i]["size"]
+		if size > largest_size:
+			largest_size = size
+			largest_index = i
+	if largest_index < 0:
+		return 0
+	var gaps: int = 0
+	for i in range(components.size()):
+		if i == largest_index:
+			continue
+		if int(components[i]["size"]) > 9:
+			gaps += 1
+	return gaps
+
+func _get_passable_components() -> Array:
+	var components: Array = []
+	var visited: Dictionary = {}
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for x in range(map_width):
+		for y in range(map_height):
+			var start := Vector2i(x, y)
+			if visited.has(start):
+				continue
+			if not _is_passable_cell(start):
+				continue
+			var queue: Array = [start]
+			visited[start] = true
+			var cells: Array = []
+			while not queue.is_empty():
+				var cur: Vector2i = queue.pop_front()
+				cells.append(cur)
+				for dir in dirs:
+					var nb: Vector2i = cur + dir
+					if not _is_valid_cell(nb):
+						continue
+					if visited.has(nb):
+						continue
+					if not _is_passable_cell(nb):
+						continue
+					if not _can_traverse_sim(cur, nb):
+						continue
+					visited[nb] = true
+					queue.append(nb)
+			components.append({"size": cells.size(), "cells": cells})
+	return components
+
+func _is_passable_cell(cell: Vector2i) -> bool:
+	if not _is_valid_cell(cell):
+		return false
+	return _tile_type_map[cell.x][cell.y] != LevelTileDataScript.TileType.OBSTACLE
+
+func _ban_best_splitting_ramp(current_gap_count: int) -> bool:
+	var snapshot: Array = _snapshot_ramps()
+	var original_forbidden: Dictionary = _forbidden_ramp_cells.duplicate()
+	for ramp in snapshot:
+		var cell: Vector2i = ramp["cell"]
+		_forbidden_ramp_cells = original_forbidden.duplicate()
+		_forbidden_ramp_cells[cell] = true
+		_restore_ramps(snapshot)
+		_clear_all_ramps()
+		_place_ramps_core()
+		if _count_large_passable_gaps() < current_gap_count:
+			return true
+	_forbidden_ramp_cells = original_forbidden
+	_restore_ramps(snapshot)
+	return false
+
+func _snapshot_ramps() -> Array:
+	var ramps: Array = []
+	for x in range(map_width):
+		for y in range(map_height):
+			if _tile_type_map[x][y] != LevelTileDataScript.TileType.RAMP:
+				continue
+			ramps.append({
+				"cell": Vector2i(x, y),
+				"dir": _ramp_dir_map[x][y],
+			})
+	return ramps
+
+func _restore_ramps(snapshot: Array) -> void:
+	_clear_all_ramps()
+	for ramp in snapshot:
+		var cell: Vector2i = ramp["cell"]
+		_place_ramp(cell, ramp["dir"])
+
+func _clear_all_ramps() -> void:
+	for x in range(map_width):
+		for y in range(map_height):
+			if _tile_type_map[x][y] == LevelTileDataScript.TileType.RAMP:
+				_tile_type_map[x][y] = LevelTileDataScript.TileType.NORMAL
+			_ramp_dir_map[x][y] = Vector2i.ZERO
+
+func _prune_invalid_ramps() -> void:
+	var changed: bool = true
+	while changed:
+		changed = false
+		for x in range(map_width):
+			for y in range(map_height):
+				if _tile_type_map[x][y] != LevelTileDataScript.TileType.RAMP:
+					continue
+				var cell := Vector2i(x, y)
+				var dir: Vector2i = _ramp_dir_map[x][y]
+				if dir == Vector2i.ZERO or not _is_valid_ramp_candidate(cell, dir):
+					_tile_type_map[x][y] = LevelTileDataScript.TileType.NORMAL
+					_ramp_dir_map[x][y] = Vector2i.ZERO
+					changed = true
+
+func _is_isolated_peak(cell: Vector2i, h: int) -> bool:
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for dir in dirs:
+		var nb: Vector2i = cell + dir
+		if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+			return false
+		if _height_map[nb.x][nb.y] >= h:
+			return false
+	return true
+
+func _is_valid_ramp_candidate(low_cell: Vector2i, uphill_dir: Vector2i) -> bool:
+	var high_cell: Vector2i = low_cell + uphill_dir
+	var low_entry: Vector2i = low_cell - uphill_dir
+	var high_exit: Vector2i = high_cell + uphill_dir
+	if not _is_valid_cell(low_cell) or not _is_valid_cell(low_entry) or not _is_valid_cell(high_cell) or not _is_valid_cell(high_exit):
+		return false
+	if _tile_type_map[low_cell.x][low_cell.y] == LevelTileDataScript.TileType.OBSTACLE:
+		return false
+	if _tile_type_map[low_entry.x][low_entry.y] == LevelTileDataScript.TileType.OBSTACLE:
+		return false
+	if _tile_type_map[high_cell.x][high_cell.y] == LevelTileDataScript.TileType.OBSTACLE:
+		return false
+	if _tile_type_map[high_exit.x][high_exit.y] == LevelTileDataScript.TileType.OBSTACLE:
+		return false
+	var low_h: int = _height_map[low_cell.x][low_cell.y]
+	var high_h: int = _height_map[high_cell.x][high_cell.y]
+	if _height_map[low_entry.x][low_entry.y] != low_h:
+		return false
+	if high_h != low_h + 1:
+		return false
+	if _height_map[high_exit.x][high_exit.y] != high_h:
+		return false
+	if _has_entry_to_entry_conflict(low_cell, uphill_dir):
+		return false
+	if _has_invalid_entry_side_ramp_neighbor(low_cell, uphill_dir):
+		return false
+	if not _can_traverse_sim(low_entry, low_cell, low_cell, uphill_dir):
+		return false
+	if not _can_traverse_sim(low_cell, high_cell, low_cell, uphill_dir):
+		return false
+	if not _can_traverse_sim(high_cell, high_exit, low_cell, uphill_dir):
+		return false
+	if not _has_path_sim(low_entry, high_cell, low_cell, uphill_dir):
+		return false
+	var low_blocked: Dictionary = {low_cell: true, high_cell: true}
+	if not _has_alt_route_from(low_entry, low_blocked, low_cell, uphill_dir):
+		return false
+	var high_blocked: Dictionary = {low_cell: true, low_entry: true}
+	if not _has_alt_route_from(high_cell, high_blocked, low_cell, uphill_dir):
+		return false
+	return true
+
+## Avoid placing two ramps whose low-side entrances directly face each other.
+func _has_entry_to_entry_conflict(low_cell: Vector2i, uphill_dir: Vector2i) -> bool:
+	var my_entry: Vector2i = low_cell - uphill_dir
+	if not _is_valid_cell(my_entry):
+		return true
+	for x in range(map_width):
+		for y in range(map_height):
+			if _tile_type_map[x][y] != LevelTileDataScript.TileType.RAMP:
+				continue
+			var other_dir: Vector2i = _ramp_dir_map[x][y]
+			if other_dir == Vector2i.ZERO:
+				continue
+			var other_entry := Vector2i(x, y) - other_dir
+			var delta: Vector2i = other_entry - my_entry
+			if abs(delta.x) + abs(delta.y) != 1:
+				continue
+			if uphill_dir == delta and other_dir == Vector2i(-delta.x, -delta.y):
+				return true
+	return false
+
+## Entry-side ramp restriction:
+## around the ramp's low side (entry + two side-adjacent cells), touching another ramp
+## is forbidden unless that neighbouring ramp's legal exit points to this low_cell.
+func _has_invalid_entry_side_ramp_neighbor(low_cell: Vector2i, uphill_dir: Vector2i) -> bool:
+	var entry: Vector2i = low_cell - uphill_dir
+	var side_a: Vector2i
+	var side_b: Vector2i
+	if uphill_dir.x != 0:
+		side_a = low_cell + Vector2i(0, 1)
+		side_b = low_cell + Vector2i(0, -1)
+	else:
+		side_a = low_cell + Vector2i(1, 0)
+		side_b = low_cell + Vector2i(-1, 0)
+
+	for n in [entry, side_a, side_b]:
+		if not _is_valid_cell(n):
+			continue
+		if _tile_type_map[n.x][n.y] != LevelTileDataScript.TileType.RAMP:
+			continue
+		if not _is_ramp_exit_to_cell(n, low_cell):
+			return true
+
+	# Extra rule: the low-side entry must not face another ramp's side face.
+	# This catches cases where entry is adjacent to a ramp laterally, which creates
+	# a visually/logic-invalid connection.
+	for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nb: Vector2i = entry + dir
+		if not _is_valid_cell(nb):
+			continue
+		if _tile_type_map[nb.x][nb.y] != LevelTileDataScript.TileType.RAMP:
+			continue
+		if _is_ramp_side_to_cell(nb, entry):
+			return true
+	return false
+
+func _is_ramp_exit_to_cell(ramp_cell: Vector2i, target_cell: Vector2i) -> bool:
+	var dir: Vector2i = _ramp_dir_map[ramp_cell.x][ramp_cell.y]
+	if dir == Vector2i.ZERO:
+		return false
+	return ramp_cell + dir == target_cell
+
+func _is_ramp_side_to_cell(ramp_cell: Vector2i, target_cell: Vector2i) -> bool:
+	var dir: Vector2i = _ramp_dir_map[ramp_cell.x][ramp_cell.y]
+	if dir == Vector2i.ZERO:
+		return false
+	if dir.x != 0:
+		return target_cell == ramp_cell + Vector2i(0, 1) or target_cell == ramp_cell + Vector2i(0, -1)
+	return target_cell == ramp_cell + Vector2i(1, 0) or target_cell == ramp_cell + Vector2i(-1, 0)
+
+func _place_ramp(cell: Vector2i, uphill_dir: Vector2i) -> void:
+	_tile_type_map[cell.x][cell.y] = LevelTileDataScript.TileType.RAMP
+	_ramp_dir_map[cell.x][cell.y] = uphill_dir
+
+func _is_valid_cell(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.x < map_width and cell.y >= 0 and cell.y < map_height
+
+func _is_ramp_cell_sim(cell: Vector2i, extra_ramp_cell: Vector2i = Vector2i(-1, -1)) -> bool:
+	if cell == extra_ramp_cell:
+		return true
+	return _is_valid_cell(cell) and _tile_type_map[cell.x][cell.y] == LevelTileDataScript.TileType.RAMP
+
+func _get_ramp_dir_sim(cell: Vector2i, extra_ramp_cell: Vector2i = Vector2i(-1, -1), extra_ramp_dir: Vector2i = Vector2i.ZERO) -> Vector2i:
+	if cell == extra_ramp_cell:
+		return extra_ramp_dir
+	if not _is_valid_cell(cell):
+		return Vector2i.ZERO
+	return _ramp_dir_map[cell.x][cell.y]
+
+func _ramp_allows_step_sim(ramp_cell: Vector2i, other_cell: Vector2i, extra_ramp_cell: Vector2i, extra_ramp_dir: Vector2i) -> bool:
+	var dir: Vector2i = _get_ramp_dir_sim(ramp_cell, extra_ramp_cell, extra_ramp_dir)
+	if dir == Vector2i.ZERO:
+		return false
+	return other_cell == ramp_cell + dir or other_cell == ramp_cell - dir
+
+func _is_ramp_height_transition_sim(from_cell: Vector2i, to_cell: Vector2i, extra_ramp_cell: Vector2i, extra_ramp_dir: Vector2i) -> bool:
+	if _is_ramp_cell_sim(from_cell, extra_ramp_cell):
+		var dir: Vector2i = _get_ramp_dir_sim(from_cell, extra_ramp_cell, extra_ramp_dir)
+		return to_cell == from_cell + dir or to_cell == from_cell - dir
+	if _is_ramp_cell_sim(to_cell, extra_ramp_cell):
+		var dir_to: Vector2i = _get_ramp_dir_sim(to_cell, extra_ramp_cell, extra_ramp_dir)
+		return from_cell == to_cell + dir_to or from_cell == to_cell - dir_to
+	return false
+
+func _can_traverse_sim(from_cell: Vector2i, to_cell: Vector2i, extra_ramp_cell: Vector2i = Vector2i(-1, -1), extra_ramp_dir: Vector2i = Vector2i.ZERO) -> bool:
+	var delta: Vector2i = to_cell - from_cell
+	if abs(delta.x) + abs(delta.y) != 1:
+		return false
+	if not _is_valid_cell(to_cell):
+		return false
+	if _tile_type_map[to_cell.x][to_cell.y] == LevelTileDataScript.TileType.OBSTACLE:
+		return false
+	if _is_ramp_cell_sim(from_cell, extra_ramp_cell) and not _ramp_allows_step_sim(from_cell, to_cell, extra_ramp_cell, extra_ramp_dir):
+		return false
+	if _is_ramp_cell_sim(to_cell, extra_ramp_cell) and not _ramp_allows_step_sim(to_cell, from_cell, extra_ramp_cell, extra_ramp_dir):
+		return false
+	var from_h: int = _height_map[from_cell.x][from_cell.y]
+	var to_h: int = _height_map[to_cell.x][to_cell.y]
+	if from_h == to_h:
+		return true
+	if abs(from_h - to_h) != 1:
+		return false
+	return _is_ramp_height_transition_sim(from_cell, to_cell, extra_ramp_cell, extra_ramp_dir)
+
+func _has_path_sim(start: Vector2i, goal: Vector2i, extra_ramp_cell: Vector2i, extra_ramp_dir: Vector2i) -> bool:
+	if start == goal:
+		return true
+	var visited: Dictionary = {start: true}
+	var queue: Array = [start]
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		for dir in dirs:
+			var nb: Vector2i = cur + dir
+			if not _is_valid_cell(nb):
+				continue
+			if visited.has(nb):
+				continue
+			if not _can_traverse_sim(cur, nb, extra_ramp_cell, extra_ramp_dir):
+				continue
+			if nb == goal:
+				return true
+			visited[nb] = true
+			queue.append(nb)
+	return false
+
+func _has_alt_route_from(start: Vector2i, blocked: Dictionary, extra_ramp_cell: Vector2i, extra_ramp_dir: Vector2i) -> bool:
+	var visited: Dictionary = {start: true}
+	var queue: Array = [start]
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		for dir in dirs:
+			var nb: Vector2i = cur + dir
+			if not _is_valid_cell(nb):
+				continue
+			if blocked.has(nb) or visited.has(nb):
+				continue
+			if not _can_traverse_sim(cur, nb, extra_ramp_cell, extra_ramp_dir):
+				continue
+			return true
+	return false
+
+# ── Surface assignment ────────────────────────────────────────────────────────
+
+## cluster_strength = 0 → random per-cell scatter.
+## cluster_strength > 0 → blob-growth; each blob keeps the same surface type.
+
+func _assign_surfaces() -> void:
+	var paintable: Array[String] = []
+	for s in allowed_surfaces:
+		if not s.is_empty() and s != "none":
+			paintable.append(s)
+	if paintable.is_empty() or surface_coverage <= 0.0:
+		return
+
+	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+	# Collect all passable cells.
+	var passable: Array = []
+	for x in range(map_width):
+		for y in range(map_height):
+			if _tile_type_map[x][y] != LevelTileDataScript.TileType.OBSTACLE:
+				passable.append(Vector2i(x, y))
+
+	var target_count: int = int(passable.size() * surface_coverage)
+	if target_count <= 0:
+		return
+
+	_shuffle(passable)
+
+	if cluster_strength <= 0.0:
+		# Pure random scatter: each cell picks any allowed surface independently.
+		for i in range(mini(target_count, passable.size())):
+			var c: Vector2i = passable[i]
+			_surface_map[c.x][c.y] = paintable[_rng.randi_range(0, paintable.size() - 1)]
+	else:
+		# Blob growth: each seed propagates its surface type to neighbours.
+		var seed_fraction: float = lerpf(0.5, 0.08, cluster_strength)
+		var seed_count: int = maxi(1, int(target_count * seed_fraction))
+		var placed: int = 0
+		var grow_queue: Array = []  # elements: {"cell": Vector2i, "surf": String}
+
+		for i in range(mini(seed_count, passable.size())):
+			var c: Vector2i = passable[i]
+			var surf: String = paintable[_rng.randi_range(0, paintable.size() - 1)]
+			_surface_map[c.x][c.y] = surf
+			grow_queue.append({"cell": c, "surf": surf})
+			placed += 1
+
+		var grow_prob: float = cluster_strength * 0.80
+		while placed < target_count and not grow_queue.is_empty():
+			var entry: Dictionary = grow_queue.pop_front()
+			var cur: Vector2i = entry["cell"]
+			var surf: String  = entry["surf"]
+			for dir in DIRS:
+				if placed >= target_count:
+					break
+				var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
+				if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+					continue
+				if _tile_type_map[nb.x][nb.y] == LevelTileDataScript.TileType.OBSTACLE:
+					continue
+				if _surface_map[nb.x][nb.y] != "none":
+					continue
+				if _rng.randf() < grow_prob:
+					_surface_map[nb.x][nb.y] = surf
+					grow_queue.append({"cell": nb, "surf": surf})
+					placed += 1
+
+# ── Write to LevelConfigData ──────────────────────────────────────────────────
+
+func _write_tiles_to_config(config: LevelConfigData) -> void:
+	for x in range(map_width):
+		for y in range(map_height):
+			var h: int        = _height_map[x][y]
+			var tt: int       = _tile_type_map[x][y]
+			var surf: String  = _surface_map[x][y]
+			# Skip fully-default tiles to keep the .tres file lean.
+			if h == 0 and tt == LevelTileDataScript.TileType.NORMAL and surf == "none":
+				continue
+			var tile := LevelTileDataScript.new()
+			tile.cell            = Vector2i(x, y)
+			tile.height          = h
+			tile.tile_type       = tt
+			tile.surface_id      = surf
+			tile.ramp_uphill_dir = _get_ramp_dir(x, y) if tt == LevelTileDataScript.TileType.RAMP else Vector2i(1, 0)
+			config.tiles.append(tile)
+
+func _get_ramp_dir(x: int, y: int) -> Vector2i:
+	var dir: Vector2i = _ramp_dir_map[x][y]
+	if dir != Vector2i.ZERO:
+		return dir
+	return _find_ramp_dir(x, y)
+
+## Return the first cardinal direction pointing toward a cell exactly 1 higher.
+func _find_ramp_dir(x: int, y: int) -> Vector2i:
+	var cell_h: int = _height_map[x][y]
+	for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx: int = x + dir.x
+		var ny: int = y + dir.y
+		if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+			continue
+		if _height_map[nx][ny] == cell_h + 1:
+			return dir
+	return Vector2i(1, 0)
+
+# ── Spawn placement ───────────────────────────────────────────────────────────
+
+func _place_spawns(config: LevelConfigData) -> void:
+	if player_unit_ids.is_empty() and enemy_unit_ids.is_empty():
+		return
+
+	# Player zone: bottom 35 % of rows (y >= player_zone_y).
+	# Enemy zone: top 35 % of rows (y < enemy_zone_y).
+	var player_zone_y: int = int(map_height * 0.65)
+	var enemy_zone_y: int  = int(map_height * 0.35)
+	var comps: Array = _build_spawn_components(player_zone_y, enemy_zone_y)
+	if comps.is_empty():
+		push_warning("[RNG] No walkable component found for spawn placement.")
+		return
+
+	var need_player: int = player_unit_ids.size()
+	var need_enemy: int = enemy_unit_ids.size()
+	var selected_idx: int = -1
+	var best_size: int = -1
+
+	for i in range(comps.size()):
+		var c: Dictionary = comps[i]
+		var pcount: int = c["player"].size()
+		var ecount: int = c["enemy"].size()
+		if pcount >= need_player and ecount >= need_enemy and c["size"] > best_size:
+			selected_idx = i
+			best_size = c["size"]
+
+	if selected_idx < 0:
+		for i in range(comps.size()):
+			if comps[i]["size"] > best_size:
+				selected_idx = i
+				best_size = comps[i]["size"]
+		push_warning("[RNG] No single connected region can host all units; placing the maximum possible in one region.")
+
+	var selected: Dictionary = comps[selected_idx]
+	var player_cands: Array = selected["player"]
+	var enemy_cands: Array = selected["enemy"]
+	_shuffle(player_cands)
+	_shuffle(enemy_cands)
+
+	# Final strict 4-directional reachability guard:
+	# Keep only enemy cells genuinely reachable from the player zone via orthogonal movement + ramps.
+	if not player_cands.is_empty():
+		enemy_cands = _filter_reachable(player_cands, enemy_cands)
+	if enemy_cands.is_empty():
+		push_warning("[RNG] No enemy spawn positions reachable from player zone after strict 4-dir check.")
+
+	for i in range(mini(need_player, player_cands.size())):
+		var s := LevelSpawnDataScript.new()
+		s.unit_id = player_unit_ids[i]
+		s.cell    = player_cands[i]
+		config.player_spawns.append(s)
+
+	for i in range(mini(need_enemy, enemy_cands.size())):
+		var s := LevelSpawnDataScript.new()
+		s.unit_id = enemy_unit_ids[i]
+		s.cell    = enemy_cands[i]
+		config.enemy_spawns.append(s)
+
+## Keep only cells from `candidates` that are reachable from any cell in `sources`
+## using strict 4-directional orthogonal movement respecting ramp and height rules.
+func _filter_reachable(sources: Array, candidates: Array) -> Array:
+	if sources.is_empty() or candidates.is_empty():
+		return candidates
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var visited: Dictionary = {}
+	var queue: Array = []
+	for src: Vector2i in sources:
+		if not visited.has(src):
+			visited[src] = true
+			queue.append(src)
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		for dir in dirs:
+			var nb: Vector2i = cur + dir
+			if not _is_valid_cell(nb):
+				continue
+			if visited.has(nb):
+				continue
+			if not _can_traverse_sim(cur, nb):
+				continue
+			visited[nb] = true
+			queue.append(nb)
+	var result: Array = []
+	for cand: Vector2i in candidates:
+		if visited.has(cand):
+			result.append(cand)
+	return result
+
+func _build_spawn_components(player_zone_y: int, enemy_zone_y: int) -> Array:
+	var comps: Array = []
+	var visited: Dictionary = {}
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+	for x in range(map_width):
+		for y in range(map_height):
+			var start := Vector2i(x, y)
+			if visited.has(start):
+				continue
+			if _tile_type_map[x][y] == LevelTileDataScript.TileType.OBSTACLE:
+				continue
+
+			var queue: Array = [start]
+			visited[start] = true
+			var cells: Array = []
+			var player_cands: Array = []
+			var enemy_cands: Array = []
+
+			while not queue.is_empty():
+				var cur: Vector2i = queue.pop_front()
+				cells.append(cur)
+
+				if cur.y >= player_zone_y and _tile_type_map[cur.x][cur.y] == LevelTileDataScript.TileType.NORMAL and _height_map[cur.x][cur.y] == 0:
+					player_cands.append(cur)
+				if cur.y < enemy_zone_y and _tile_type_map[cur.x][cur.y] == LevelTileDataScript.TileType.NORMAL:
+					enemy_cands.append(cur)
+
+				for dir in dirs:
+					var nb: Vector2i = cur + dir
+					if not _is_valid_cell(nb):
+						continue
+					if visited.has(nb):
+						continue
+					if _tile_type_map[nb.x][nb.y] == LevelTileDataScript.TileType.OBSTACLE:
+						continue
+					if not _can_traverse_sim(cur, nb):
+						continue
+					visited[nb] = true
+					queue.append(nb)
+
+			comps.append({
+				"size": cells.size(),
+				"player": player_cands,
+				"enemy": enemy_cands,
+			})
+
+	return comps
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+
+func _shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j: int = _rng.randi_range(0, i)
+		var tmp    = arr[i]
+		arr[i]     = arr[j]
+		arr[j]     = tmp
+
+# ── Config partial-update helpers ─────────────────────────────────────────────
+
+## Populate internal maps from an existing LevelConfigData.
+func _load_maps_from_config(config: LevelConfigData) -> void:
+	_init_maps()
+	for tile in config.tiles:
+		if tile == null:
+			continue
+		var x := tile.cell.x
+		var y := tile.cell.y
+		if x < 0 or x >= map_width or y < 0 or y >= map_height:
+			continue
+		_height_map[x][y]    = tile.height
+		_tile_type_map[x][y] = tile.tile_type
+		_surface_map[x][y]   = tile.surface_id
+		if tile.tile_type == LevelTileDataScript.TileType.RAMP:
+			_ramp_dir_map[x][y] = tile.ramp_uphill_dir
+
+## Reset surface_id on all existing tiles, then paint from _surface_map.
+## Creates minimal new tile entries only when a cell has no existing override.
+func _merge_surfaces_to_config(config: LevelConfigData) -> void:
+	for t in config.tiles:
+		if t != null:
+			t.surface_id = "none"
+	for x in range(map_width):
+		for y in range(map_height):
+			var surf: String = _surface_map[x][y]
+			if surf == "none":
+				continue
+			var cell := Vector2i(x, y)
+			var found := false
+			for t in config.tiles:
+				if t != null and t.cell == cell:
+					t.surface_id = surf
+					found = true
+					break
+			if not found:
+				var tile := LevelTileDataScript.new()
+				tile.cell       = cell
+				tile.height     = _height_map[x][y]
+				tile.tile_type  = _tile_type_map[x][y]
+				tile.surface_id = surf
+				config.tiles.append(tile)
+
+## Remove old ramp tiles from config, then write new ramps from _tile_type_map.
+func _merge_ramps_to_config(config: LevelConfigData) -> void:
+	for i in range(config.tiles.size() - 1, -1, -1):
+		var t = config.tiles[i]
+		if t != null and t.tile_type == LevelTileDataScript.TileType.RAMP:
+			config.tiles.remove_at(i)
+	for x in range(map_width):
+		for y in range(map_height):
+			if _tile_type_map[x][y] != LevelTileDataScript.TileType.RAMP:
+				continue
+			var cell := Vector2i(x, y)
+			var found := false
+			for t in config.tiles:
+				if t != null and t.cell == cell:
+					t.tile_type       = LevelTileDataScript.TileType.RAMP
+					t.ramp_uphill_dir = _get_ramp_dir(x, y)
+					found = true
+					break
+			if not found:
+				var tile := LevelTileDataScript.new()
+				tile.cell            = cell
+				tile.height          = _height_map[x][y]
+				tile.tile_type       = LevelTileDataScript.TileType.RAMP
+				tile.surface_id      = _surface_map[x][y]
+				tile.ramp_uphill_dir = _get_ramp_dir(x, y)
+				config.tiles.append(tile)

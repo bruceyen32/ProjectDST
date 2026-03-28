@@ -21,6 +21,12 @@ const TUTORIAL_LEVELS := [
 		"scene_path": "res://scenes/battle/GoblinCampExamScene.tscn",
 		"enabled": true,
 	},
+	{
+		"title": "[Dev] Random Map Generator",
+		"description": "Sandbox scene for testing procedural map generation. Adjust size, tile types, and surfaces, then click Generate Random Map. Save Config to keep the result.",
+		"scene_path": "res://scenes/battle/RandomMapTestScene.tscn",
+		"enabled": true,
+	},
 ]
 
 @onready var level_list: VBoxContainer = $Root/Panel/Content/LevelList

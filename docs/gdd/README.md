@@ -13,3 +13,5 @@
 7. [07-enemy-and-pacing.md](07-enemy-and-pacing.md)
 8. [08-endgame-async-pvp.md](08-endgame-async-pvp.md)
 9. [09-technical-guidelines.md](09-technical-guidelines.md)
+10. [10-level-data-editing.md](10-level-data-editing.md)
+11. [11-random-map-generator.md](11-random-map-generator.md)
