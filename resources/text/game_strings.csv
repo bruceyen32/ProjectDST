@@ -1,9 +1,19 @@
 keys,zh_TW,en
 unit.player_eir.name,艾爾,Eir
 unit.player_lena.name,蓮娜,Lena
+unit.player_sister_lyra.name,萊拉修女,Sister Lyra
+unit.player_kade.name,凱德,Kade
 unit.enemy_archer_fast.name,哥布林弓手,Goblin Archer
 unit.enemy_warrior.name,地精戰士,Goblin Warrior
 unit.enemy_archer_scout.name,哥布林斥候,Goblin Scout
+unit.enemy_goblin_raider.name,哥布林掠奪者,Goblin Raider
+unit.enemy_goblin_shieldbearer.name,哥布林盾衛,Goblin Shieldbearer
+unit.enemy_goblin_berserker.name,哥布林狂戰士,Goblin Berserker
+unit.enemy_goblin_slinger.name,哥布林投石手,Goblin Slinger
+unit.enemy_goblin_bomber.name,哥布林爆彈兵,Goblin Bomber
+unit.enemy_goblin_beast_tamer.name,哥布林馴獸師,Goblin Beast Tamer
+unit.boss_goblin_shaman.name,哥布林薩滿,Goblin Shaman
+unit.boss_goblin_king.name,哥布林王,Goblin King
 skill.slash.name,橫斬,Wide Slash
 skill.slash.desc,對角色指向前方 1 格的橫向 3 格內敵人造成 150% 攻擊力傷害,Deal 150% attack damage to enemies in the 3-tile sweep 1 tile ahead of the caster
 skill.push.name,推擊,Force Push
@@ -16,6 +26,14 @@ skill.thunder_lance.name,導雷槍,Thunder Lance
 skill.thunder_lance.desc,朝指定方向 6 格直線放出雷槍，命中敵人並使接觸到的整片水域轉為感電水域,Fire a lightning lance in a straight line up to 6 tiles, damaging enemies and electrifying any connected water it touches
 skill.teleport.name,傳送術,Teleport
 skill.teleport.desc,先選擇一個單位再選擇地格，將該單位傳送至目的地,Select any unit first, then choose a ground tile to teleport it there
+skill.shadow_stab.name,暗影刺擊,Shadow Stab
+skill.shadow_stab.desc,快速近身刺擊，對單體敵人造成高額物理傷害,Deliver a swift melee thrust that deals heavy physical damage to a single enemy
+skill.hook_pull.name,鉤索牽引,Hook Pull
+skill.hook_pull.desc,發射鉤索拉近敵人 2 格，便於集火與控位,Launch a hook to pull an enemy 2 tiles closer for focus fire and positioning control
+skill.holy_mend.name,聖療術,Holy Mend
+skill.holy_mend.desc,治療單體友軍並穩定戰線,Restore HP to a single ally and stabilize the frontline
+skill.sanctify_rain.name,淨化聖雨,Sanctify Rain
+skill.sanctify_rain.desc,在目標區域降下聖雨，治療友軍並將地表轉為水域,Call down sanctified rain in an area to heal allies and convert the surface to water
 class.warrior.name,戰士,Warrior
 class.warrior.desc,物理坦度、強制位移、封鎖前排,Physical tank who dominates space and forces displacement
 class.mage.name,法師,Mage

@@ -17,13 +17,23 @@ unit_id = "enemy_warrior"
 
 [sub_resource type="Resource" id="Spawn_1"]
 script = ExtResource("4")
-cell = Vector2i(11, 0)
+cell = Vector2i(1, 9)
 unit_id = "player_eir"
 
 [sub_resource type="Resource" id="Spawn_2"]
 script = ExtResource("4")
-cell = Vector2i(1, 4)
+cell = Vector2i(2, 9)
 unit_id = "player_lena"
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("4")
+cell = Vector2i(1, 8)
+unit_id = "player_kade"
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("4")
+cell = Vector2i(2, 8)
+unit_id = "player_sister_lyra"
 
 [sub_resource type="Resource" id="Region_1"]
 script = ExtResource("2")
@@ -119,5 +129,5 @@ script = ExtResource("1")
 map_size = Vector2i(12, 12)
 regions = Array[Resource]([SubResource("Region_1"), SubResource("Region_2"), SubResource("Region_3"), SubResource("Region_4"), SubResource("Region_5"), SubResource("Region_6"), SubResource("Region_7"), SubResource("Region_8"), SubResource("Region_9")])
 tiles = Array[ExtResource("3")]([SubResource("Resource_7hyhw"), SubResource("Resource_hde28"), SubResource("Resource_ybif4"), SubResource("Resource_t3wmq"), SubResource("Resource_fcm2p"), SubResource("Resource_5o3hy"), SubResource("Resource_2l0p8")])
-player_spawns = Array[ExtResource("4")]([SubResource("Spawn_1"), SubResource("Spawn_2")])
+player_spawns = Array[ExtResource("4")]([SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4")])
 enemy_spawns = Array[ExtResource("4")]([SubResource("Resource_2dhfk"), SubResource("Resource_pexr2")])

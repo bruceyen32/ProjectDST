@@ -40,7 +40,11 @@ var player_portrait_panel: PanelContainer = null
 var player_portrait_container: VBoxContainer = null
 var _focus_unit = null
 var _hover_preview_unit = null
+var _pinned_preview_unit = null
 var _ap_dot_labels: Array[Label] = []
+var _last_battle_winner: String = ""
+var _victory_return_scene_path: String = ""
+var _victory_return_button_text: String = "返回選單"
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
 const ENEMY_TURN_COLOR := Color(1.0, 0.7, 0.35)
 const AP_DOT_SLOTS := 6
@@ -93,6 +97,7 @@ func _ready() -> void:
 	EventBus.unit_attacked.connect(_on_unit_attacked)
 	EventBus.unit_died.connect(_on_unit_died)
 	EventBus.cell_hovered.connect(_on_cell_hovered)
+	EventBus.cell_clicked.connect(_on_cell_clicked)
 	EventBus.round_started.connect(_on_round_started)
 	EventBus.battle_ended.connect(_on_battle_ended)
 	EventBus.battle_started.connect(_on_battle_started)
@@ -206,6 +211,11 @@ func _on_btn_delay_action() -> void:
 		battle_manager.request_delay_action()
 
 func _on_btn_restart() -> void:
+	if _last_battle_winner == "player" and not _victory_return_scene_path.is_empty():
+		var error := get_tree().change_scene_to_file(_victory_return_scene_path)
+		if error != OK:
+			push_error("Failed to return to %s (error %d)" % [_victory_return_scene_path, error])
+		return
 	get_tree().reload_current_scene()
 
 # ═══════════════════════════════════════════════════════════════
@@ -290,11 +300,17 @@ func _on_unit_attacked(attacker, target, damage: int) -> void:
 	_add_log("[color=red]%s 攻擊 %s：造成 %d 傷害[/color]" % [attacker.data.get_display_name(), target.data.get_display_name(), reduced])
 
 func _on_unit_died(unit) -> void:
+	if unit == _pinned_preview_unit:
+		_pinned_preview_unit = null
 	_add_log("[color=gray]%s 倒下了。[/color]" % unit.data.get_display_name())
 	if unit == _focus_unit:
 		_update_unit_info(unit)
 	_refresh_turn_order_display()
 	_refresh_player_portrait_list()
+
+func _on_cell_clicked(_cell: Vector2i) -> void:
+	# 玩家手動點地圖後，解除列表點選預覽鎖定，恢復滑鼠懸停資訊。
+	_pinned_preview_unit = null
 
 func _on_round_started(round_num: int) -> void:
 	round_label.text = "Round %d" % round_num
@@ -305,23 +321,32 @@ func _on_round_started(round_num: int) -> void:
 func _on_battle_started() -> void:
 	_refresh_player_portrait_list()
 
+func set_victory_return(scene_path: String, button_text: String = "返回選單") -> void:
+	_victory_return_scene_path = scene_path
+	_victory_return_button_text = button_text
+
 func _on_battle_ended(winner: String) -> void:
+	_last_battle_winner = winner
 	action_panel.visible = false
 	_refresh_ap_dots(null)
 	result_overlay.visible = true
 	if winner == "player":
 		result_label.text = "勝利！"
 		result_label.add_theme_color_override("font_color", Color.GOLD)
+		btn_restart.text = _victory_return_button_text if not _victory_return_scene_path.is_empty() else "重新開始"
 	else:
 		result_label.text = "敗北..."
 		result_label.add_theme_color_override("font_color", Color.RED)
+		btn_restart.text = "重新開始"
 
 # ═══════════════════════════════════════════════════════════════
 #  輔助函數
 # ═══════════════════════════════════════════════════════════════
 
 func _update_unit_info(unit) -> void:
-	if unit_info_label == null or unit.data == null:
+	if unit_info_label == null or unit == null or not is_instance_valid(unit):
+		return
+	if unit.data == null:
 		return
 	unit_info_label.text = (
 		"[b]%s[/b]\nHP: %d / %d\nAP: %d / %d" % [
@@ -376,6 +401,9 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 		return
 	if battle_manager == null:
 		return
+	if _pinned_preview_unit != null and is_instance_valid(_pinned_preview_unit):
+		if cell != _pinned_preview_unit.grid_pos:
+			return
 	var grid = battle_manager.get_node_or_null("IsoGrid")
 	if grid == null:
 		return
@@ -549,3 +577,44 @@ func _focus_camera_on_unit(unit) -> void:
 		camera.focus_on_unit(unit, 0.15)
 	elif camera is Camera2D:
 		(camera as Camera2D).position = unit.global_position
+	
+	# 顯示該單位位置的白框遊標
+	_show_unit_cursor(unit)
+	_pinned_preview_unit = unit
+	_set_hover_preview(unit)
+	
+	# 更新右下角的單位資訊
+	_update_unit_info(unit)
+
+## 在指定單位的位置顯示白框遊標
+func _show_unit_cursor(unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var iso_grid = battle_manager.get_node_or_null("IsoGrid")
+	if iso_grid == null:
+		return
+	
+	# 清除舊遊標
+	if iso_grid.has_method("_clear_cursor_highlight"):
+		iso_grid.call("_clear_cursor_highlight")
+	
+	# 繪製新遊標
+	if iso_grid.has_method("get_display_polygon"):
+		var poly = iso_grid.call("get_display_polygon", unit.grid_pos)
+		var line = Line2D.new()
+		line.points = poly
+		line.closed = true
+		line.width = 2.0
+		line.default_color = Color.WHITE
+		line.z_as_relative = false
+		var GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
+		line.z_index = GridDepthScript.cursor(unit.grid_pos, iso_grid.call("get_cell_height", unit.grid_pos))
+		var highlight_layer = iso_grid.get_node_or_null("HighlightLayer")
+		if highlight_layer != null:
+			highlight_layer.add_child(line)
+			# 由於無法直接訪問私有變數_cursor_polys，我們使用call_deferred來延遲設置
+			if iso_grid.has_method("call"):
+				# 嘗試直接添加到ISO Grid的內部list
+				var cursor_polys = iso_grid.get("_cursor_polys")
+				if cursor_polys != null:
+					cursor_polys.append(line)

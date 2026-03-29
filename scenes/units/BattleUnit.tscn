@@ -29,9 +29,9 @@ theme_type_variation = &"APLabel"
 
 [node name="UnitNameLabel" type="Label" parent="."]
 offset_left = -32.0
-offset_top = -80.0
+offset_top = -64.0
 offset_right = 32.0
-offset_bottom = -68.0
+offset_bottom = -52.0
 text = "Unit"
 horizontal_alignment = 1
 

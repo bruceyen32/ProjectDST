@@ -956,6 +956,13 @@ func _place_spawns(config: LevelConfigData) -> void:
 	if enemy_cands.is_empty():
 		push_warning("[RNG] No enemy spawn positions reachable from player zone after strict 4-dir check.")
 
+	# Player placement with distance constraint for 4 players.
+	# If need_player == 4, select positions where all pairs are within distance 3 (Chebyshev).
+	if need_player == 4 and player_cands.size() >= 4:
+		var selected_players: Array = _select_clustered_spawn_positions(player_cands, 4, 3)
+		if selected_players.size() == 4:
+			player_cands = selected_players
+	
 	for i in range(mini(need_player, player_cands.size())):
 		var s := LevelSpawnDataScript.new()
 		s.unit_id = player_unit_ids[i]
@@ -967,6 +974,7 @@ func _place_spawns(config: LevelConfigData) -> void:
 		s.unit_id = enemy_unit_ids[i]
 		s.cell    = enemy_cands[i]
 		config.enemy_spawns.append(s)
+
 
 ## Keep only cells from `candidates` that are reachable from any cell in `sources`
 ## using strict 4-directional orthogonal movement respecting ramp and height rules.
@@ -997,6 +1005,46 @@ func _filter_reachable(sources: Array, candidates: Array) -> Array:
 		if visited.has(cand):
 			result.append(cand)
 	return result
+
+## Select N positions from candidates where all pairwise distances (Chebyshev) <= max_distance.
+## Uses greedy algorithm: pick first candidate, then keep adding positions within distance.
+func _select_clustered_spawn_positions(candidates: Array, count: int, max_distance: int) -> Array:
+	if candidates.size() < count:
+		return candidates.duplicate()
+	
+	var selected: Array = []
+	var remaining: Array = candidates.duplicate()
+	
+	# Start with a random candidate
+	if remaining.is_empty():
+		return selected
+	var first_idx = _rng.randi() % remaining.size()
+	selected.append(remaining[first_idx])
+	remaining.remove_at(first_idx)
+	
+	# Greedily add candidates that are within max_distance of all already-selected positions
+	while selected.size() < count and not remaining.is_empty():
+		var found = false
+		for i in range(remaining.size()):
+			var candidate: Vector2i = remaining[i]
+			var valid = true
+			for sel: Vector2i in selected:
+				var dist = maxi(absi(candidate.x - sel.x), absi(candidate.y - sel.y))
+				if dist > max_distance:
+					valid = false
+					break
+			if valid:
+				selected.append(candidate)
+				remaining.remove_at(i)
+				found = true
+				break
+		
+		# If no valid candidate found, fail gracefully
+		if not found:
+			break
+	
+	# If we couldn't find enough clustered positions, return what we got
+	return selected
 
 func _build_spawn_components(player_zone_y: int, enemy_zone_y: int) -> Array:
 	var comps: Array = []

@@ -120,10 +120,12 @@ func _begin_next_turn() -> void:
 		_enter_state(BattleState.PLAYER_TURN)
 		selected_unit = unit
 		unit.set_selected(true)
+		unit.show_action_indicator()
 		EventBus.unit_selected.emit(unit)
 		EventBus.turn_started.emit(unit)
 	else:
 		_enter_state(BattleState.ENEMY_TURN)
+		unit.show_action_indicator()
 		EventBus.turn_started.emit(unit)
 		_run_enemy_ai(unit)
 
@@ -132,6 +134,7 @@ func advance_turn() -> void:
 	if selected_unit and is_instance_valid(selected_unit):
 		selected_unit.set_selected(false)
 		selected_unit.set_turn_done()
+		selected_unit.hide_action_indicator()
 	selected_unit = null
 	EventBus.unit_deselected.emit()
 	EventBus.tile_highlight_cleared.emit()
@@ -152,12 +155,13 @@ func request_move() -> void:
 		selected_unit.movement_buffer,
 		selected_unit.data.move_rate,
 		selected_unit.current_ap,
-		selected_unit
+		selected_unit,
+		true
 	)
 	# 保險過濾：只保留「實際找得到路徑」的格子，避免預覽與實際可達不一致
 	var filtered_tiered: Dictionary = {}
 	for cell in _tiered.keys():
-		var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit)
+		var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
 		if not path.is_empty():
 			filtered_tiered[cell] = _tiered[cell]
 	_tiered = filtered_tiered
@@ -184,10 +188,8 @@ func request_attack() -> void:
 			return _is_in_effective_range_with_high_ground_bonus(selected_unit.grid_pos, cell, selected_unit.data.attack_range)
 		)
 	else:
-		# 近戰：排除高於施放者的地格
-		var attacker_height = iso_grid.get_cell_height(selected_unit.grid_pos)
 		_targetable_cells = _targetable_cells.filter(func(cell):
-			return iso_grid.get_cell_height(cell) <= attacker_height
+			return _can_melee_target_from_cell(selected_unit.grid_pos, cell)
 		)
 	if _is_linear_trajectory_basic_attack(selected_unit):
 		_targetable_cells = _targetable_cells.filter(func(cell):
@@ -302,7 +304,10 @@ func _handle_move_select(cell: Vector2i) -> void:
 		# 點擊無效格子 = 取消
 		_cancel_selection()
 		return
-	var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit)
+	if iso_grid.get_unit_on_cell(cell) != null and iso_grid.get_unit_on_cell(cell) != selected_unit:
+		_cancel_selection()
+		return
+	var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
 	if path.is_empty():
 		_cancel_selection()
 		return
@@ -379,9 +384,21 @@ func _handle_skill_select(cell: Vector2i) -> void:
 			if not pending_skill.can_target_empty_cell:
 				_cancel_selection()
 				return
-		elif target.data.team == selected_unit.data.team:
-			_cancel_selection()
-			return
+		else:
+			var same_team: bool = target.data.team == selected_unit.data.team
+			match pending_skill.target_type:
+				SkillData.TargetType.SINGLE_ENEMY:
+					if same_team:
+						_cancel_selection()
+						return
+				SkillData.TargetType.SINGLE_ALLY:
+					if not same_team:
+						_cancel_selection()
+						return
+				SkillData.TargetType.SELF:
+					if target != selected_unit:
+						_cancel_selection()
+						return
 	
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
@@ -519,10 +536,8 @@ func _get_skill_targetable_cells(caster, skill) -> Array:
 			return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, cell)
 		)
 	else:
-		# 近戰技能：排除高於施放者的地格
-		var caster_height = iso_grid.get_cell_height(caster.grid_pos)
 		cells = cells.filter(func(cell):
-			return iso_grid.get_cell_height(cell) <= caster_height
+			return _can_melee_target_from_cell(caster.grid_pos, cell)
 		)
 
 	if _uses_linear_trajectory_skill(skill):
@@ -600,7 +615,12 @@ func _get_front_sweep_cells(origin_cell: Vector2i, target_cell: Vector2i) -> Arr
 	var cells: Array = []
 	for offset in [-1, 0, 1]:
 		var sweep_cell = front_cell + perpendicular * offset
-		if iso_grid.is_valid_cell(sweep_cell) and iso_grid.get_cell_height(sweep_cell) <= origin_height and not cells.has(sweep_cell):
+		if not iso_grid.is_valid_cell(sweep_cell):
+			continue
+		var can_hit: bool = iso_grid.get_cell_height(sweep_cell) <= origin_height
+		if not can_hit:
+			can_hit = _can_melee_target_from_cell(origin_cell, sweep_cell)
+		if can_hit and not cells.has(sweep_cell):
 			cells.append(sweep_cell)
 	return cells
 
@@ -718,17 +738,21 @@ func _apply_knockback(target, source_cell: Vector2i, force: int) -> void:
 	var forward = sign(force)  # 1=推遠, -1=拉近
 	var push_dir = direction * forward
 	var current = target.grid_pos
+	var allow_oil_slide: bool = force > 0
 
 	while true:
 		if not is_instance_valid(target) or not target.can_be_displaced():
 			break
 
-		# 正常擊退步數結束後：若腳下是油汙則持續同方向滑行
-		if steps_remaining <= 0 and iso_grid.get_cell_surface_id(current) != "oil":
+		# 拉近不觸發油汙滑行；僅推遠在油汙上可持續滑行。
+		if steps_remaining <= 0 and not (allow_oil_slide and iso_grid.get_cell_surface_id(current) == "oil"):
 			break
 
-		var next = current + push_dir
+		var desired_next = current + push_dir
+		var next = desired_next
 		if not iso_grid.can_traverse(current, next, target):
+			next = _resolve_displacement_fallback_cell(current, desired_next, source_cell, target, force)
+		if next == Vector2i(-9999, -9999):
 			# 撞牆：額外 5 點碰撞傷害
 			if target.current_hp > 0:
 				target.take_damage(5, true)
@@ -758,31 +782,18 @@ func _run_enemy_ai(unit) -> void:
 		battle_camera.start_follow_unit(unit, true)
 	await get_tree().create_timer(0.5).timeout  # 敵方思考延遲（視覺反饋）
 
-	# 找最近的玩家單位
-	var player_units = all_units.filter(func(u): return u.is_alive and u.data.team == 0)
-	if player_units.is_empty():
-		if battle_camera and battle_camera.has_method("stop_follow"):
-			battle_camera.stop_follow()
-		advance_turn()
-		return
+	var decisions_taken: int = 0
+	while decisions_taken < 2 and is_instance_valid(unit) and unit.is_alive and unit.current_ap > 0:
+		var nearest = _get_nearest_player_unit(unit)
+		if nearest == null:
+			break
 
-	var nearest = player_units[0]
-	for pu in player_units:
-		if _manhattan(unit.grid_pos, pu.grid_pos) < _manhattan(unit.grid_pos, nearest.grid_pos):
-			nearest = pu
+		if await _enemy_try_basic_attack(unit, nearest):
+			decisions_taken += 1
+			continue
 
-	# 嘗試移動靠近目標（AP 批發制，GDD 3.6）
-	var _ai_tiered = iso_grid.get_reachable_tiered(
-		unit.grid_pos, unit.movement_buffer, unit.data.move_rate, unit.current_ap, unit
-	)
-	var reachable: Array = _ai_tiered.keys()
-	if not reachable.is_empty():
-		# 選取距離目標最近的可達格
-		reachable.sort_custom(func(a, b): return _manhattan(a, nearest.grid_pos) < _manhattan(b, nearest.grid_pos))
-		var best = reachable[0]
-		var path = iso_grid.find_path(unit.grid_pos, best, unit)
-		if not path.is_empty():
-			await _move_unit_with_surface_checks(unit, path)
+		if await _enemy_move_toward_target(unit, nearest):
+			decisions_taken += 1
 			if not is_instance_valid(unit) or not unit.is_alive:
 				await get_tree().create_timer(0.1).timeout
 				if battle_camera and battle_camera.has_method("stop_follow"):
@@ -790,40 +801,166 @@ func _run_enemy_ai(unit) -> void:
 				if state != BattleState.BATTLE_END:
 					_begin_next_turn()
 				return
+			continue
 
-	# 嘗試攻擊
-	if _is_in_basic_attack_range(unit, nearest.grid_pos):
-		if unit.current_ap >= 1:
-			if _is_linear_trajectory_basic_attack(unit) and not iso_grid.has_ranged_target_line_of_sight(unit.grid_pos, nearest.grid_pos):
-				pass
-			else:
-				unit.spend_ap(1)
-				if _is_linear_trajectory_basic_attack(unit):
-					await _play_projectile(iso_grid.cell_to_world(unit.grid_pos), iso_grid.cell_to_world(nearest.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
-				var dmg = unit.data.get_effective_attack()
-				nearest.take_damage(dmg)
-				EventBus.unit_attacked.emit(unit, nearest, dmg)
-				await get_tree().create_timer(0.3).timeout
+		break
 
 	await get_tree().create_timer(0.3).timeout
 	if battle_camera and battle_camera.has_method("stop_follow"):
 		battle_camera.stop_follow()
 	advance_turn()
 
+func _get_nearest_player_unit(unit):
+	var player_units = all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	if player_units.is_empty():
+		return null
+	var nearest = player_units[0]
+	for pu in player_units:
+		if _manhattan(unit.grid_pos, pu.grid_pos) < _manhattan(unit.grid_pos, nearest.grid_pos):
+			nearest = pu
+	return nearest
+
+func _enemy_move_toward_target(unit, target) -> bool:
+	var ai_tiered = iso_grid.get_reachable_tiered(
+		unit.grid_pos, unit.movement_buffer, unit.data.move_rate, unit.current_ap, unit
+	)
+	var reachable: Array = ai_tiered.keys()
+	if reachable.is_empty():
+		return false
+
+	# 先做全域規劃：找出「可從該格攻擊目標」的落點，避免卡在牆邊局部最短來回。
+	var goals: Array[Vector2i] = _enemy_get_attack_goal_cells(unit, target)
+	if goals.is_empty():
+		goals = _enemy_get_chase_goal_cells(unit, target)
+
+	var planned_path: Array[Vector2i] = _enemy_find_shortest_path_to_any_goal(unit, goals)
+	if not planned_path.is_empty():
+		var reachable_lookup: Dictionary = {}
+		for cell in reachable:
+			reachable_lookup[cell] = true
+
+		var move_path: Array[Vector2i] = []
+		for step in planned_path:
+			if not reachable_lookup.has(step):
+				break
+			move_path.append(step)
+
+		if not move_path.is_empty():
+			await _move_unit_with_surface_checks(unit, move_path)
+			return true
+
+	# 備援：維持原本的局部最短策略，避免在無可規劃路徑時卡死。
+	reachable.sort_custom(func(a, b): return _manhattan(a, target.grid_pos) < _manhattan(b, target.grid_pos))
+	var best: Vector2i = reachable[0]
+	if best == unit.grid_pos:
+		return false
+	var fallback_path = iso_grid.find_path(unit.grid_pos, best, unit)
+	if fallback_path.is_empty():
+		return false
+	await _move_unit_with_surface_checks(unit, fallback_path)
+	return true
+
+func _enemy_get_attack_goal_cells(unit, target) -> Array[Vector2i]:
+	var goals: Array[Vector2i] = []
+	if iso_grid == null or target == null or not is_instance_valid(target):
+		return goals
+
+	for x in range(iso_grid.map_width):
+		for y in range(iso_grid.map_height):
+			var cell := Vector2i(x, y)
+			if cell == target.grid_pos:
+				continue
+			if iso_grid.is_obstacle_cell(cell):
+				continue
+			var occupant = iso_grid.get_unit_on_cell(cell)
+			if occupant != null and occupant != unit:
+				continue
+			if not _is_in_basic_attack_range_from_cell(unit, cell, target.grid_pos):
+				continue
+			if _is_linear_trajectory_basic_attack(unit) and not iso_grid.has_ranged_target_line_of_sight(cell, target.grid_pos):
+				continue
+			goals.append(cell)
+
+	return goals
+
+func _enemy_get_chase_goal_cells(unit, target) -> Array[Vector2i]:
+	var goals: Array[Vector2i] = []
+	if iso_grid == null or target == null or not is_instance_valid(target):
+		return goals
+
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var cell = target.grid_pos + Vector2i(dx, dy)
+			if cell == target.grid_pos:
+				continue
+			if not iso_grid.is_valid_cell(cell):
+				continue
+			if iso_grid.is_obstacle_cell(cell):
+				continue
+			var occupant = iso_grid.get_unit_on_cell(cell)
+			if occupant != null and occupant != unit:
+				continue
+			goals.append(cell)
+
+	return goals
+
+func _enemy_find_shortest_path_to_any_goal(unit, goals: Array[Vector2i]) -> Array[Vector2i]:
+	var best_path: Array[Vector2i] = []
+	var best_len: int = 2147483647
+	for goal in goals:
+		var path = iso_grid.find_path(unit.grid_pos, goal, unit)
+		if path.is_empty():
+			continue
+		if path.size() < best_len:
+			best_len = path.size()
+			best_path = path
+	return best_path
+
+func _enemy_try_basic_attack(unit, target) -> bool:
+	if unit.current_ap < 1:
+		return false
+	if not is_instance_valid(target) or not target.is_alive:
+		return false
+	if not _is_in_basic_attack_range(unit, target.grid_pos):
+		return false
+	if _is_linear_trajectory_basic_attack(unit) and not iso_grid.has_ranged_target_line_of_sight(unit.grid_pos, target.grid_pos):
+		return false
+	unit.spend_ap(1)
+	if _is_linear_trajectory_basic_attack(unit):
+		await _play_projectile(iso_grid.cell_to_world(unit.grid_pos), iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
+	var dmg = unit.data.get_effective_attack()
+	target.take_damage(dmg)
+	EventBus.unit_attacked.emit(unit, target, dmg)
+	await get_tree().create_timer(0.3).timeout
+	return true
+
 func _move_unit_with_surface_checks(unit, path: Array) -> void:
 	if not is_instance_valid(unit) or not unit.is_alive:
 		return
 	var prev_cell = unit.grid_pos
-	for step in path:
+	for i in range(path.size()):
+		var step: Vector2i = path[i]
+		var is_last_step: bool = i == path.size() - 1
+		var step_occupant = iso_grid.get_unit_on_cell(step)
+		var passing_through_ally = step_occupant != null and step_occupant != unit and step_occupant.data != null and unit.data != null and step_occupant.data.team == unit.data.team and not is_last_step
+
 		# 逐格消耗移動配額/AP，避免中途滑倒時預扣整條路徑成本
 		var step_buffer_cost = iso_grid.get_step_buffer_cost(prev_cell, step)
 		if not unit.consume_movement(step_buffer_cost):
 			return
-		iso_grid.set_unit_on_cell(prev_cell, null)
+		if iso_grid.get_unit_on_cell(prev_cell) == unit:
+			iso_grid.set_unit_on_cell(prev_cell, null)
 		await unit.move_to_cell(step, iso_grid.cell_to_world(step), iso_grid.get_cell_height(step))
 		if not is_instance_valid(unit) or not unit.is_alive:
 			return
-		iso_grid.set_unit_on_cell(step, unit)
+		if not passing_through_ally:
+			iso_grid.set_unit_on_cell(step, unit)
+		else:
+			# 穿越友軍時不覆蓋佔位，僅更新角色座標與動畫
+			pass
+		if passing_through_ally:
+			prev_cell = step
+			continue
 		if await _check_oil_slip_interrupt(unit):
 			return
 		if await _apply_surface_on_enter_effects(unit, true):
@@ -984,12 +1121,73 @@ func _is_in_basic_attack_range(attacker, target_cell: Vector2i) -> bool:
 		return false
 	if attacker.data == null:
 		return false
-	if _is_ranged_basic_attack(attacker):
-		return _is_in_effective_range_with_high_ground_bonus(attacker.grid_pos, target_cell, attacker.data.attack_range)
-	# 近戰：排除高於施放者的地格
-	if iso_grid.get_cell_height(target_cell) > iso_grid.get_cell_height(attacker.grid_pos):
+	return _is_in_basic_attack_range_from_cell(attacker, attacker.grid_pos, target_cell)
+
+func _is_in_basic_attack_range_from_cell(attacker, from_cell: Vector2i, target_cell: Vector2i) -> bool:
+	if attacker == null or not is_instance_valid(attacker):
 		return false
-	return _chebyshev(attacker.grid_pos, target_cell) <= attacker.data.attack_range
+	if attacker.data == null:
+		return false
+	if _is_ranged_basic_attack(attacker):
+		return _is_in_effective_range_with_high_ground_bonus(from_cell, target_cell, attacker.data.attack_range)
+	if not _can_melee_target_from_cell(from_cell, target_cell):
+		return false
+	return _chebyshev(from_cell, target_cell) <= attacker.data.attack_range
+
+func _can_melee_target_from_cell(origin_cell: Vector2i, target_cell: Vector2i) -> bool:
+	if iso_grid == null or not iso_grid.is_valid_cell(origin_cell) or not iso_grid.is_valid_cell(target_cell):
+		return false
+	var origin_height: int = iso_grid.get_cell_height(origin_cell)
+	var target_height: int = iso_grid.get_cell_height(target_cell)
+	if target_height <= origin_height:
+		return true
+	if target_height != origin_height + 1:
+		return false
+	if not iso_grid.is_ramp_cell(origin_cell):
+		return false
+	var uphill_dir: Vector2i = iso_grid.get_ramp_uphill_dir(origin_cell)
+	return uphill_dir != Vector2i.ZERO and target_cell == origin_cell + uphill_dir
+
+func _resolve_displacement_fallback_cell(current_cell: Vector2i, desired_next: Vector2i, source_cell: Vector2i, target, force: int) -> Vector2i:
+	if force >= 0:
+		return Vector2i(-9999, -9999)
+	if iso_grid == null or not iso_grid.is_valid_cell(current_cell):
+		return Vector2i(-9999, -9999)
+	if _can_pull_target_off_edge(current_cell, desired_next, target):
+		return desired_next
+
+	var current_height: int = iso_grid.get_cell_height(current_cell)
+	var best_cell := Vector2i(-9999, -9999)
+	var best_distance := 999999
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var candidate = current_cell + Vector2i(dx, dy)
+			if candidate == current_cell:
+				continue
+			if not _can_pull_target_off_edge(current_cell, candidate, target):
+				continue
+			var candidate_height: int = iso_grid.get_cell_height(candidate)
+			if candidate_height >= current_height:
+				continue
+			var distance_to_source = _chebyshev(candidate, source_cell)
+			if distance_to_source < best_distance:
+				best_distance = distance_to_source
+				best_cell = candidate
+	return best_cell
+
+func _can_pull_target_off_edge(current_cell: Vector2i, next_cell: Vector2i, target) -> bool:
+	if iso_grid == null or not iso_grid.is_valid_cell(current_cell) or not iso_grid.is_valid_cell(next_cell):
+		return false
+	if abs(next_cell.x - current_cell.x) > 1 or abs(next_cell.y - current_cell.y) > 1:
+		return false
+	if iso_grid.is_obstacle_cell(next_cell):
+		return false
+	var occupant = iso_grid.get_unit_on_cell(next_cell)
+	if occupant != null and occupant != target:
+		return false
+	var current_height: int = iso_grid.get_cell_height(current_cell)
+	var next_height: int = iso_grid.get_cell_height(next_cell)
+	return current_height == next_height + 1
 
 func _is_ranged_skill(skill) -> bool:
 	if skill == null:

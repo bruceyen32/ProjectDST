@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="LevelConfigData" format=3 uid="uid://bslgjx6x31l5w"]
+[gd_resource type="Resource" script_class="LevelConfigData" format=3]
 
-[ext_resource type="Script" uid="uid://24pvforgbbjs" path="res://scripts/battle/LevelConfigData.gd" id="1"]
-[ext_resource type="Script" uid="uid://ck4o0wxbb1uii" path="res://scripts/battle/LevelTileData.gd" id="3"]
-[ext_resource type="Script" uid="uid://bmmkjabephbgk" path="res://scripts/battle/LevelSpawnData.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/LevelSpawnData.gd" id="4"]
 
 [sub_resource type="Resource" id="Resource_bwums"]
 script = ExtResource("4")
@@ -31,13 +31,23 @@ unit_id = "enemy_archer_fast"
 
 [sub_resource type="Resource" id="Resource_5g8fd"]
 script = ExtResource("4")
-cell = Vector2i(16, 15)
+cell = Vector2i(15, 14)
 unit_id = "player_eir"
 
 [sub_resource type="Resource" id="Resource_dqwvo"]
 script = ExtResource("4")
 cell = Vector2i(17, 15)
 unit_id = "player_lena"
+
+[sub_resource type="Resource" id="Spawn_p3"]
+script = ExtResource("4")
+cell = Vector2i(16, 14)
+unit_id = "player_kade"
+
+[sub_resource type="Resource" id="Spawn_p4"]
+script = ExtResource("4")
+cell = Vector2i(15, 15)
+unit_id = "player_sister_lyra"
 
 [sub_resource type="Resource" id="Tile_4"]
 script = ExtResource("3")
@@ -577,5 +587,5 @@ ramp_uphill_dir = Vector2i(0, -1)
 script = ExtResource("1")
 map_size = Vector2i(24, 24)
 tiles = Array[ExtResource("3")]([SubResource("Tile_4"), SubResource("Tile_5"), SubResource("Tile_6"), SubResource("Resource_aigml"), SubResource("Resource_rj83w"), SubResource("Resource_kyshk"), SubResource("Resource_dg2d2"), SubResource("Resource_kq6h5"), SubResource("Resource_arau4"), SubResource("Resource_4qobn"), SubResource("Resource_qv3yo"), SubResource("Resource_a7swt"), SubResource("Resource_t6v8b"), SubResource("Resource_cpvg7"), SubResource("Resource_pynt2"), SubResource("Resource_dbqye"), SubResource("Resource_sxijh"), SubResource("Resource_dy3rv"), SubResource("Resource_1m6ds"), SubResource("Resource_3hlor"), SubResource("Resource_5wtgc"), SubResource("Resource_axjis"), SubResource("Resource_va2x7"), SubResource("Resource_ttn05"), SubResource("Resource_iy3sv"), SubResource("Resource_7vdyy"), SubResource("Resource_uh3qh"), SubResource("Resource_aq8lk"), SubResource("Resource_oipiq"), SubResource("Resource_3eddb"), SubResource("Resource_q6btp"), SubResource("Resource_5bse2"), SubResource("Resource_wuxu4"), SubResource("Resource_ys1wj"), SubResource("Resource_at4ra"), SubResource("Resource_e875i"), SubResource("Resource_7328m"), SubResource("Resource_6t5li"), SubResource("Resource_jd24b"), SubResource("Resource_clmr8"), SubResource("Resource_5c1or"), SubResource("Resource_11ht2"), SubResource("Resource_dskv3"), SubResource("Resource_l37vs"), SubResource("Resource_y0w52"), SubResource("Resource_o5pin"), SubResource("Resource_7jjyq"), SubResource("Resource_112rr"), SubResource("Resource_jhd8j"), SubResource("Resource_p3ujw"), SubResource("Resource_pg4ky"), SubResource("Resource_xtrti"), SubResource("Resource_txcao"), SubResource("Resource_s5cc6"), SubResource("Resource_fx4t4"), SubResource("Resource_5ihqx"), SubResource("Resource_nmo07"), SubResource("Resource_5j2fa"), SubResource("Resource_kbaiq"), SubResource("Resource_dodo3"), SubResource("Resource_emrx6"), SubResource("Resource_6ntla"), SubResource("Resource_1i38j"), SubResource("Resource_v17tw"), SubResource("Resource_n1km2"), SubResource("Resource_y4woo"), SubResource("Resource_i4tum"), SubResource("Resource_0ocx4"), SubResource("Resource_ybs5p"), SubResource("Resource_6fbpu"), SubResource("Resource_8bmy5"), SubResource("Resource_1r2v3"), SubResource("Resource_j82x1"), SubResource("Resource_rb5gs"), SubResource("Resource_7ippg"), SubResource("Resource_txow0"), SubResource("Resource_o2vwf"), SubResource("Resource_s78wy"), SubResource("Resource_s2nuj"), SubResource("Resource_qrxt7"), SubResource("Resource_25kf2"), SubResource("Resource_yg714"), SubResource("Resource_pa3fu"), SubResource("Resource_7rh8b"), SubResource("Resource_ftk23"), SubResource("Resource_tav32"), SubResource("Resource_o4qcn"), SubResource("Resource_ihfvq"), SubResource("Resource_rmca2"), SubResource("Resource_upxqv"), SubResource("Resource_fay2j"), SubResource("Resource_5i6bn"), SubResource("Resource_rafny"), SubResource("Resource_54rmm"), SubResource("Resource_gbe0c"), SubResource("Resource_n80hp"), SubResource("Resource_aal5s"), SubResource("Resource_0v2y1"), SubResource("Resource_ke8w4"), SubResource("Resource_xwaw1"), SubResource("Resource_q005h"), SubResource("Resource_ven6q"), SubResource("Resource_ra5ut"), SubResource("Resource_xh7fu"), SubResource("Resource_cm2wi"), SubResource("Resource_4511y"), SubResource("Resource_rqa2m"), SubResource("Resource_i7sq3")])
-player_spawns = Array[ExtResource("4")]([SubResource("Resource_5g8fd"), SubResource("Resource_dqwvo")])
+player_spawns = Array[ExtResource("4")]([SubResource("Resource_5g8fd"), SubResource("Resource_dqwvo"), SubResource("Spawn_p3"), SubResource("Spawn_p4")])
 enemy_spawns = Array[ExtResource("4")]([SubResource("Resource_bwums"), SubResource("Resource_gnvg6"), SubResource("Resource_wsu8n"), SubResource("Resource_4wvo6"), SubResource("Resource_ry881")])

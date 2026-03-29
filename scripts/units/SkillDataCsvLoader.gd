@@ -8,6 +8,10 @@ const SKILL_PATHS := {
 	"rainstorm": "res://resources/units/skills/skill_rainstorm.tres",
 	"thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
 	"teleport": "res://resources/units/skills/skill_teleport.tres",
+	"shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
+	"hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
+	"holy_mend": "res://resources/units/skills/skill_holy_mend.tres",
+	"sanctify_rain": "res://resources/units/skills/skill_sanctify_rain.tres",
 }
 
 const SKILL_DATA_CSV := "res://resources/units/skills/skill_data.csv"

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name = ""
+skill_name_key = "skill.holy_mend.name"
+description = ""
+description_key = "skill.holy_mend.desc"
+ap_cost = 2
+range = 4
+area_radius = 0
+target_type = 1
+effect_pattern = 0
+damage_type = 4
+base_damage = 12
+damage_multiplier = 0.3
+knockback_force = 0
+can_target_empty_cell = false
+surface_effect = ""
+surface_effect_when_hit = ""

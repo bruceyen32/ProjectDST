@@ -31,6 +31,7 @@ var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP�
 @onready var unit_name_label: Label = $UnitNameLabel
 @onready var selection_ring: Node2D = $SelectionRing
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
+var action_indicator_label: Label = null
 var _wet_icon_bg: ColorRect = null
 var _wet_icon_label: Label = null
 var _body_polygon: Polygon2D = null
@@ -48,6 +49,10 @@ func _initialize_from_data() -> void:
 	_is_first_turn = true
 	if unit_name_label:
 		unit_name_label.text = data.get_display_name()
+		unit_name_label.add_theme_font_size_override("font_size", 10)
+	if ap_label:
+		ap_label.visible = false
+	_setup_action_indicator()
 	_setup_body_shape()
 	_sync_depth()
 	_update_health_bar()
@@ -172,10 +177,51 @@ func set_selected(selected: bool) -> void:
 # ?? ??蝯?擃漁嚗??啗”蝷箏歇銵?嚗????????????????????????????
 func set_turn_done() -> void:
 	modulate = Color(0.55, 0.55, 0.55, 1.0)
+	mark_unit_as_done()
 
 func reset_done_visual() -> void:
 	modulate = Color.WHITE
+	mark_unit_as_not_done()
 	_sync_depth()
+
+## 將此單位的名字變灰（已行動）
+func mark_unit_as_done() -> void:
+	if unit_name_label:
+		unit_name_label.modulate = Color(0.6, 0.6, 0.6, 0.8)
+
+## 將此單位的名字恢復正常顏色（未行動）
+func mark_unit_as_not_done() -> void:
+	if unit_name_label:
+		unit_name_label.modulate = Color.WHITE
+
+## 設置好行動中指示器 UI
+func _setup_action_indicator() -> void:
+	# 移除舊的指示器（如果有）
+	if action_indicator_label != null and is_instance_valid(action_indicator_label):
+		action_indicator_label.queue_free()
+	
+	# 建立新的指示器標籤（只顯示黃色箭頭，置中於角色名字上方）
+	action_indicator_label = Label.new()
+	action_indicator_label.text = "▼"
+	action_indicator_label.add_theme_font_size_override("font_size", 16)
+	action_indicator_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.0, 1.0))  # 黃色
+	action_indicator_label.custom_minimum_size = Vector2(64, 16)
+	action_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_indicator_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# 與 UnitNameLabel 等寬置中（offset_left=-32），位於名字(y=-64)正上方
+	action_indicator_label.position = Vector2(-32, -80)
+	action_indicator_label.visible = false
+	add_child(action_indicator_label)
+
+## 顯示行動中指示器
+func show_action_indicator() -> void:
+	if action_indicator_label:
+		action_indicator_label.visible = true
+
+## 隱藏行動中指示器
+func hide_action_indicator() -> void:
+	if action_indicator_label:
+		action_indicator_label.visible = false
 
 # ?? UI ?湔 ???????????????????????????????????????????????????
 func _update_health_bar() -> void:

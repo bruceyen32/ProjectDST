@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ce4n2urwa2x5o"]
 
-[ext_resource type="Script" path="res://scripts/battle/RandomMapTestScene.gd" id="1_scene"]
+[ext_resource type="Script" uid="uid://q108oqoa5ta8" path="res://scripts/battle/RandomMapTestScene.gd" id="1_scene"]
 [ext_resource type="Script" uid="uid://clg7jcdon01kq" path="res://scripts/battle/BattleManager.gd" id="2_manager"]
 [ext_resource type="Script" uid="uid://5tn56t7txxug" path="res://scripts/battle/IsoGrid.gd" id="3_grid"]
 [ext_resource type="Script" uid="uid://ch1mtbhdxty6g" path="res://scripts/battle/GridInputHandler.gd" id="4_input"]

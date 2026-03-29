@@ -12,6 +12,7 @@ extends Node2D
 
 const UNIT_SCENE = preload("res://scenes/units/BattleUnit.tscn")
 const UNIT_DATA_CSV = "res://resources/units/unit_data.csv"
+const RNG_SETTINGS_CFG = "res://resources/config/random_generator_settings.cfg"
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
@@ -54,6 +55,8 @@ var _rng_surface_checks: Dictionary = {}
 var _rng_cluster_input: SpinBox
 var _rng_hill_density_input: SpinBox
 var _rng_extra_ramp_input: SpinBox
+var _rng_difficulty_defs: Array[Dictionary] = []
+var _rng_default_difficulty_idx: int = 1
 
 # Editor panel drag / collapse state.
 var _scroll_container: ScrollContainer
@@ -64,6 +67,7 @@ var _panel_drag_offset: Vector2 = Vector2.ZERO
 
 var _spawn_marker_layer: Node2D
 var _invalid_ramp_layer: Node2D
+var _rng_difficulty_option: OptionButton
 var _show_connectivity_btn: CheckButton
 
 const PLAYER_SPAWN_MARKER_COLOR := Color(0.2, 0.65, 1.0, 0.9)
@@ -81,6 +85,7 @@ func _ready() -> void:
 	if _unit_data_by_id.is_empty():
 		push_error("No unit data loaded from CSV: %s" % UNIT_DATA_CSV)
 		return
+	_load_rng_settings()
 
 	_apply_level_and_redraw()
 	input_handler.grid = iso_grid
@@ -99,6 +104,50 @@ func _ready() -> void:
 	_spawn_units_from_config()
 	battle_ui.battle_manager = battle_manager
 	battle_manager.start_battle()
+
+func _load_rng_settings() -> void:
+	# Fallback defaults if config file is missing or malformed.
+	var labels: Array = ["Easy", "Normal", "Hard", "V.Hard"]
+	var counts: Array = [2, 3, 4, 5]
+	var default_idx: int = 1
+
+	var cfg := ConfigFile.new()
+	var err: int = cfg.load(RNG_SETTINGS_CFG)
+	if err == OK:
+		var cfg_labels: Array = cfg.get_value("difficulty", "labels", labels)
+		var cfg_counts: Array = cfg.get_value("difficulty", "enemy_counts", counts)
+		default_idx = int(cfg.get_value("difficulty", "default_index", default_idx))
+		if cfg_labels.size() == cfg_counts.size() and not cfg_labels.is_empty():
+			labels = cfg_labels
+			counts = cfg_counts
+	else:
+		push_warning("[RNG] Could not load settings file: %s" % RNG_SETTINGS_CFG)
+
+	_rng_difficulty_defs.clear()
+	for i in range(mini(labels.size(), counts.size())):
+		var label: String = String(labels[i]).strip_edges()
+		var count: int = maxi(0, int(counts[i]))
+		if label.is_empty():
+			continue
+		_rng_difficulty_defs.append({"label": label, "count": count})
+
+	if _rng_difficulty_defs.is_empty():
+		_rng_difficulty_defs = [
+			{"label": "Easy", "count": 2},
+			{"label": "Normal", "count": 3},
+			{"label": "Hard", "count": 4},
+			{"label": "V.Hard", "count": 5},
+		]
+
+	_rng_default_difficulty_idx = clampi(default_idx, 0, _rng_difficulty_defs.size() - 1)
+
+func _get_selected_enemy_count() -> int:
+	if _rng_difficulty_defs.is_empty():
+		return 3
+	if _rng_difficulty_option == null:
+		return int(_rng_difficulty_defs[_rng_default_difficulty_idx]["count"])
+	var idx: int = clampi(_rng_difficulty_option.get_selected(), 0, _rng_difficulty_defs.size() - 1)
+	return int(_rng_difficulty_defs[idx]["count"])
 
 func _get_default_level_config() -> LevelConfigData:
 	return null
@@ -861,7 +910,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	_rng_width_input.min_value = 5
 	_rng_width_input.max_value = 30
 	_rng_width_input.step = 1
-	_rng_width_input.value = level_config.map_size.x if level_config != null else 10
+	_rng_width_input.value = 15
 	_rng_width_input.custom_minimum_size = Vector2(64, 0)
 	size_row.add_child(_rng_width_input)
 	var h_label = Label.new()
@@ -871,7 +920,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	_rng_height_input.min_value = 5
 	_rng_height_input.max_value = 30
 	_rng_height_input.step = 1
-	_rng_height_input.value = level_config.map_size.y if level_config != null else 10
+	_rng_height_input.value = 15
 	_rng_height_input.custom_minimum_size = Vector2(64, 0)
 	size_row.add_child(_rng_height_input)
 	var elev_label2 = Label.new()
@@ -881,7 +930,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	_rng_max_elev_input.min_value = 0
 	_rng_max_elev_input.max_value = 3
 	_rng_max_elev_input.step = 1
-	_rng_max_elev_input.value = 2
+	_rng_max_elev_input.value = 3
 	_rng_max_elev_input.custom_minimum_size = Vector2(52, 0)
 	size_row.add_child(_rng_max_elev_input)
 
@@ -890,7 +939,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	root.add_child(obs_row)
 	_rng_allow_obstacle_check = CheckBox.new()
 	_rng_allow_obstacle_check.text = "Obstacles"
-	_rng_allow_obstacle_check.button_pressed = true
+	_rng_allow_obstacle_check.button_pressed = false
 	_rng_allow_obstacle_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	obs_row.add_child(_rng_allow_obstacle_check)
 	var obs_pct_label = Label.new()
@@ -915,7 +964,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	_rng_hill_density_input.min_value = 10
 	_rng_hill_density_input.max_value = 200
 	_rng_hill_density_input.step = 10
-	_rng_hill_density_input.value = 100
+	_rng_hill_density_input.value = 150
 	_rng_hill_density_input.custom_minimum_size = Vector2(68, 0)
 	hill_row.add_child(_rng_hill_density_input)
 
@@ -960,7 +1009,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	_rng_cluster_input.min_value = 0
 	_rng_cluster_input.max_value = 100
 	_rng_cluster_input.step = 5
-	_rng_cluster_input.value = 50
+	_rng_cluster_input.value = 80
 	_rng_cluster_input.custom_minimum_size = Vector2(68, 0)
 	cluster_row.add_child(_rng_cluster_input)
 
@@ -978,9 +1027,24 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 			continue
 		var cb = CheckBox.new()
 		cb.text = surface_id
-		cb.button_pressed = false
+		cb.button_pressed = surface_id == "oil" or surface_id == "water"
 		surf_grid.add_child(cb)
 		_rng_surface_checks[surface_id] = cb
+
+	# Difficulty row.
+	var diff_row = HBoxContainer.new()
+	root.add_child(diff_row)
+	var diff_label = Label.new()
+	diff_label.text = "Difficulty"
+	diff_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	diff_row.add_child(diff_label)
+	_rng_difficulty_option = OptionButton.new()
+	for i in range(_rng_difficulty_defs.size()):
+		var d: Dictionary = _rng_difficulty_defs[i]
+		_rng_difficulty_option.add_item("%s (%d)" % [String(d["label"]), int(d["count"])], i)
+	_rng_difficulty_option.select(_rng_default_difficulty_idx)
+	_rng_difficulty_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	diff_row.add_child(_rng_difficulty_option)
 
 	root.add_child(HSeparator.new())
 
@@ -1022,6 +1086,88 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	root.add_child(_show_connectivity_btn)
 
 # ── Shared generator configurator ─────────────────────────────────────────────
+# ── Enemy ID builder ──────────────────────────────────────────────────────────
+
+## Build a randomised list of enemy unit IDs of `count` length, allowing repeats.
+## Pool is all units with team == 1 found in _unit_data_by_id.
+func _build_random_enemy_ids(count: int) -> Array[String]:
+	var frontline: Array[String] = _filter_existing_unit_ids([
+		"enemy_warrior",
+		"enemy_goblin_shieldbearer",
+	])
+	var skirmish: Array[String] = _filter_existing_unit_ids([
+		"enemy_goblin_raider",
+		"enemy_goblin_berserker",
+		"enemy_goblin_beast_tamer",
+	])
+	var ranged: Array[String] = _filter_existing_unit_ids([
+		"enemy_archer_fast",
+		"enemy_archer_scout",
+		"enemy_goblin_slinger",
+	])
+	var artillery: Array[String] = _filter_existing_unit_ids([
+		"enemy_goblin_bomber",
+	])
+	var all_regulars: Array[String] = []
+	all_regulars.append_array(frontline)
+	all_regulars.append_array(skirmish)
+	all_regulars.append_array(ranged)
+	all_regulars.append_array(artillery)
+	if all_regulars.is_empty():
+		return []
+
+	var difficulty_idx: int = _get_selected_difficulty_index()
+	var result: Array[String] = []
+
+	match difficulty_idx:
+		0:
+			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "skirmish", "ranged", "artillery"], count))
+		1:
+			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "frontline", "skirmish", "skirmish", "ranged", "artillery"], count))
+		2:
+			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "frontline", "skirmish", "skirmish", "ranged", "ranged", "artillery", "artillery"], count))
+		_:
+			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "frontline", "skirmish", "skirmish", "skirmish", "ranged", "ranged", "artillery", "artillery"], count))
+
+	while result.size() < count:
+		result.append(all_regulars[randi() % all_regulars.size()])
+	return result
+
+func _get_selected_difficulty_index() -> int:
+	if _rng_difficulty_defs.is_empty():
+		return 1
+	if _rng_difficulty_option == null:
+		return _rng_default_difficulty_idx
+	return clampi(_rng_difficulty_option.get_selected(), 0, _rng_difficulty_defs.size() - 1)
+
+func _filter_existing_unit_ids(ids: Array[String]) -> Array[String]:
+	var result: Array[String] = []
+	for unit_id in ids:
+		if _unit_data_by_id.has(unit_id):
+			result.append(unit_id)
+	return result
+
+func _build_enemy_template(frontline: Array[String], skirmish: Array[String], ranged: Array[String], artillery: Array[String], roles: Array[String], count: int) -> Array[String]:
+	var result: Array[String] = []
+	for role in roles:
+		if result.size() >= count:
+			break
+		var pool: Array[String] = []
+		match role:
+			"frontline":
+				pool = frontline
+			"skirmish":
+				pool = skirmish
+			"ranged":
+				pool = ranged
+			"artillery":
+				pool = artillery
+		if pool.is_empty():
+			continue
+		result.append(pool[randi() % pool.size()])
+	return result
+
+# ── Shared generator configurator ─────────────────────────────────────────────
 
 func _configure_generator(gen) -> void:
 	gen.map_width        = int(_rng_width_input.value)
@@ -1044,14 +1190,10 @@ func _configure_generator(gen) -> void:
 func _generate_terrain_only() -> void:
 	var gen = RandomMapGeneratorScript.new()
 	_configure_generator(gen)
-	var player_ids: Array[String] = []
-	var enemy_ids: Array[String]  = []
-	for uid in _unit_data_by_id.keys():
-		var ud = _unit_data_by_id[uid]
-		if ud.team == 0:
-			player_ids.append(String(uid))
-		else:
-			enemy_ids.append(String(uid))
+	# Four base classes
+	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var enemy_count: int = _get_selected_enemy_count()
+	var enemy_ids: Array[String] = _build_random_enemy_ids(enemy_count)
 	gen.player_unit_ids = player_ids
 	gen.enemy_unit_ids  = enemy_ids
 	var original_path: String = level_config.resource_path if level_config != null else ""
@@ -1088,14 +1230,10 @@ func _place_ramps_only() -> void:
 func _generate_and_apply_random_map() -> void:
 	var gen = RandomMapGeneratorScript.new()
 	_configure_generator(gen)
-	var player_ids: Array[String] = []
-	var enemy_ids: Array[String]  = []
-	for uid in _unit_data_by_id.keys():
-		var ud = _unit_data_by_id[uid]
-		if ud.team == 0:
-			player_ids.append(String(uid))
-		else:
-			enemy_ids.append(String(uid))
+	# Four base classes
+	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var enemy_count: int = _get_selected_enemy_count()
+	var enemy_ids: Array[String] = _build_random_enemy_ids(enemy_count)
 	gen.player_unit_ids = player_ids
 	gen.enemy_unit_ids  = enemy_ids
 	var original_path: String = level_config.resource_path if level_config != null else ""

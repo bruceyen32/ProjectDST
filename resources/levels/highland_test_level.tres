@@ -8,12 +8,22 @@
 [sub_resource type="Resource" id="Spawn_1"]
 script = ExtResource("4")
 cell = Vector2i(2, 5)
-unit_id = "test_player_eir"
+unit_id = "player_eir"
 
 [sub_resource type="Resource" id="Spawn_2"]
 script = ExtResource("4")
-cell = Vector2i(5, 8)
-unit_id = "test_player_lena"
+cell = Vector2i(3, 5)
+unit_id = "player_lena"
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("4")
+cell = Vector2i(2, 6)
+unit_id = "player_kade"
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("4")
+cell = Vector2i(3, 6)
+unit_id = "player_sister_lyra"
 
 [sub_resource type="Resource" id="Region_1"]
 script = ExtResource("2")
@@ -71,4 +81,4 @@ height = 2
 script = ExtResource("1")
 regions = Array[Resource]([SubResource("Region_1"), SubResource("Region_2")])
 tiles = Array[ExtResource("3")]([SubResource("Tile_1"), SubResource("Tile_2"), SubResource("Tile_3"), SubResource("Tile_4"), SubResource("Tile_5"), SubResource("Tile_6"), SubResource("Tile_7")])
-player_spawns = Array[ExtResource("4")]([SubResource("Spawn_1"), SubResource("Spawn_2")])
+player_spawns = Array[ExtResource("4")]([SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4")])

@@ -344,7 +344,18 @@ func _is_ramp_height_transition(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 func _get_move_directions() -> Array[Vector2i]:
 	return DIRS_8 if movement_directions == 1 else DIRS_4
 
-func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null) -> bool:
+func _is_ally_occupant_for_mover(occupant, ignore_unit) -> bool:
+	if occupant == null or ignore_unit == null:
+		return false
+	if not is_instance_valid(occupant) or not is_instance_valid(ignore_unit):
+		return false
+	if occupant == ignore_unit:
+		return false
+	if occupant.data == null or ignore_unit.data == null:
+		return false
+	return occupant.data.team == ignore_unit.data.team
+
+func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, allow_pass_through_allies: bool = false) -> bool:
 	var delta = to_cell - from_cell
 	if delta == Vector2i.ZERO:
 		return false
@@ -376,7 +387,8 @@ func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null) ->
 
 	var occupant = get_unit_on_cell(to_cell)
 	if occupant != null and occupant != ignore_unit:
-		return false
+		if not (allow_pass_through_allies and _is_ally_occupant_for_mover(occupant, ignore_unit)):
+			return false
 
 	var from_h = get_cell_height(from_cell)
 	var to_h = get_cell_height(to_cell)
@@ -475,12 +487,15 @@ func _get_path_terrain_penalty(cell: Vector2i) -> int:
 		penalty += surface.step_damage
 	return penalty
 
-func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null) -> Array[Vector2i]:
+func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null, allow_pass_through_allies: bool = false) -> Array[Vector2i]:
 	if origin == destination:
 		return []
 	if not is_valid_cell(destination):
 		return []
 	if obstacle_cells.has(destination):
+		return []
+	var destination_occupant = get_unit_on_cell(destination)
+	if destination_occupant != null and destination_occupant != ignore_unit:
 		return []
 
 	var best_cost: Dictionary = {origin: 0}
@@ -506,7 +521,7 @@ func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null) -> A
 
 		for direction in directions:
 			var next = current + direction
-			if not can_traverse(current, next, ignore_unit):
+			if not can_traverse(current, next, ignore_unit, allow_pass_through_allies):
 				continue
 
 			var step_cost = get_step_buffer_cost(current, next)
@@ -549,7 +564,7 @@ func get_step_ap_cost(from_cell: Vector2i, to_cell: Vector2i) -> int:
 
 ## 取得從 origin 出發，最多花費 max_ap AP 的所有可達格子（爬坡 +1 AP）
 ## ignore_unit: 排除的單位自身（不把自己視為阻擋）
-func get_reachable_cells(origin: Vector2i, max_ap: int, ignore_unit = null) -> Array[Vector2i]:
+func get_reachable_cells(origin: Vector2i, max_ap: int, ignore_unit = null, allow_pass_through_allies: bool = false) -> Array[Vector2i]:
 	var reachable: Array[Vector2i] = []
 	# 記錄抵達每格的最低 AP 花費，初始全部設為無限大
 	var best_cost: Dictionary = {origin: 0}
@@ -562,12 +577,13 @@ func get_reachable_cells(origin: Vector2i, max_ap: int, ignore_unit = null) -> A
 		var ap_spent: int = current[1]
 
 		if ap_spent > 0:
-			if not reachable.has(cell):
+			var occupant = get_unit_on_cell(cell)
+			if (occupant == null or occupant == ignore_unit) and not reachable.has(cell):
 				reachable.append(cell)
 
 		for dir in directions:
 			var next = cell + dir
-			if not can_traverse(cell, next, ignore_unit):
+			if not can_traverse(cell, next, ignore_unit, allow_pass_through_allies):
 				continue
 			var step_cost = get_step_buffer_cost(cell, next)
 			var new_cost = ap_spent + step_cost
@@ -584,7 +600,7 @@ func get_reachable_cells(origin: Vector2i, max_ap: int, ignore_unit = null) -> A
 ## 回傳 Dictionary { cell: ap_tier } 每格的層級：0=免費, 1=多 1 AP, 2=多 2+ AP
 ## buffer: 目前剩餘移動配額；move_rate: 每 1 AP 購買的配額格數；max_ap: 可用 AP
 func get_reachable_tiered(origin: Vector2i, buffer: int, move_rate: int,
-		max_ap: int, ignore_unit = null) -> Dictionary:
+		max_ap: int, ignore_unit = null, allow_pass_through_allies: bool = false) -> Dictionary:
 	var max_buf_cost: int = buffer + max_ap * move_rate
 	var best_buf: Dictionary = {origin: 0}
 	var queue: Array = [[origin, 0]]
@@ -601,12 +617,13 @@ func get_reachable_tiered(origin: Vector2i, buffer: int, move_rate: int,
 			if buf_cost > buffer:
 				var shortfall = buf_cost - buffer
 				ap_tier = mini((shortfall + move_rate - 1) / move_rate, 2)
-			if not result.has(cell) or int(result[cell]) > ap_tier:
+			var occupant = get_unit_on_cell(cell)
+			if (occupant == null or occupant == ignore_unit) and (not result.has(cell) or int(result[cell]) > ap_tier):
 				result[cell] = ap_tier
 
 		for dir in directions:
 			var next = cell + dir
-			if not can_traverse(cell, next, ignore_unit):
+			if not can_traverse(cell, next, ignore_unit, allow_pass_through_allies):
 				continue
 			var step_cost = get_step_buffer_cost(cell, next)
 			var new_buf_cost = buf_cost + step_cost
