@@ -27,6 +27,7 @@ enum AttackTrajectory {
 @export var attack_range: int = 1         # 普攻射程（格數）
 @export var attack_trajectory: int = AttackTrajectory.LINEAR  # 攻擊軌跡類型（Linear/拋物）
 @export var jump_height: int = 2          # 可跨越高度差（預留地形高度用）
+@export var is_flying: bool = false       # 飛行單位可跨越深水/深淵，且無視地勢高低差
 
 # ── AP 系統（對應 GDD 3.1）────────────────────────────────────
 @export_group("AP System")

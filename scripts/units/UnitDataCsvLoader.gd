@@ -38,6 +38,7 @@ static func load_units(csv_path: String) -> Dictionary:
 		d.move_range = _to_int(_value_by_name(header, row, "move_range"), 4)
 		d.attack_range = _to_int(_value_by_name(header, row, "attack_range"), 1)
 		d.jump_height = _to_int(_value_by_name(header, row, "jump_height"), 2)
+		d.is_flying = _to_int(_value_by_name(header, row, "is_flying"), 0) == 1
 		d.max_ap = _to_int(_value_by_name(header, row, "max_ap"), 4)
 		d.ap_per_turn = _to_int(_value_by_name(header, row, "ap_per_turn"), 4)
 		d.move_ap_cost = _to_int(_value_by_name(header, row, "move_ap_cost"), 1)

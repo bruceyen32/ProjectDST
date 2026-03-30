@@ -23,6 +23,7 @@ const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerato
 @export_enum("tile", "player_spawn", "enemy_spawn", "surface") var editor_mode: int = 0
 @export_enum("normal", "obstacle", "ramp") var brush_tile_type: int = 0
 @export var brush_surface_id: String = "none"
+@export_enum("plains", "brush", "sand", "swamp", "deep_water", "chasm", "wall", "mountain") var brush_terrain_variant: String = "plains"
 @export var brush_height: int = 0
 @export var brush_ramp_uphill_dir: Vector2i = Vector2i(1, 0)
 @export var brush_unit_id: String = ""
@@ -34,14 +35,20 @@ var _editor_unit_option: OptionButton
 var _editor_surface_option: OptionButton
 var _editor_height_input: SpinBox
 var _editor_tile_type_option: OptionButton
+var _editor_terrain_variant_option: OptionButton
 var _editor_ramp_dir_option: OptionButton
 var _editor_unit_row: Control
 var _editor_surface_row: Control
 var _editor_height_row: Control
 var _editor_tile_type_row: Control
+var _editor_terrain_variant_row: Control
 var _editor_ramp_row: Control
 var _editor_help_label: Label
 var _editor_panel: Control
+var _editor_ui_layer: CanvasLayer
+var _editor_playtest_btn: Button
+var _editor_test_exit_quick_btn: Button
+var _editor_is_playtesting: bool = false
 
 # Random-map-generator UI widgets (only created in edit mode).
 var _rng_width_input: SpinBox
@@ -55,6 +62,7 @@ var _rng_surface_checks: Dictionary = {}
 var _rng_cluster_input: SpinBox
 var _rng_hill_density_input: SpinBox
 var _rng_extra_ramp_input: SpinBox
+var _rng_attack_dir_option: OptionButton
 var _rng_difficulty_defs: Array[Dictionary] = []
 var _rng_default_difficulty_idx: int = 1
 
@@ -94,6 +102,8 @@ func _ready() -> void:
 	if enable_level_edit_mode:
 		if input_handler != null:
 			input_handler.set_process_unhandled_input(false)
+		if battle_ui != null:
+			battle_ui.visible = false
 		_ensure_spawn_marker_layer()
 		_setup_level_editor_ui()
 		_refresh_spawn_preview_units()
@@ -154,6 +164,13 @@ func _get_default_level_config() -> LevelConfigData:
 
 func _input(event: InputEvent) -> void:
 	if not enable_level_edit_mode:
+		return
+	if _editor_is_playtesting:
+		if event is InputEventKey:
+			var key_event := event as InputEventKey
+			if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
+				_exit_editor_playtest()
+				get_viewport().set_input_as_handled()
 		return
 	# Panel drag: capture motion and button-release before map editing.
 	if _panel_dragging:
@@ -222,7 +239,7 @@ func _erase_editor_action(cell: Vector2i) -> void:
 	if editor_mode == 0:
 		# Erasing in tile mode now means hard reset to neutral baseline.
 		# This avoids revealing legacy region defaults (e.g. mud/oil strips).
-		_set_tile_override(cell, LevelTileData.TileType.NORMAL, 0, "none", Vector2i(1, 0))
+		_set_tile_override(cell, LevelTileData.TileType.NORMAL, 0, "none", "plains", Vector2i(1, 0))
 		_apply_level_and_redraw()
 		return
 
@@ -245,8 +262,9 @@ func _paint_tile(cell: Vector2i) -> void:
 	_set_tile_override(
 		cell,
 		brush_tile_type,
-		clampi(brush_height, 0, 3),
+		clampi(brush_height, -1, 3),
 		brush_surface_id.strip_edges(),
+		brush_terrain_variant,
 		_normalize_ramp_dir(brush_ramp_uphill_dir)
 	)
 
@@ -259,7 +277,7 @@ func _paint_ramp_tile(cell: Vector2i) -> void:
 		brush_ramp_uphill_dir = dir
 		_sync_ramp_dir_selection()
 
-	_set_tile_override(cell, LevelTileData.TileType.RAMP, current_height, brush_surface_id.strip_edges(), dir)
+	_set_tile_override(cell, LevelTileData.TileType.RAMP, current_height, brush_surface_id.strip_edges(), brush_terrain_variant, dir)
 
 func _paint_surface(cell: Vector2i, surface_id: String) -> void:
 	var normalized_surface = surface_id.strip_edges()
@@ -279,16 +297,17 @@ func _paint_surface(cell: Vector2i, surface_id: String) -> void:
 		_get_effective_tile_type(cell),
 		_get_effective_cell_height(cell),
 		normalized_surface,
+		_get_effective_terrain_variant(cell),
 		_get_effective_ramp_dir(cell)
 	)
 
 func _get_effective_cell_height(cell: Vector2i) -> int:
 	var tile = _find_tile_override(cell)
 	if tile != null:
-		return clampi(tile.height, 0, 3)
+		return clampi(tile.height, -1, 3)
 	if iso_grid != null and iso_grid.is_valid_cell(cell):
-		return clampi(iso_grid.get_cell_height(cell), 0, 3)
-	return clampi(brush_height, 0, 3)
+		return clampi(iso_grid.get_cell_height(cell), -1, 3)
+	return clampi(brush_height, -1, 3)
 
 func _get_effective_tile_type(cell: Vector2i) -> int:
 	var tile = _find_tile_override(cell)
@@ -300,6 +319,14 @@ func _get_effective_tile_type(cell: Vector2i) -> int:
 		if iso_grid.is_obstacle_cell(cell):
 			return LevelTileData.TileType.OBSTACLE
 	return LevelTileData.TileType.NORMAL
+
+func _get_effective_terrain_variant(cell: Vector2i) -> String:
+	var tile = _find_tile_override(cell)
+	if tile != null:
+		return tile.terrain_variant
+	if iso_grid != null and iso_grid.is_valid_cell(cell):
+		return iso_grid.get_cell_terrain_variant(cell)
+	return "plains"
 
 func _get_effective_ramp_dir(cell: Vector2i) -> Vector2i:
 	var tile = _find_tile_override(cell)
@@ -321,15 +348,18 @@ func _rotate_ramp_dir(dir: Vector2i) -> Vector2i:
 		_:
 			return Vector2i(1, 0)
 
-func _set_tile_override(cell: Vector2i, tile_type: int, height: int, surface_id: String, ramp_dir: Vector2i) -> void:
+func _set_tile_override(cell: Vector2i, tile_type: int, height: int, surface_id: String, terrain_variant: String, ramp_dir: Vector2i) -> void:
 	var tile = _find_tile_override(cell)
 	if tile == null:
 		tile = LevelTileData.new()
 		tile.cell = cell
 		level_config.tiles.append(tile)
+	var normalized_terrain_variant = terrain_variant.strip_edges() if not terrain_variant.strip_edges().is_empty() else "plains"
+	var resolved_height = clampi(height, -1, 3)
 	tile.tile_type = tile_type
-	tile.height = height
+	tile.height = resolved_height
 	tile.surface_id = "none" if surface_id.is_empty() else surface_id
+	tile.terrain_variant = normalized_terrain_variant
 	tile.ramp_uphill_dir = ramp_dir
 
 func _find_tile_override(cell: Vector2i):
@@ -459,6 +489,9 @@ func _update_connectivity_overlay() -> void:
 ## Terrain-only traversal (no unit blocking), strict 4-directional + ramp rules.
 func _terrain_can_traverse(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 	if iso_grid.is_obstacle_cell(to_cell):
+		return false
+	var to_variant = iso_grid.get_cell_terrain_variant(to_cell)
+	if to_variant == "deep_water" or to_variant == "chasm":
 		return false
 	if iso_grid.is_ramp_cell(from_cell):
 		var d: Vector2i = iso_grid.get_ramp_uphill_dir(from_cell)
@@ -615,12 +648,20 @@ func _spawn_unit(unit_data, grid_pos: Vector2i):
 func _setup_level_editor_ui() -> void:
 	var layer = CanvasLayer.new()
 	add_child(layer)
+	_editor_ui_layer = layer
 
 	var panel = PanelContainer.new()
 	panel.position = Vector2(12, 12)
 	panel.custom_minimum_size = Vector2(340, 0)
 	layer.add_child(panel)
 	_editor_panel = panel
+
+	_editor_test_exit_quick_btn = Button.new()
+	_editor_test_exit_quick_btn.text = "■ 退出測試"
+	_editor_test_exit_quick_btn.position = Vector2(12, 12)
+	_editor_test_exit_quick_btn.visible = false
+	_editor_test_exit_quick_btn.pressed.connect(_exit_editor_playtest)
+	layer.add_child(_editor_test_exit_quick_btn)
 
 	var outer_vbox = VBoxContainer.new()
 	outer_vbox.add_theme_constant_override("separation", 0)
@@ -727,7 +768,7 @@ func _setup_level_editor_ui() -> void:
 	height_label.text = "Height"
 	height_row.add_child(height_label)
 	_editor_height_input = SpinBox.new()
-	_editor_height_input.min_value = 0
+	_editor_height_input.min_value = -1
 	_editor_height_input.max_value = 3
 	_editor_height_input.step = 1
 	_editor_height_input.value = brush_height
@@ -751,6 +792,22 @@ func _setup_level_editor_ui() -> void:
 		_update_editor_ui_visibility()
 	)
 	type_row.add_child(_editor_tile_type_option)
+
+	var terrain_row = HBoxContainer.new()
+	_editor_terrain_variant_row = terrain_row
+	root.add_child(terrain_row)
+	var terrain_label = Label.new()
+	terrain_label.text = "Terrain"
+	terrain_row.add_child(terrain_label)
+	_editor_terrain_variant_option = OptionButton.new()
+	_editor_terrain_variant_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var terrain_variants = _get_available_terrain_variants()
+	for terrain_variant in terrain_variants:
+		_editor_terrain_variant_option.add_item(terrain_variant)
+	var selected_terrain_variant = terrain_variants.find(brush_terrain_variant)
+	_editor_terrain_variant_option.select(maxi(0, selected_terrain_variant))
+	_editor_terrain_variant_option.item_selected.connect(_on_terrain_variant_selected)
+	terrain_row.add_child(_editor_terrain_variant_option)
 
 	var ramp_row = HBoxContainer.new()
 	_editor_ramp_row = ramp_row
@@ -781,6 +838,12 @@ func _setup_level_editor_ui() -> void:
 	reload_btn.pressed.connect(_reload_level_config)
 	button_row.add_child(reload_btn)
 
+	_editor_playtest_btn = Button.new()
+	_editor_playtest_btn.text = "▶ 立即測試"
+	_editor_playtest_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_editor_playtest_btn.pressed.connect(_enter_editor_playtest)
+	root.add_child(_editor_playtest_btn)
+
 	var help = Label.new()
 	_editor_help_label = help
 	help.text = "Left Click: paint/place  |  Right Click: erase  |  Shift your brush with panel controls"
@@ -789,6 +852,69 @@ func _setup_level_editor_ui() -> void:
 
 	_build_random_gen_section(root)
 	_update_editor_ui_visibility()
+	_update_playtest_ui_state()
+
+func _update_playtest_ui_state() -> void:
+	if _editor_playtest_btn != null:
+		_editor_playtest_btn.disabled = _editor_is_playtesting
+	if _editor_panel != null:
+		_editor_panel.visible = not _editor_is_playtesting
+	if _editor_test_exit_quick_btn != null:
+		_editor_test_exit_quick_btn.visible = _editor_is_playtesting
+
+func _clear_units_and_occupancy() -> void:
+	for child in units_layer.get_children():
+		if is_instance_valid(child):
+			child.free()
+	for x in range(iso_grid.map_width):
+		for y in range(iso_grid.map_height):
+			iso_grid.set_unit_on_cell(Vector2i(x, y), null)
+
+func _enter_editor_playtest() -> void:
+	if _editor_is_playtesting:
+		return
+	if level_config == null:
+		push_warning("[Editor] No level_config to test.")
+		return
+	if level_config.player_spawns.is_empty():
+		push_warning("[Editor] Add at least one player spawn before testing.")
+		return
+	if level_config.enemy_spawns.is_empty():
+		push_warning("[Editor] Add at least one enemy spawn before testing.")
+		return
+
+	_editor_is_playtesting = true
+	_update_playtest_ui_state()
+
+	iso_grid.clear_highlights()
+	_clear_units_and_occupancy()
+	_spawn_units_from_config()
+
+	if input_handler != null:
+		input_handler.set_process_unhandled_input(true)
+	if battle_ui != null:
+		battle_ui.visible = true
+		battle_ui.battle_manager = battle_manager
+	battle_manager.start_battle()
+
+func _exit_editor_playtest() -> void:
+	if not _editor_is_playtesting:
+		return
+
+	_editor_is_playtesting = false
+	_update_playtest_ui_state()
+
+	if battle_manager != null and battle_manager.has_method("abort_battle"):
+		battle_manager.abort_battle()
+	if input_handler != null:
+		input_handler.set_process_unhandled_input(false)
+	if battle_ui != null:
+		battle_ui.visible = false
+
+	iso_grid.clear_highlights()
+	_clear_units_and_occupancy()
+	_apply_level_and_redraw()
+	_refresh_spawn_preview_units()
 
 func _on_editor_mode_selected(index: int) -> void:
 	editor_mode = index
@@ -808,6 +934,7 @@ func _update_editor_ui_visibility() -> void:
 	_editor_surface_row.visible = is_tile_mode or is_surface_mode
 	_editor_height_row.visible = is_tile_mode
 	_editor_tile_type_row.visible = is_tile_mode
+	_editor_terrain_variant_row.visible = is_tile_mode
 	_editor_ramp_row.visible = is_tile_mode and brush_tile_type == LevelTileData.TileType.RAMP
 
 	if _editor_help_label != null:
@@ -837,6 +964,18 @@ func _get_available_surface_ids() -> Array[String]:
 			ids.append(surface_id)
 	return ids
 
+func _get_available_terrain_variants() -> Array[String]:
+	return [
+		"plains",
+		"brush",
+		"sand",
+		"swamp",
+		"deep_water",
+		"chasm",
+		"wall",
+		"mountain",
+	]
+
 func _on_ramp_dir_selected(index: int) -> void:
 	match index:
 		0:
@@ -847,6 +986,11 @@ func _on_ramp_dir_selected(index: int) -> void:
 			brush_ramp_uphill_dir = Vector2i(0, 1)
 		3:
 			brush_ramp_uphill_dir = Vector2i(0, -1)
+
+func _on_terrain_variant_selected(index: int) -> void:
+	if _editor_terrain_variant_option == null:
+		return
+	brush_terrain_variant = _editor_terrain_variant_option.get_item_text(index)
 
 func _sync_ramp_dir_selection() -> void:
 	if _editor_ramp_dir_option == null:
@@ -1012,6 +1156,27 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	_rng_cluster_input.value = 80
 	_rng_cluster_input.custom_minimum_size = Vector2(68, 0)
 	cluster_row.add_child(_rng_cluster_input)
+
+	# Attack direction row.
+	var dir_row = HBoxContainer.new()
+	root.add_child(dir_row)
+	var dir_label = Label.new()
+	dir_label.text = "Attack Dir"
+	dir_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dir_row.add_child(dir_label)
+	_rng_attack_dir_option = OptionButton.new()
+	_rng_attack_dir_option.add_item("S → N",  0)
+	_rng_attack_dir_option.add_item("N → S",  1)
+	_rng_attack_dir_option.add_item("W → E",  2)
+	_rng_attack_dir_option.add_item("E → W",  3)
+	_rng_attack_dir_option.add_item("SW → NE", 4)
+	_rng_attack_dir_option.add_item("NE → SW", 5)
+	_rng_attack_dir_option.add_item("SE → NW", 6)
+	_rng_attack_dir_option.add_item("NW → SE", 7)
+	_rng_attack_dir_option.add_item("Random",  8)
+	_rng_attack_dir_option.select(8)
+	_rng_attack_dir_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dir_row.add_child(_rng_attack_dir_option)
 
 	# Surface type checkboxes.
 	var surf_title = Label.new()
@@ -1179,6 +1344,7 @@ func _configure_generator(gen) -> void:
 	gen.ramp_density     = _rng_extra_ramp_input.value / 100.0
 	gen.surface_coverage = _rng_surface_coverage_input.value / 100.0
 	gen.cluster_strength = _rng_cluster_input.value / 100.0
+	gen.attack_direction = _rng_attack_dir_option.get_selected_id()
 	var surfaces: Array[String] = []
 	for surface_id in _rng_surface_checks.keys():
 		if _rng_surface_checks[surface_id].button_pressed:

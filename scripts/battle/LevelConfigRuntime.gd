@@ -44,8 +44,12 @@ static func _apply_tile_base(iso_grid, tile: LevelTileData) -> void:
 	if not iso_grid.is_valid_cell(tile.cell):
 		return
 
-	var clamped_height = clampi(tile.height, 0, 3)
+	var clamped_height = clampi(tile.height, -1, 3)
 	iso_grid.set_cell_height(tile.cell, clamped_height)
+	var terrain_variant = tile.terrain_variant
+	if terrain_variant.is_empty():
+		terrain_variant = "wall" if tile.tile_type == LevelTileData.TileType.OBSTACLE else "plains"
+	iso_grid.set_cell_terrain_variant(tile.cell, terrain_variant)
 
 	if tile.surface_id.is_empty() or tile.surface_id == SURFACE_NONE:
 		iso_grid.clear_cell_surface(tile.cell)
@@ -74,6 +78,9 @@ static func _resolve_tiles(level_config: LevelConfigData) -> Dictionary:
 				tile.tile_type = region.tile_type
 				tile.height = region.height
 				tile.surface_id = region.surface_id
+				tile.terrain_variant = region.terrain_variant
+				if tile.terrain_variant.is_empty():
+					tile.terrain_variant = "wall" if tile.tile_type == LevelTileData.TileType.OBSTACLE else "plains"
 				tile.ramp_uphill_dir = region.ramp_uphill_dir
 				_register_tile_override(
 					tile,
@@ -142,10 +149,11 @@ static func _is_cell_within_map(cell: Vector2i, map_size: Vector2i) -> bool:
 static func _describe_tile(tile: LevelTileData) -> String:
 	if tile == null:
 		return "null"
-	return "type=%d,height=%d,surface=%s,ramp=%s" % [
+	return "type=%d,height=%d,surface=%s,terrain=%s,ramp=%s" % [
 		tile.tile_type,
 		tile.height,
 		tile.surface_id,
+		tile.terrain_variant,
 		str(tile.ramp_uphill_dir),
 	]
 

@@ -17,6 +17,14 @@ const SURFACE_ELECTRIFIED_WATER: SurfaceData = preload("res://resources/surfaces
 const SURFACE_STEAM: SurfaceData = preload("res://resources/surfaces/surface_steam.tres")
 const SURFACE_EXPLOSION: SurfaceData = preload("res://resources/surfaces/surface_explosion.tres")
 const SURFACE_NONE := "none"
+const TERRAIN_PLAINS := "plains"
+const TERRAIN_BRUSH := "brush"
+const TERRAIN_SAND := "sand"
+const TERRAIN_SWAMP := "swamp"
+const TERRAIN_DEEP_WATER := "deep_water"
+const TERRAIN_CHASM := "chasm"
+const TERRAIN_WALL := "wall"
+const TERRAIN_MOUNTAIN := "mountain"
 
 # ── 格子尺寸設定（等距菱形）─────────────────────────────────
 @export var tile_width: int = 64
@@ -42,6 +50,7 @@ var unit_on_cell: Dictionary = {}
 var obstacle_cells: Dictionary = {}
 var terrain_height: Dictionary = {}
 var ramp_cells: Dictionary = {}
+var terrain_variant_map: Dictionary = {}
 var cell_surfaces: Dictionary = {}
 var surface_duration_rounds: Dictionary = {}
 var surface_catalog: Dictionary = {}
@@ -72,6 +81,7 @@ func _ready() -> void:
 	_setup_surface_catalog()
 	obstacle_layer = Node2D.new()
 	obstacle_layer.name = "ObstacleLayer"
+	obstacle_layer.y_sort_enabled = true
 	add_child(obstacle_layer)
 	move_child(obstacle_layer, highlight_layer.get_index())
 	EventBus.tile_highlight_requested.connect(_on_highlight_requested)
@@ -131,7 +141,7 @@ func is_valid_cell(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.x < map_width and cell.y >= 0 and cell.y < map_height
 
 func is_walkable(cell: Vector2i) -> bool:
-	return is_valid_cell(cell) and not obstacle_cells.has(cell) and not unit_on_cell.has(cell)
+	return is_valid_cell(cell) and not obstacle_cells.has(cell) and not _is_cell_walk_blocked_by_terrain(cell, false) and not unit_on_cell.has(cell)
 
 func _setup_surface_catalog() -> void:
 	_register_surface(SURFACE_WATER)
@@ -150,6 +160,8 @@ func _register_surface(surface: SurfaceData) -> void:
 
 func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: bool = true, override_duration_rounds: int = -1) -> void:
 	if not is_valid_cell(cell):
+		return
+	if get_cell_terrain_variant(cell) == TERRAIN_CHASM and surface_id != SURFACE_NONE and not surface_id.is_empty():
 		return
 	if surface_id == SURFACE_NONE or surface_id.is_empty():
 		cell_surfaces.erase(cell)
@@ -195,6 +207,7 @@ func reset_level_layout() -> void:
 	obstacle_cells.clear()
 	terrain_height.clear()
 	ramp_cells.clear()
+	terrain_variant_map.clear()
 	blocked_cells.clear()
 	unit_on_cell.clear()
 	if obstacle_layer != null:
@@ -227,11 +240,13 @@ func is_displacement_blocked(cell: Vector2i) -> bool:
 func get_cell_terrain_text(cell: Vector2i) -> String:
 	if not is_valid_cell(cell):
 		return "地形: 無效格"
+	var variant = get_cell_terrain_variant(cell)
+	var variant_name = _get_terrain_variant_display_name(variant)
 	if is_obstacle_cell(cell):
-		return "地形: 障礙物（不可通行）"
+		return "地形: %s（障礙物，不可通行）" % variant_name
 	if is_ramp_cell(cell):
-		return "地形: 斜坡（可通行）"
-	return "地形: 一般地形"
+		return "地形: %s（斜坡，可通行）" % variant_name
+	return "地形: %s" % variant_name
 
 func get_cell_surface_text(cell: Vector2i) -> String:
 	var surface = get_cell_surface_data(cell)
@@ -277,7 +292,78 @@ func get_surface_hover_text(cell: Vector2i) -> String:
 func set_cell_height(cell: Vector2i, height: int) -> void:
 	if not is_valid_cell(cell):
 		return
-	terrain_height[cell] = clampi(height, 0, 3)
+	terrain_height[cell] = clampi(height, -1, 3)
+
+func set_cell_terrain_variant(cell: Vector2i, terrain_variant: String) -> void:
+	if not is_valid_cell(cell):
+		return
+	terrain_variant_map[cell] = _normalize_terrain_variant(terrain_variant)
+
+func get_cell_terrain_variant(cell: Vector2i) -> String:
+	if not is_valid_cell(cell):
+		return TERRAIN_PLAINS
+	return String(terrain_variant_map.get(cell, TERRAIN_PLAINS))
+
+func get_terrain_ap_cost(cell: Vector2i) -> int:
+	if get_cell_terrain_variant(cell) == TERRAIN_SWAMP:
+		return 2
+	return 1
+
+func get_knockback_reduction(cell: Vector2i) -> int:
+	if get_cell_terrain_variant(cell) == TERRAIN_SAND:
+		return 1
+	return 0
+
+func is_terrain_displacement_immune(cell: Vector2i) -> bool:
+	return get_cell_terrain_variant(cell) == TERRAIN_SWAMP
+
+func _normalize_terrain_variant(terrain_variant: String) -> String:
+	var normalized = terrain_variant.strip_edges()
+	if normalized.is_empty():
+		return TERRAIN_PLAINS
+	match normalized:
+		TERRAIN_PLAINS, TERRAIN_BRUSH, TERRAIN_SAND, TERRAIN_SWAMP, TERRAIN_DEEP_WATER, TERRAIN_CHASM, TERRAIN_WALL, TERRAIN_MOUNTAIN:
+			return normalized
+		_:
+			return TERRAIN_PLAINS
+
+func _get_terrain_variant_display_name(terrain_variant: String) -> String:
+	match terrain_variant:
+		TERRAIN_BRUSH:
+			return "草叢"
+		TERRAIN_SAND:
+			return "沙地"
+		TERRAIN_SWAMP:
+			return "沼澤"
+		TERRAIN_DEEP_WATER:
+			return "深水"
+		TERRAIN_CHASM:
+			return "深淵"
+		TERRAIN_WALL:
+			return "高牆"
+		TERRAIN_MOUNTAIN:
+			return "山地"
+		_:
+			return "平原"
+
+func _get_base_terrain_color(terrain_variant: String, is_even: bool) -> Color:
+	match terrain_variant:
+		TERRAIN_BRUSH:
+			return Color(0.20, 0.40, 0.22, 1.0) if is_even else Color(0.16, 0.34, 0.18, 1.0)
+		TERRAIN_SAND:
+			return Color(0.48, 0.42, 0.24, 1.0) if is_even else Color(0.42, 0.36, 0.20, 1.0)
+		TERRAIN_SWAMP:
+			return Color(0.24, 0.28, 0.16, 1.0) if is_even else Color(0.20, 0.24, 0.13, 1.0)
+		TERRAIN_DEEP_WATER:
+			return Color(0.14, 0.30, 0.46, 1.0) if is_even else Color(0.12, 0.25, 0.40, 1.0)
+		TERRAIN_CHASM:
+			return Color(0.06, 0.06, 0.09, 1.0) if is_even else Color(0.04, 0.04, 0.07, 1.0)
+		TERRAIN_WALL:
+			return Color(0.40, 0.42, 0.45, 1.0) if is_even else Color(0.34, 0.36, 0.39, 1.0)
+		TERRAIN_MOUNTAIN:
+			return Color(0.31, 0.33, 0.30, 1.0) if is_even else Color(0.26, 0.28, 0.25, 1.0)
+		_:
+			return Color(0.25, 0.35, 0.22, 1.0) if is_even else Color(0.2, 0.28, 0.18, 1.0)
 
 func get_cell_height(cell: Vector2i) -> int:
 	if not is_valid_cell(cell):
@@ -333,6 +419,12 @@ func _ramp_allows_step(ramp_cell: Vector2i, other_cell: Vector2i) -> bool:
 	return other_cell == ramp_cell + dir or other_cell == ramp_cell - dir
 
 func _is_ramp_height_transition(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if not is_valid_cell(from_cell) or not is_valid_cell(to_cell):
+		return false
+	var from_h: int = get_cell_height(from_cell)
+	var to_h: int = get_cell_height(to_cell)
+	if abs(from_h - to_h) != 1:
+		return false
 	if ramp_cells.has(from_cell):
 		var dir: Vector2i = ramp_cells[from_cell]
 		return to_cell == from_cell + dir or to_cell == from_cell - dir
@@ -340,6 +432,27 @@ func _is_ramp_height_transition(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 		var dir_to: Vector2i = ramp_cells[to_cell]
 		return from_cell == to_cell + dir_to or from_cell == to_cell - dir_to
 	return false
+
+func _can_traverse_terrain_only(from_cell: Vector2i, to_cell: Vector2i, can_fly: bool = false) -> bool:
+	if not is_valid_cell(from_cell) or not is_valid_cell(to_cell):
+		return false
+	if obstacle_cells.has(to_cell):
+		return false
+	if _is_cell_walk_blocked_by_terrain(to_cell, can_fly):
+		return false
+	if can_fly:
+		return true
+	if is_ramp_cell(from_cell) and not _ramp_allows_step(from_cell, to_cell):
+		return false
+	if is_ramp_cell(to_cell) and not _ramp_allows_step(to_cell, from_cell):
+		return false
+	var from_h = get_cell_height(from_cell)
+	var to_h = get_cell_height(to_cell)
+	if from_h == to_h:
+		return true
+	if abs(from_h - to_h) != 1:
+		return false
+	return _is_ramp_height_transition(from_cell, to_cell)
 
 func _get_move_directions() -> Array[Vector2i]:
 	return DIRS_8 if movement_directions == 1 else DIRS_4
@@ -355,7 +468,23 @@ func _is_ally_occupant_for_mover(occupant, ignore_unit) -> bool:
 		return false
 	return occupant.data.team == ignore_unit.data.team
 
+func _can_unit_fly(unit) -> bool:
+	if unit == null:
+		return false
+	if not is_instance_valid(unit):
+		return false
+	if unit.data == null:
+		return false
+	return bool(unit.data.is_flying)
+
+func _is_cell_walk_blocked_by_terrain(cell: Vector2i, can_fly: bool) -> bool:
+	var terrain_variant = get_cell_terrain_variant(cell)
+	if terrain_variant == TERRAIN_DEEP_WATER or terrain_variant == TERRAIN_CHASM:
+		return not can_fly
+	return false
+
 func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, allow_pass_through_allies: bool = false) -> bool:
+	var can_fly = _can_unit_fly(ignore_unit)
 	var delta = to_cell - from_cell
 	if delta == Vector2i.ZERO:
 		return false
@@ -370,6 +499,8 @@ func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, al
 		return false
 	if obstacle_cells.has(to_cell):
 		return false
+	if _is_cell_walk_blocked_by_terrain(to_cell, can_fly):
+		return false
 
 	# 對角移動防穿牆：若任一相鄰正交格是障礙物，禁止斜向穿越
 	if abs(delta.x) == 1 and abs(delta.y) == 1:
@@ -377,6 +508,11 @@ func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, al
 		var ortho_b = from_cell + Vector2i(0, delta.y)
 		if (is_valid_cell(ortho_a) and obstacle_cells.has(ortho_a)) \
 		or (is_valid_cell(ortho_b) and obstacle_cells.has(ortho_b)):
+			return false
+		# 對角移動需至少存在一條可行的正交兩步路徑，避免斜坡/高地對角卡角穿越。
+		var via_a: bool = _can_traverse_terrain_only(from_cell, ortho_a, can_fly) and _can_traverse_terrain_only(ortho_a, to_cell, can_fly)
+		var via_b: bool = _can_traverse_terrain_only(from_cell, ortho_b, can_fly) and _can_traverse_terrain_only(ortho_b, to_cell, can_fly)
+		if not (via_a or via_b):
 			return false
 
 	# 斜坡格有方向性：只能沿斜坡軸線進出，禁止側向進入/離開
@@ -390,13 +526,7 @@ func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, al
 		if not (allow_pass_through_allies and _is_ally_occupant_for_mover(occupant, ignore_unit)):
 			return false
 
-	var from_h = get_cell_height(from_cell)
-	var to_h = get_cell_height(to_cell)
-	if from_h == to_h:
-		return true
-	if abs(from_h - to_h) != 1:
-		return false
-	return _is_ramp_height_transition(from_cell, to_cell)
+	return _can_traverse_terrain_only(from_cell, to_cell, can_fly)
 
 func set_obstacle(cell: Vector2i) -> void:
 	if is_valid_cell(cell):
@@ -488,11 +618,14 @@ func _get_path_terrain_penalty(cell: Vector2i) -> int:
 	return penalty
 
 func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null, allow_pass_through_allies: bool = false) -> Array[Vector2i]:
+	var can_fly = _can_unit_fly(ignore_unit)
 	if origin == destination:
 		return []
 	if not is_valid_cell(destination):
 		return []
 	if obstacle_cells.has(destination):
+		return []
+	if _is_cell_walk_blocked_by_terrain(destination, can_fly):
 		return []
 	var destination_occupant = get_unit_on_cell(destination)
 	if destination_occupant != null and destination_occupant != ignore_unit:
@@ -824,9 +957,8 @@ func draw_base_map() -> void:
 			var h = get_cell_height(cell)
 			var poly = Polygon2D.new()
 			poly.polygon = get_tile_polygon(cell)
-			# 交替格子顏色模擬棋盤
 			var is_even = (x + y) % 2 == 0
-			var base_color = Color(0.25, 0.35, 0.22, 1.0) if is_even else Color(0.2, 0.28, 0.18, 1.0)
+			var base_color = _get_base_terrain_color(get_cell_terrain_variant(cell), is_even)
 			if is_ramp_cell(cell):
 				base_color = Color(0.45, 0.32, 0.18, 1.0)
 			var surface = get_cell_surface_data(cell)
@@ -861,16 +993,17 @@ func _draw_height_faces() -> void:
 		for y in range(map_height):
 			var cell = Vector2i(x, y)
 			var h = get_cell_height(cell)
-			if h <= 0:
-				continue
-
 			for dir in directions:
 				var next = cell + dir
-				var nh = get_cell_height(next)
+				var has_next = is_valid_cell(next)
+				var nh = get_cell_height(next) if has_next else 0
+				# Draw only descending faces from the current cell toward +X/+Y.
+				# This prevents double-draw/overlap artifacts on tall cliffs while
+				# still rendering pit walls when neighbour height is -1.
 				if h <= nh:
 					continue
 				# 只在斜坡高差轉換邊略過斷層牆，避免高地側面被錯誤挖空
-				if is_valid_cell(next) and _is_ramp_height_transition(cell, next):
+				if has_next and _is_ramp_height_transition(cell, next):
 					continue
 
 				var edge = _get_edge_segment(cell, dir)
@@ -884,7 +1017,15 @@ func _draw_height_faces() -> void:
 				])
 				face.color = Color(0.18, 0.2, 0.22, 0.95) if dir == Vector2i(1, 0) else Color(0.22, 0.24, 0.27, 0.95)
 				face.z_as_relative = false
-				face.z_index = GridDepthScript.height_face(cell)
+				var near_tile_depth = GridDepthScript.tile(next, nh) if has_next else GridDepthScript.tile(cell, nh)
+				var face_depth = maxi(GridDepthScript.tile(cell, h), near_tile_depth) + 1
+				var diag_front = cell + Vector2i(1, 1)
+				if is_valid_cell(diag_front):
+					var diag_h = get_cell_height(diag_front)
+					if diag_h > 0:
+						var diag_depth = GridDepthScript.tile(diag_front, diag_h)
+						face_depth = mini(face_depth, diag_depth - 1)
+				face.z_index = face_depth
 				obstacle_layer.add_child(face)
 
 func _draw_ramps() -> void:
@@ -900,7 +1041,9 @@ func _draw_ramps() -> void:
 			ramp_color.a = 0.95
 		ramp_poly.color = ramp_color
 		ramp_poly.z_as_relative = false
-		ramp_poly.z_index = GridDepthScript.tile(cell, get_cell_height(cell))
+		var ramp_h = get_cell_height(cell)
+		var ramp_boost = 4 if ramp_h >= 1 else 1
+		ramp_poly.z_index = GridDepthScript.tile(cell, ramp_h) + ramp_boost
 		obstacle_layer.add_child(ramp_poly)
 
 

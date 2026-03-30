@@ -56,6 +56,7 @@ func _ready() -> void:
 # ═══════════════════════════════════════════════════════════════
 
 func start_battle() -> void:
+	_enter_state(BattleState.ROUND_START)
 	round_number = 0
 	all_units = []
 	for child in units_layer.get_children():
@@ -64,6 +65,26 @@ func start_battle() -> void:
 			iso_grid.set_unit_on_cell(child.grid_pos, child)
 	EventBus.battle_started.emit()
 	_start_round()
+
+func abort_battle() -> void:
+	_enter_state(BattleState.BATTLE_END)
+	selected_unit = null
+	pending_skill = null
+	pending_teleport_unit = null
+	teleport_selecting_destination = false
+	_reachable_cells.clear()
+	_targetable_cells.clear()
+	turn_order.clear()
+	all_units.clear()
+	turn_index = 0
+	round_number = 0
+	_round_started_units.clear()
+	_round_delayed_units.clear()
+	_turn_entry_ap_by_unit.clear()
+	EventBus.unit_deselected.emit()
+	EventBus.tile_highlight_cleared.emit()
+	if battle_camera and battle_camera.has_method("stop_follow"):
+		battle_camera.stop_follow()
 
 func _start_round() -> void:
 	round_number += 1
@@ -88,7 +109,12 @@ func _start_round() -> void:
 	_begin_next_turn()
 
 func _begin_next_turn() -> void:
+	if state == BattleState.BATTLE_END:
+		return
 	_prune_unit_lists()
+	if turn_order.is_empty():
+		_enter_state(BattleState.BATTLE_END)
+		return
 	while turn_index < turn_order.size():
 		var candidate = turn_order[turn_index]
 		if is_instance_valid(candidate) and candidate.is_alive:
@@ -131,6 +157,8 @@ func _begin_next_turn() -> void:
 
 # ── 前進至下一個行動者 ────────────────────────────────────────
 func advance_turn() -> void:
+	if state == BattleState.BATTLE_END:
+		return
 	if selected_unit and is_instance_valid(selected_unit):
 		selected_unit.set_selected(false)
 		selected_unit.set_turn_done()
@@ -808,7 +836,8 @@ func _run_enemy_ai(unit) -> void:
 	await get_tree().create_timer(0.3).timeout
 	if battle_camera and battle_camera.has_method("stop_follow"):
 		battle_camera.stop_follow()
-	advance_turn()
+	if state != BattleState.BATTLE_END:
+		advance_turn()
 
 func _get_nearest_player_unit(unit):
 	var player_units = all_units.filter(func(u): return u.is_alive and u.data.team == 0)

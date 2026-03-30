@@ -34,9 +34,9 @@ This document covers how to use the procedural map generator built into the leve
 
 The generator follows the same design constraints documented in the Level Designer agent settings:
 
-- **Player zone** (bottom 35 % of rows, high y index) — flat height 0, player spawns placed here.
-- **Transition zone** (50–70 %) — height capped at 1 to reduce isometric near-camera seams.
-- **High-ground zone** (top 40 %, low y index) — elevation blobs rise up to `MaxElev`; enemy spawns placed here.
+- **Player zone** (bottom 35 % of rows, high y index) — player spawns placed here.  Flat (height 0) tiles are always eligible.  Elevated plateaus (height > 0) are also eligible if the connected same-height island within the zone is large enough (≥ 3 cells, or ≥ the number of player units, whichever is larger).
+- **No hard height-zone caps** — elevation blobs may be centred anywhere on the map, so highlands can appear in the lower half as well as the upper half.
+- **High-ground zone** (top 40 %, low y index) — naturally receives more elevation blobs due to blob-centre distribution; enemy spawns placed here.
 - **Obstacles** are restricted to the mid-zone (35–65 %) and skip elevated cells.  A BFS connectivity check runs after placement; if the top and bottom halves become disconnected the centre column is cleared automatically.
 - **Ramps** — every height-band transition (e.g. height 0→1, 1→2) is guaranteed at least one ramp.  Additional ramps are placed at ~55 % probability for terrain diversity.
 - **Surface painting** — applied after ramps, skips obstacle tiles.
