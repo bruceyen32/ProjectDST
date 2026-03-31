@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bwqj8vk3neo0m"]
+
+[ext_resource type="Script" uid="uid://pkswuue1g26a" path="res://scripts/ui/InventoryItemCell.gd" id="1_script"]
+
+[node name="InventoryItemCell" type="PanelContainer"]
+custom_minimum_size = Vector2(56, 68)
+mouse_filter = 1
+script = ExtResource("1_script")
+
+[node name="ContentVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="IconRect" type="TextureRect" parent="ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(32, 32)
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
+
+[node name="NameLabel" type="Label" parent="ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 26)
+autowrap_mode = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 9

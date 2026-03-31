@@ -48,11 +48,14 @@ enum AttackTrajectory {
 @export_group("Class System")
 @export var class_id: String = ""        # 職業 ID（對應 class_data.csv）；空 = 無職業
 
-# ── 核心屬性（對應 GDD 4.1 STR/DEX/INT 門檻系統）────────────
+# ── 核心屬性（對應 GDD 4.1 六大屬性門檻系統）─────────────────
 @export_group("Attributes")
 @export var str_stat: int = 0            # 力量（重甲/巨劍門檻、影響物理負重）
 @export var dex_stat: int = 0            # 敏捷（輕甲/匕首門檻、影響機動力）
+@export var con_stat: int = 0            # 體質（最大生命、地表抗性、負重）
 @export var int_stat: int = 0            # 智力（法杖/魔導書門檻、影響元素效果）
+@export var wis_stat: int = 0            # 感知/睿智（視線、治療、洞察）
+@export var cha_stat: int = 0            # 魅力（光環、說服、AP移轉效率）
 
 # ── 裝備與背包（對應 GDD 4.3）────────────────────────────────
 @export_group("Equipment")
@@ -83,8 +86,17 @@ func get_effective_str() -> int:
 func get_effective_dex() -> int:
 	return dex_stat + _equip_sum(func(eq): return eq.bonus_dex)
 
+func get_effective_con() -> int:
+	return con_stat + _equip_sum(func(eq): return eq.bonus_con)
+
 func get_effective_int() -> int:
 	return int_stat + _equip_sum(func(eq): return eq.bonus_int)
+
+func get_effective_wis() -> int:
+	return wis_stat + _equip_sum(func(eq): return eq.bonus_wis)
+
+func get_effective_cha() -> int:
+	return cha_stat + _equip_sum(func(eq): return eq.bonus_cha)
 
 ## 本回合全部可用技能 = 職業技能 + 裝備授予技能 + 舊版 equipment_skills
 func get_effective_skills() -> Array:

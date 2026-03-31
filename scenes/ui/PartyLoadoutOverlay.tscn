@@ -1,0 +1,104 @@
+[gd_scene format=3 uid="uid://cxkp3rbeqxumr"]
+
+[ext_resource type="Script" uid="uid://dhmik01kiagfq" path="res://scripts/ui/PartyLoadoutOverlay.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b5kiobtvrsnvb" path="res://scripts/ui/SharedBagDropArea.gd" id="2_script"]
+
+[node name="PartyLoadoutOverlay" type="CanvasLayer"]
+layer = 80
+script = ExtResource("1_script")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="RootControl"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.05, 0.84)
+
+[node name="Margin" type="MarginContainer" parent="RootControl"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Panel" type="PanelContainer" parent="RootControl/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ContentVBox" type="VBoxContainer" parent="RootControl/Margin/Panel"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="RootControl/Margin/Panel/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="RootControl/Margin/Panel/ContentVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "隊伍裝備與共享背包"
+
+[node name="CloseBtn" type="Button" parent="RootControl/Margin/Panel/ContentVBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "關閉"
+
+[node name="StatusLabel" type="Label" parent="RootControl/Margin/Panel/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 10
+modulate = Color(0.82, 0.88, 0.96, 1)
+text = "拖曳背包裝備到角色槽位，也可把角色裝備拖回背包；右鍵槽位可卸裝。"
+
+[node name="PartyRow" type="HBoxContainer" parent="RootControl/Margin/Panel/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 282)
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="HSep" type="HSeparator" parent="RootControl/Margin/Panel/ContentVBox"]
+layout_mode = 2
+
+[node name="BagTitleLabel" type="Label" parent="RootControl/Margin/Panel/ContentVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "共享背包"
+
+[node name="BagDropArea" type="PanelContainer" parent="RootControl/Margin/Panel/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_script")
+
+[node name="BagScroll" type="ScrollContainer" parent="RootControl/Margin/Panel/ContentVBox/BagDropArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="BagGrid" type="GridContainer" parent="RootControl/Margin/Panel/ContentVBox/BagDropArea/BagScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 9
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4

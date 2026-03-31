@@ -59,7 +59,10 @@ static func load_equipment(csv_path: String) -> Dictionary:
 		eq.equip_type         = _parse_equip_type(_col(header, row, "equip_type"))
 		eq.req_str            = _to_int(_col(header, row, "req_str"), 0)
 		eq.req_dex            = _to_int(_col(header, row, "req_dex"), 0)
+		eq.req_con            = _to_int(_col(header, row, "req_con"), 0)
 		eq.req_int            = _to_int(_col(header, row, "req_int"), 0)
+		eq.req_wis            = _to_int(_col(header, row, "req_wis"), 0)
+		eq.req_cha            = _to_int(_col(header, row, "req_cha"), 0)
 		eq.bonus_max_hp       = _to_int(_col(header, row, "bonus_max_hp"), 0)
 		eq.bonus_attack       = _to_int(_col(header, row, "bonus_attack"), 0)
 		eq.bonus_defense      = _to_int(_col(header, row, "bonus_defense"), 0)
@@ -67,7 +70,10 @@ static func load_equipment(csv_path: String) -> Dictionary:
 		eq.bonus_speed        = _to_int(_col(header, row, "bonus_speed"), 0)
 		eq.bonus_str          = _to_int(_col(header, row, "bonus_str"), 0)
 		eq.bonus_dex          = _to_int(_col(header, row, "bonus_dex"), 0)
+		eq.bonus_con          = _to_int(_col(header, row, "bonus_con"), 0)
 		eq.bonus_int          = _to_int(_col(header, row, "bonus_int"), 0)
+		eq.bonus_wis          = _to_int(_col(header, row, "bonus_wis"), 0)
+		eq.bonus_cha          = _to_int(_col(header, row, "bonus_cha"), 0)
 		eq.granted_skills     = _parse_skills(_col(header, row, "granted_skills"))
 
 		result[id] = eq
@@ -89,12 +95,19 @@ static func _to_int(text: String, fallback: int) -> int:
 
 static func _parse_equip_type(text: String) -> EquipmentData.EquipType:
 	match text.to_lower():
-		"weapon":    return EquipmentData.EquipType.WEAPON
-		"armor":     return EquipmentData.EquipType.ARMOR
-		"accessory": return EquipmentData.EquipType.ACCESSORY
+		"head":      return EquipmentData.EquipType.HEAD
+		"body":      return EquipmentData.EquipType.BODY
+		"hands":     return EquipmentData.EquipType.HANDS
+		"feet":      return EquipmentData.EquipType.FEET
+		"left_hand": return EquipmentData.EquipType.LEFT_HAND
+		"right_hand": return EquipmentData.EquipType.RIGHT_HAND
+		"necklace":  return EquipmentData.EquipType.NECKLACE
+		"ring_1":    return EquipmentData.EquipType.RING_1
+		"ring_2":    return EquipmentData.EquipType.RING_2
+		"cloak":     return EquipmentData.EquipType.CLOAK
 		_:
-			push_warning("EquipmentDataCsvLoader: unknown equip_type '%s', defaulting to WEAPON" % text)
-			return EquipmentData.EquipType.WEAPON
+			push_warning("EquipmentDataCsvLoader: unknown equip_type '%s', defaulting to RIGHT_HAND" % text)
+			return EquipmentData.EquipType.RIGHT_HAND
 
 static func _parse_skills(text: String) -> Array:
 	var out: Array = []

@@ -3,6 +3,7 @@
 class_name BaseBattleLevelScene
 extends Node2D
 
+@onready var EventBus: Node = get_node("/root/EventBus")
 @onready var battle_manager: Node = $BattleManager
 @onready var iso_grid = $BattleManager/IsoGrid
 @onready var units_layer: Node2D = $BattleManager/UnitsLayer
@@ -29,6 +30,7 @@ const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerato
 @export var brush_unit_id: String = ""
 
 var _unit_data_by_id: Dictionary = {}
+var _runtime_combat_init_payload: Dictionary = {}
 
 var _editor_mode_option: OptionButton
 var _editor_unit_option: OptionButton
@@ -93,9 +95,12 @@ func _ready() -> void:
 	if _unit_data_by_id.is_empty():
 		push_error("No unit data loaded from CSV: %s" % UNIT_DATA_CSV)
 		return
+	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
+		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 	_load_rng_settings()
 
 	_apply_level_and_redraw()
+	_consume_runtime_combat_init_payload()
 	input_handler.grid = iso_grid
 	_center_camera_to_map()
 
@@ -112,8 +117,136 @@ func _ready() -> void:
 		input_handler.set_process_unhandled_input(true)
 
 	_spawn_units_from_config()
+	_apply_runtime_combat_init_payload()
 	battle_ui.battle_manager = battle_manager
 	battle_manager.start_battle()
+
+func _consume_runtime_combat_init_payload() -> void:
+	_runtime_combat_init_payload.clear()
+	if EventBus == null or not EventBus.has_method("consume_pending_combat_init_payload"):
+		return
+	var payload: Variant = EventBus.consume_pending_combat_init_payload()
+	if typeof(payload) != TYPE_DICTIONARY:
+		return
+	_runtime_combat_init_payload = payload
+
+func _apply_runtime_combat_init_payload() -> void:
+	if _runtime_combat_init_payload.is_empty():
+		return
+	_apply_runtime_surfaces(_runtime_combat_init_payload.get("preplaced_surfaces", []))
+	_apply_runtime_unit_modifiers(_runtime_combat_init_payload.get("initial_unit_modifiers", []))
+	_apply_runtime_player_ap_bonus(int(_runtime_combat_init_payload.get("player_ap_bonus", 0)))
+	var note := String(_runtime_combat_init_payload.get("note", "")).strip_edges()
+	if not note.is_empty():
+		print("[CombatInit] %s" % note)
+
+func _apply_runtime_surfaces(raw_surfaces: Variant) -> void:
+	if typeof(raw_surfaces) != TYPE_ARRAY:
+		return
+	var applied := 0
+	for placement_raw in raw_surfaces:
+		if typeof(placement_raw) != TYPE_DICTIONARY:
+			continue
+		var placement: Dictionary = placement_raw
+		var surface_id := String(placement.get("surface_id", "")).strip_edges()
+		if surface_id.is_empty():
+			continue
+		var cell := _parse_payload_cell(placement.get("cell", null))
+		if not iso_grid.is_valid_cell(cell):
+			continue
+		var duration_rounds := int(placement.get("duration_rounds", -1))
+		iso_grid.set_cell_surface(cell, surface_id, true, duration_rounds)
+		applied += 1
+	if applied > 0:
+		iso_grid.draw_base_map()
+		print("[CombatInit] Applied %d preplaced surfaces" % applied)
+
+func _apply_runtime_unit_modifiers(raw_modifiers: Variant) -> void:
+	if typeof(raw_modifiers) != TYPE_ARRAY:
+		return
+	for modifier_raw in raw_modifiers:
+		if typeof(modifier_raw) != TYPE_DICTIONARY:
+			continue
+		_apply_runtime_unit_modifier(modifier_raw)
+
+func _apply_runtime_unit_modifier(modifier: Dictionary) -> void:
+	var team := int(modifier.get("team", 1))
+	var max_targets := int(modifier.get("max_targets", -1))
+	var hp_delta := int(modifier.get("hp_delta", 0))
+	var ap_delta := int(modifier.get("ap_delta", 0))
+	var wet_rounds := int(modifier.get("wet_rounds", 0))
+	var status_text := String(modifier.get("status_text", "")).strip_edges()
+
+	var candidates: Array = []
+	for child in units_layer.get_children():
+		if child == null or not is_instance_valid(child):
+			continue
+		if not child.is_alive:
+			continue
+		if child.data == null or int(child.data.team) != team:
+			continue
+		candidates.append(child)
+
+	if candidates.is_empty():
+		return
+
+	var affected := 0
+	for unit in candidates:
+		if max_targets >= 0 and affected >= max_targets:
+			break
+		_apply_unit_runtime_delta(unit, hp_delta, ap_delta, wet_rounds, status_text)
+		affected += 1
+
+func _apply_unit_runtime_delta(unit, hp_delta: int, ap_delta: int, wet_rounds: int, status_text: String) -> void:
+	if hp_delta < 0:
+		unit.take_damage(abs(hp_delta), false)
+	elif hp_delta > 0:
+		unit.heal(hp_delta)
+
+	if ap_delta != 0:
+		var old_ap: int = unit.current_ap
+		unit.current_ap = clampi(unit.current_ap + ap_delta, 0, int(unit.data.max_ap))
+		EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
+		if unit.has_method("_update_ap_label"):
+			unit._update_ap_label()
+
+	if wet_rounds > 0:
+		unit.wet_rounds = maxi(unit.wet_rounds, wet_rounds)
+		if unit.has_method("_update_status_icons"):
+			unit._update_status_icons()
+
+	if not status_text.is_empty() and unit.has_method("show_status_text"):
+		unit.show_status_text(status_text)
+
+func _apply_runtime_player_ap_bonus(ap_bonus: int) -> void:
+	if ap_bonus <= 0:
+		return
+	var granted := 0
+	for child in units_layer.get_children():
+		if child == null or not is_instance_valid(child):
+			continue
+		if child.data == null or int(child.data.team) != 0:
+			continue
+		var old_ap: int = child.current_ap
+		child.current_ap = clampi(child.current_ap + ap_bonus, 0, int(child.data.max_ap))
+		EventBus.unit_ap_changed.emit(child, old_ap, child.current_ap)
+		if child.has_method("_update_ap_label"):
+			child._update_ap_label()
+		granted += 1
+	if granted > 0:
+		print("[CombatInit] Granted +%d AP to %d player units" % [ap_bonus, granted])
+
+func _parse_payload_cell(raw_cell: Variant) -> Vector2i:
+	if typeof(raw_cell) == TYPE_VECTOR2I:
+		return raw_cell
+	if typeof(raw_cell) == TYPE_ARRAY:
+		var arr: Array = raw_cell
+		if arr.size() >= 2:
+			return Vector2i(int(arr[0]), int(arr[1]))
+	if typeof(raw_cell) == TYPE_DICTIONARY:
+		var dict: Dictionary = raw_cell
+		return Vector2i(int(dict.get("x", 0)), int(dict.get("y", 0)))
+	return Vector2i(-9999, -9999)
 
 func _load_rng_settings() -> void:
 	# Fallback defaults if config file is missing or malformed.
@@ -629,7 +762,9 @@ func _spawn_unit_by_id(unit_id: String, grid_pos: Vector2i) -> void:
 	if not _unit_data_by_id.has(unit_id):
 		push_warning("Unit id not found in CSV: %s" % unit_id)
 		return
-	_spawn_unit(_unit_data_by_id[unit_id], grid_pos)
+	var unit = _spawn_unit(_unit_data_by_id[unit_id], grid_pos)
+	if unit != null:
+		unit.set_meta("unit_id", unit_id)
 
 func _spawn_unit(unit_data, grid_pos: Vector2i):
 	if not iso_grid.is_valid_cell(grid_pos):

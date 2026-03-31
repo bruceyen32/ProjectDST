@@ -42,3 +42,55 @@ class.rogue.name,盜賊,Rogue
 class.rogue.desc,高機動力、繞背爆發、地形穿越,High mobility skirmisher who strikes from the shadows
 class.cleric.name,牧師,Cleric
 class.cleric.desc,治療、淨化地表、行動點數轉移,Support specialist who heals allies and manages AP economy
+equip.iron_helm.name,鐵盔,Iron Helm
+equip.iron_helm.desc,厚重鐵盔提升前線生存力並補強力量與體質,A heavy helm that improves frontline durability with added strength and constitution
+equip.sage_hood.name,賢者兜帽,Sage Hood
+equip.sage_hood.desc,施法者的輕便頭飾提升智力與感知,A caster hood that sharpens intellect and awareness
+equip.rogue_mask.name,潛影面罩,Rogue Mask
+equip.rogue_mask.desc,貼合臉部的面罩讓行動更加俐落,A fitted mask that supports agile movement and stealth
+equip.leather_armor.name,皮甲,Leather Armor
+equip.leather_armor.desc,輕量護甲兼顧機動與基本防禦,Light armor that balances mobility and basic protection
+equip.chainmail.name,鎖子甲,Chainmail
+equip.chainmail.desc,厚實金屬護甲提供高額防禦與體質,Heavy mail armor that grants strong defense and constitution
+equip.mages_robe.name,法師長袍,Mage's Robe
+equip.mages_robe.desc,織入術式的長袍強化施法穩定性,A robe woven with sigils to improve casting stability
+equip.war_gauntlets.name,戰鬥臂鎧,War Gauntlets
+equip.war_gauntlets.desc,強化拳掌與武器控制的厚重手甲,Heavy gauntlets that reinforce weapon handling and impact
+equip.rogue_gloves.name,盜賊手套,Rogue Gloves
+equip.rogue_gloves.desc,薄而靈巧的手套有助於迅速出手,Thin gloves that support quick and precise actions
+equip.pilgrim_gloves.name,朝聖手套,Pilgrim Gloves
+equip.pilgrim_gloves.desc,樸素手套讓祈禱與治療更為穩定,Simple gloves that steady prayer and restoration
+equip.iron_greaves.name,鐵脛甲,Iron Greaves
+equip.iron_greaves.desc,保護下盤並提升站穩戰線的能力,Leg armor that helps hold the line under pressure
+equip.swift_boots.name,迅捷長靴,Swift Boots
+equip.swift_boots.desc,輕快靴具提高移動效率與速度,Light boots that improve movement and speed
+equip.field_boots.name,行軍靴,Field Boots
+equip.field_boots.desc,適合長途移動的靴子兼顧穩定與機動,Travel boots that balance stability and mobility
+equip.kite_shield.name,鳶形盾,Kite Shield
+equip.kite_shield.desc,大型盾牌專注於正面防禦與承傷,A large shield designed for front-facing defense and soaking damage
+equip.spellbook.name,咒文書,Spellbook
+equip.spellbook.desc,記載基礎法式的書冊提升副手施法能力,A tome of structured spells that empowers off-hand casting
+equip.parrying_dagger.name,招架短匕,Parrying Dagger
+equip.parrying_dagger.desc,副手短匕兼具防守與反擊節奏,An off-hand dagger built for parries and quick counters
+equip.iron_sword.name,鐵劍,Iron Sword
+equip.iron_sword.desc,可靠的標準單手武器適合前線戰士,A dependable one-handed weapon for frontline fighters
+equip.training_blade.name,訓練短劍,Training Blade
+equip.training_blade.desc,入門武器便於新手熟悉近戰節奏,A beginner weapon suited for learning melee timing
+equip.battle_axe.name,戰斧,Battle Axe
+equip.battle_axe.desc,沉重斧刃提供爆發傷害但犧牲些許速度,A heavy axe that trades speed for burst damage
+equip.storm_bow.name,暴風長弓,Storm Bow
+equip.storm_bow.desc,長弓兼具射程與敏捷輸出,Longbow focused on range and dexterity-based offense
+equip.fire_staff.name,烈焰法杖,Fire Staff
+equip.fire_staff.desc,法杖核心穩定火焰術式輸出,A staff core built for stable fire spell output
+equip.prayer_beads.name,祈禱念珠,Prayer Beads
+equip.prayer_beads.desc,聖職者的念珠強化感知與魅力,Prayer beads that strengthen wisdom and charisma
+equip.focus_charm.name,專注護符,Focus Charm
+equip.focus_charm.desc,簡單護符可提升施法專注與速度,A simple charm that improves magical focus and tempo
+equip.bronze_ring.name,青銅戒,Bronze Ring
+equip.bronze_ring.desc,基礎戒指提供穩定的小幅防護,A simple ring that offers a small but steady defensive bonus
+equip.silver_ring.name,白銀戒,Silver Ring
+equip.silver_ring.desc,精製戒指更適合輔助與社交型構築,A refined ring suited to support and social builds
+equip.pathfinder_cloak.name,探路披風,Pathfinder Cloak
+equip.pathfinder_cloak.desc,輕披風幫助偵查與快速轉位,A light cloak that supports scouting and repositioning
+equip.warded_cloak.name,護印披風,Warded Cloak
+equip.warded_cloak.desc,附有守護術式的披風提升法術防護,A warded cloak that improves magical protection

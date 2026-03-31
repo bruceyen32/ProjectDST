@@ -1,10 +1,27 @@
-id,fallback_name,display_name_key,description_key,equip_type,req_str,req_dex,req_int,bonus_max_hp,bonus_attack,bonus_defense,bonus_move_range,bonus_speed,bonus_str,bonus_dex,bonus_int,granted_skills
-iron_sword,Iron Sword,equip.iron_sword.name,equip.iron_sword.desc,weapon,5,0,0,0,10,0,0,0,0,0,0,slash
-battle_axe,Battle Axe,equip.battle_axe.name,equip.battle_axe.desc,weapon,8,0,0,0,18,0,0,0,2,0,0,push
-fire_staff,Fire Staff,equip.fire_staff.name,equip.fire_staff.desc,weapon,0,0,8,0,15,0,0,0,0,0,3,fireball
-storm_bow,Storm Bow,equip.storm_bow.name,equip.storm_bow.desc,weapon,0,6,0,0,12,0,0,2,0,2,0,rainstorm
-leather_armor,Leather Armor,equip.leather_armor.name,equip.leather_armor.desc,armor,0,3,0,20,0,5,0,0,0,1,0,
-chainmail,Chainmail,equip.chainmail.name,equip.chainmail.desc,armor,6,0,0,30,0,10,0,0,2,0,0,
-mages_robe,Mage's Robe,equip.mages_robe.name,equip.mages_robe.desc,armor,0,0,5,15,0,3,0,0,0,0,3,
-swift_boots,Swift Boots,equip.swift_boots.name,equip.swift_boots.desc,accessory,0,5,0,0,0,0,1,3,0,2,0,
-heavy_shield,Heavy Shield,equip.heavy_shield.name,equip.heavy_shield.desc,accessory,8,0,0,30,0,10,0,0,2,0,0,
+id,fallback_name,display_name_key,description_key,equip_type,req_str,req_dex,req_con,req_int,req_wis,req_cha,bonus_max_hp,bonus_attack,bonus_defense,bonus_move_range,bonus_speed,bonus_str,bonus_dex,bonus_con,bonus_int,bonus_wis,bonus_cha,granted_skills
+iron_helm,Iron Helm,equip.iron_helm.name,equip.iron_helm.desc,head,8,0,8,0,0,0,10,0,3,0,0,1,0,1,0,0,0,
+sage_hood,Sage Hood,equip.sage_hood.name,equip.sage_hood.desc,head,0,0,0,10,8,0,4,0,1,0,0,0,0,0,1,1,0,
+rogue_mask,Rogue Mask,equip.rogue_mask.name,equip.rogue_mask.desc,head,0,10,0,0,0,0,0,0,1,0,1,0,1,0,0,1,0,
+leather_armor,Leather Armor,equip.leather_armor.name,equip.leather_armor.desc,body,0,6,0,0,0,0,20,0,5,0,0,0,1,0,0,0,0,
+chainmail,Chainmail,equip.chainmail.name,equip.chainmail.desc,body,9,0,10,0,0,0,32,0,10,0,-1,2,0,2,0,0,0,
+mages_robe,Mage's Robe,equip.mages_robe.name,equip.mages_robe.desc,body,0,0,0,10,10,0,16,0,4,0,0,0,0,0,2,2,0,
+war_gauntlets,War Gauntlets,equip.war_gauntlets.name,equip.war_gauntlets.desc,hands,8,0,6,0,0,0,0,2,1,0,0,1,0,1,0,0,0,
+rogue_gloves,Rogue Gloves,equip.rogue_gloves.name,equip.rogue_gloves.desc,hands,0,10,0,0,0,0,0,1,0,0,1,0,2,0,0,0,0,
+pilgrim_gloves,Pilgrim Gloves,equip.pilgrim_gloves.name,equip.pilgrim_gloves.desc,hands,0,0,0,0,10,0,4,0,1,0,0,0,0,0,0,2,0,
+iron_greaves,Iron Greaves,equip.iron_greaves.name,equip.iron_greaves.desc,feet,7,0,8,0,0,0,12,0,3,0,-1,1,0,1,0,0,0,
+swift_boots,Swift Boots,equip.swift_boots.name,equip.swift_boots.desc,feet,0,8,0,0,0,0,0,0,0,1,3,0,2,0,0,0,0,
+field_boots,Field Boots,equip.field_boots.name,equip.field_boots.desc,feet,0,4,4,0,0,0,6,0,1,1,1,0,1,1,0,0,0,
+kite_shield,Kite Shield,equip.kite_shield.name,equip.kite_shield.desc,left_hand,8,0,8,0,0,0,20,0,7,0,-1,1,0,1,0,0,0,
+spellbook,Spellbook,equip.spellbook.name,equip.spellbook.desc,left_hand,0,0,0,12,10,0,0,3,0,0,0,0,0,0,2,1,0,
+parrying_dagger,Parrying Dagger,equip.parrying_dagger.name,equip.parrying_dagger.desc,left_hand,0,10,0,0,0,0,0,4,0,0,2,0,2,0,0,0,0,
+iron_sword,Iron Sword,equip.iron_sword.name,equip.iron_sword.desc,right_hand,7,0,0,0,0,0,0,10,0,0,0,1,0,0,0,0,0,slash
+training_blade,Training Blade,equip.training_blade.name,equip.training_blade.desc,right_hand,3,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,
+battle_axe,Battle Axe,equip.battle_axe.name,equip.battle_axe.desc,right_hand,10,0,8,0,0,0,0,18,0,0,-1,2,0,0,0,0,0,push
+storm_bow,Storm Bow,equip.storm_bow.name,equip.storm_bow.desc,right_hand,0,12,0,0,0,0,0,12,0,1,2,0,2,0,0,0,0,rainstorm
+fire_staff,Fire Staff,equip.fire_staff.name,equip.fire_staff.desc,right_hand,0,0,0,12,8,0,0,15,0,0,0,0,0,0,3,1,0,fireball
+prayer_beads,Prayer Beads,equip.prayer_beads.name,equip.prayer_beads.desc,necklace,0,0,0,0,12,8,6,0,0,0,0,0,0,0,0,2,2,
+focus_charm,Focus Charm,equip.focus_charm.name,equip.focus_charm.desc,necklace,0,0,0,8,0,0,0,0,0,0,1,0,0,0,2,0,0,
+bronze_ring,Bronze Ring,equip.bronze_ring.name,equip.bronze_ring.desc,ring_1,0,0,0,0,0,0,8,0,1,0,0,1,0,1,0,0,0,
+silver_ring,Silver Ring,equip.silver_ring.name,equip.silver_ring.desc,ring_2,0,0,0,0,0,6,0,1,0,0,1,0,0,0,0,0,2,
+pathfinder_cloak,Pathfinder Cloak,equip.pathfinder_cloak.name,equip.pathfinder_cloak.desc,cloak,0,8,0,0,0,0,12,0,3,1,1,0,1,0,0,0,0,
+warded_cloak,Warded Cloak,equip.warded_cloak.name,equip.warded_cloak.desc,cloak,0,0,0,6,10,0,10,0,2,0,0,0,0,0,1,2,0,

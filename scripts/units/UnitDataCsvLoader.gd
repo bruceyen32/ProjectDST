@@ -44,6 +44,12 @@ static func load_units(csv_path: String) -> Dictionary:
 		d.move_ap_cost = _to_int(_value_by_name(header, row, "move_ap_cost"), 1)
 		d.move_rate = _to_int(_value_by_name(header, row, "move_rate"), 3)
 		d.speed = _to_int(_value_by_name(header, row, "speed"), 10)
+		d.str_stat = _to_int(_value_by_name(header, row, "str_stat"), 0)
+		d.dex_stat = _to_int(_value_by_name(header, row, "dex_stat"), 0)
+		d.con_stat = _to_int(_value_by_name(header, row, "con_stat"), 0)
+		d.int_stat = _to_int(_value_by_name(header, row, "int_stat"), 0)
+		d.wis_stat = _to_int(_value_by_name(header, row, "wis_stat"), 0)
+		d.cha_stat = _to_int(_value_by_name(header, row, "cha_stat"), 0)
 
 		# 技能載入：優先使用 class_id 對應的職業技能庫；無職業時回退至 skills 欄
 		var cid := _value_by_name(header, row, "class_id")

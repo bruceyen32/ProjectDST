@@ -1,6 +1,7 @@
 extends Control
 
 const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
+const WORLD_NODE_MAP_TEST_SCENE := "res://scenes/world/CampScene.tscn"
 
 func _ready() -> void:
 	_build_ui()
@@ -43,11 +44,12 @@ func _build_ui() -> void:
 	content.add_child(_make_menu_button("New Game", false, "Campaign flow not implemented yet."))
 	content.add_child(_make_menu_button("Load Game", false, "Save/load flow not implemented yet."))
 	content.add_child(_make_menu_button("Settings", false, "Settings menu not implemented yet."))
+	content.add_child(_make_menu_button("World Narrative Test", true, "Enter camp, then depart to world node-map exploration flow.", _open_world_narrative_test))
 	content.add_child(_make_menu_button("Test Levels", true, "Tutorials and random battle mode.", _open_test_levels))
 	content.add_child(_make_menu_button("Credits", false, "Placeholder entry for future menu expansion."))
 
 	var footer := Label.new()
-	footer.text = "Only Test Levels is playable in this prototype build."
+	footer.text = "World Narrative Test and Test Levels are playable in this prototype build."
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.modulate = Color(0.67, 0.72, 0.8, 1.0)
 	content.add_child(footer)
@@ -76,3 +78,8 @@ func _open_test_levels() -> void:
 	var error := get_tree().change_scene_to_file(TEST_LEVEL_MENU_SCENE)
 	if error != OK:
 		push_error("Failed to change scene to %s (error %d)" % [TEST_LEVEL_MENU_SCENE, error])
+
+func _open_world_narrative_test() -> void:
+	var error := get_tree().change_scene_to_file(WORLD_NODE_MAP_TEST_SCENE)
+	if error != OK:
+		push_error("Failed to change scene to %s (error %d)" % [WORLD_NODE_MAP_TEST_SCENE, error])

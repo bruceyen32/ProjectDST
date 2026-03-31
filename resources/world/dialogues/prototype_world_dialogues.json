@@ -1,0 +1,67 @@
+{
+  "dialogues": [
+    {
+      "id": "gate_outskirts_entry",
+      "steps": [
+        {
+          "id": "intro",
+          "speaker": "旁白",
+          "text": "你們抵達鐵門外圍。濕壕溝後方火光搖曳，敵軍已在城門後列陣。",
+          "portraits": [
+            {"slot": "left", "name": "艾爾", "image_path": ""},
+            {"slot": "center", "name": "蕾娜", "image_path": ""},
+            {"slot": "right", "name": "守門隊長", "image_path": ""}
+          ],
+          "next": "plan"
+        },
+        {
+          "id": "plan",
+          "speaker": "艾爾",
+          "text": "我們要直接強攻，還是先讓敵方陣腳大亂？",
+          "portraits": [
+            {"slot": "left", "name": "艾爾", "image_path": ""},
+            {"slot": "center", "name": "蕾娜", "image_path": ""},
+            {"slot": "right", "name": "守門隊長", "image_path": ""}
+          ],
+          "choices": [
+            {
+              "text": "執行潑油突襲（首回合壓制）",
+              "effects": {
+                "combat_payload_patch": {
+                  "note": "dialogue_choice_oil_assault",
+                  "player_ap_bonus": 2,
+                  "preplaced_surfaces": [
+                    {"cell": [5, 6], "surface_id": "oil", "duration_rounds": 3},
+                    {"cell": [6, 6], "surface_id": "oil", "duration_rounds": 3},
+                    {"cell": [7, 6], "surface_id": "oil", "duration_rounds": 3}
+                  ],
+                  "initial_unit_modifiers": [
+                    {
+                      "team": 1,
+                      "max_targets": 99,
+                      "ap_delta": -1,
+                      "status_text": "混亂"
+                    }
+                  ]
+                },
+                "add_tags": ["dialogue_oil_assault"]
+              }
+            },
+            {
+              "text": "正面突破（保守推進）",
+              "effects": {
+                "combat_payload_patch": {
+                  "note": "dialogue_choice_front_assault",
+                  "player_ap_bonus": 0,
+                  "preplaced_surfaces": [],
+                  "initial_unit_modifiers": []
+                },
+                "add_tags": ["dialogue_front_assault"]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,9 @@ extends CanvasLayer
 const BattleUILayoutConfig = preload("res://scripts/ui/BattleUILayoutConfig.gd")
 const DEFAULT_UI_LAYOUT: BattleUILayoutConfig = preload("res://resources/ui/battle_ui_layout_config.tres")
 const CHARACTER_PORTRAIT_PANEL_SCENE = preload("res://scenes/ui/CharacterPortraitPanel.tscn")
+const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
+const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
+const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 
 @onready var EventBus: Node = get_node("/root/EventBus")
 @onready var main_hud: Control = $MainHUD
@@ -45,6 +48,8 @@ var _ap_dot_labels: Array[Label] = []
 var _last_battle_winner: String = ""
 var _victory_return_scene_path: String = ""
 var _victory_return_button_text: String = "返回選單"
+var _btn_loadout: Button = null
+var _active_loadout_overlay: PartyLoadoutOverlay = null
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
 const ENEMY_TURN_COLOR := Color(1.0, 0.7, 0.35)
 const AP_DOT_SLOTS := 6
@@ -89,6 +94,7 @@ func _ready() -> void:
 	btn_delay_action.pressed.connect(_on_btn_delay_action)
 	_setup_ap_dots()
 	btn_restart.pressed.connect(_on_btn_restart)
+	_ensure_loadout_button()
 
 	# EventBus 訊號
 	EventBus.turn_started.connect(_on_turn_started)
@@ -217,6 +223,55 @@ func _on_btn_restart() -> void:
 			push_error("Failed to return to %s (error %d)" % [_victory_return_scene_path, error])
 		return
 	get_tree().reload_current_scene()
+
+func _ensure_loadout_button() -> void:
+	if _btn_loadout != null:
+		return
+	_btn_loadout = Button.new()
+	_btn_loadout.text = "裝備"
+	_btn_loadout.custom_minimum_size = Vector2(88, 36)
+	_btn_loadout.anchor_left = 1.0
+	_btn_loadout.anchor_top = 0.0
+	_btn_loadout.anchor_right = 1.0
+	_btn_loadout.anchor_bottom = 0.0
+	_btn_loadout.offset_left = -108
+	_btn_loadout.offset_top = 10
+	_btn_loadout.offset_right = -12
+	_btn_loadout.offset_bottom = 46
+	_btn_loadout.pressed.connect(_on_btn_loadout)
+	main_hud.add_child(_btn_loadout)
+
+func _on_btn_loadout() -> void:
+	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
+		return
+	var unit_data_by_id := _collect_party_unit_data_for_overlay()
+	_active_loadout_overlay = PartyLoadoutOverlayScene.instantiate()
+	_active_loadout_overlay.closed.connect(func() -> void:
+		_active_loadout_overlay = null
+	)
+	get_tree().root.add_child(_active_loadout_overlay)
+	_active_loadout_overlay.open_with_party(unit_data_by_id)
+
+func _collect_party_unit_data_for_overlay() -> Dictionary:
+	var by_id: Dictionary = {}
+	if battle_manager != null and battle_manager.has_method("get"):
+		var units_layer_node = battle_manager.get("units_layer")
+		if units_layer_node is Node2D:
+			for unit in (units_layer_node as Node2D).get_children():
+				if unit == null or not is_instance_valid(unit) or unit.data == null:
+					continue
+				var unit_id := String(unit.get_meta("unit_id", "")).strip_edges().to_lower()
+				if unit_id.is_empty():
+					continue
+				by_id[unit_id] = unit.data
+
+	var full_data: Dictionary = UnitDataCsvLoader.load_units(UNIT_DATA_CSV)
+	for id in full_data.keys():
+		var uid := String(id)
+		if not by_id.has(uid):
+			by_id[uid] = full_data[uid]
+
+	return by_id
 
 # ═══════════════════════════════════════════════════════════════
 #  技能按鈕動態生成

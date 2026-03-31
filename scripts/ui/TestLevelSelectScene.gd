@@ -6,6 +6,11 @@ const RANDOM_BATTLE_SCENE := "res://scenes/battle/RandomBattleScene.tscn"
 
 const TEST_LEVELS := [
 	{
+		"title": "[Prototype] World Node Map",
+		"description": "Node exploration test flow with movement costs, event triggers, and combat transition.",
+		"scene_path": "res://scenes/world/WorldNodeMapTestScene.tscn",
+	},
+	{
 		"title": "Tutorial 01: Oil and Fire",
 		"description": "Learn how oil ignites into fire and controls enemy movement.",
 		"scene_path": "res://scenes/battle/OilFireTutorialScene.tscn",

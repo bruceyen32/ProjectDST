@@ -1,0 +1,66 @@
+{
+  "events": [
+    {
+      "id": "ambush_scouts",
+      "title": "斥候伏擊",
+      "description": "敵方斥候短暫騷擾你的隊伍後撤離。",
+      "trigger": "chance",
+      "chance": 0.5,
+      "effects": {"supplies_delta": -1, "add_tags": ["under_watch"]}
+    },
+    {
+      "id": "quiet_travel",
+      "title": "平穩行軍",
+      "description": "沿路無事發生，隊伍穩定前進。",
+      "trigger": "always",
+      "effects": {}
+    },
+    {
+      "id": "camp_resupply",
+      "title": "補給車隊",
+      "description": "晚到的車隊分給你一些基本口糧。",
+      "trigger": "chance",
+      "chance": 0.35,
+      "effects": {"supplies_delta": 2}
+    },
+    {
+      "id": "oil_setup",
+      "title": "預先潑油",
+      "description": "你悄悄在敵方城門通道佈下油污。",
+      "trigger": "always",
+      "once_per_run": true,
+      "effects": {"add_tags": ["pre_oil_gate"]}
+    },
+    {
+      "id": "tower_intel",
+      "title": "路線情報",
+      "description": "你取得巡邏情報，獲得戰術優勢。",
+      "trigger": "always",
+      "once_per_run": true,
+      "effects": {"time_delta": -1, "add_tags": ["route_intel"]}
+    },
+    {
+      "id": "forest_cache",
+      "title": "隱藏補給",
+      "description": "你在林間找到補給藏點。",
+      "trigger": "chance",
+      "chance": 0.5,
+      "effects": {"supplies_delta": 1}
+    },
+    {
+      "id": "gate_dialogue_entry",
+      "trigger": "always",
+      "title": "鐵門外圍交涉",
+      "description": "進入鐵門外圍後觸發戰前對話。",
+      "effects": {"add_tags": ["entered_gate_battle"]},
+      "dialogue_id": "gate_outskirts_entry",
+      "combat_scene": "res://scenes/battle/OilFireTutorialScene.tscn",
+      "combat_payload": {
+        "note": "gate_entry_dialogue_base",
+        "player_ap_bonus": 0,
+        "preplaced_surfaces": [],
+        "initial_unit_modifiers": []
+      }
+    }
+  ]
+}
