@@ -29,6 +29,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var cell = grid.world_to_cell(local_pos)
 			if grid.is_valid_cell(cell):
 				EventBus.cell_clicked.emit(cell)
+				EventBus.camp_world_clicked.emit(local_pos, cell)
 				get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			EventBus.action_cancelled.emit()

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldNodeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/WorldNodeData.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+node_id = "crossroad"
+display_name = "塵土岔路"
+node_type = "wild"
+description = "岔路分向森林與石牆據點，地上滿是車轍痕跡。"
+connected_node_ids = PackedStringArray("camp", "watchtower", "forest")
+move_cost_supplies = 1
+move_cost_time = 1
+node_event_ids = PackedStringArray()
+is_start_node = false
+unlocked_by_default = true

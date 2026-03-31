@@ -11,6 +11,7 @@ const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const EquipmentValidatorScript = preload("res://scripts/units/EquipmentValidator.gd")
 const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
+const CampPathfinderScript = preload("res://scripts/world/CampPathfinder.gd")
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 const LEVEL_CONFIG_PATH := "res://resources/levels/camp_departure_level_16x16.tres"
 const WORLD_MAP_SCENE := "res://scenes/world/WorldNodeMapTestScene.tscn"
@@ -20,6 +21,12 @@ var _level_config: LevelConfigData
 var _party_units: Array = []
 var _player_unit = null
 var _moving: bool = false
+var _current_tween: Tween = null          # 當前進行中的移動 tween
+var _camp_move_interrupted: bool = false  # true = 收到中斷請求
+var _pending_move_world_pos: Vector2 = Vector2.ZERO  # 待處理重定向像素位置
+var _pending_move_cell: Vector2i = Vector2i(-1, -1)  # 待處理重定向格子
+var _battle_mode: bool = false             # true = 回合戰鬥移動模式（測試用）
+var _battle_mode_btn: Button = null        # 模式切換按鈕參考
 var _exit_cells: Dictionary = {}
 var _facility_cells: Dictionary = {}
 
@@ -55,6 +62,7 @@ func _ready() -> void:
 
 	LevelConfigRuntimeScript.apply_to_grid(iso_grid, _level_config)
 	iso_grid.draw_base_map()
+	iso_grid.cursor_enabled = false  # 營地模式不顯示地格白框
 	input_handler.grid = iso_grid
 	if camera.has_method("refresh_limits"):
 		camera.refresh_limits()
@@ -67,7 +75,8 @@ func _ready() -> void:
 	_draw_facility_highlight()
 	_refresh_exit_prompt()
 
-	EventBus.cell_clicked.connect(_on_cell_clicked)
+	EventBus.camp_world_clicked.connect(_on_camp_world_clicked)
+	EventBus.cell_clicked.connect(_on_cell_clicked_battle)
 	EventBus.action_cancelled.connect(_on_action_cancelled)
 
 func _setup_exit_cells() -> void:
@@ -176,6 +185,12 @@ func _build_ui() -> void:
 	loadout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	loadout_btn.pressed.connect(_open_loadout_overlay)
 	quick_row.add_child(loadout_btn)
+
+	_battle_mode_btn = Button.new()
+	_battle_mode_btn.text = "[測試] 切換回合移動"
+	_battle_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_battle_mode_btn.pressed.connect(_toggle_battle_mode)
+	quick_row.add_child(_battle_mode_btn)
 
 	layout.add_spacer(false)
 
@@ -287,7 +302,69 @@ func _on_action_cancelled() -> void:
 	if _facility_panel != null:
 		_facility_panel.visible = false
 
-func _on_cell_clicked(cell: Vector2i) -> void:
+# ─── 戰鬥模式切換（測試用）────────────────────────────────────
+
+func _toggle_battle_mode() -> void:
+	if _moving:
+		return
+	_battle_mode = not _battle_mode
+	if _battle_mode:
+		# 切入回合模式：全隊吸附到最近的格子中心
+		_snap_all_units_to_nearest_cell()
+		iso_grid.cursor_enabled = true
+		_battle_mode_btn.text = "[測試] 切回營地移動"
+		_hint_label.text = "回合戰鬥移動模式：點擊格子移動角色。"
+	else:
+		# 切回營地模式
+		iso_grid.cursor_enabled = false
+		iso_grid._clear_cursor_highlight()
+		_battle_mode_btn.text = "[測試] 切換回合移動"
+		_hint_label.text = "點擊地面可自由移動。走到北門或東門出口可離開營地。"
+
+func _snap_all_units_to_nearest_cell() -> void:
+	# 先全部清除佔位，避免互相卡住
+	for unit in _party_units:
+		if unit == null or not is_instance_valid(unit):
+			continue
+		iso_grid.set_unit_on_cell(unit.grid_pos, null)
+
+	# 逐一找最近的未被佔用格子並吸附
+	var occupied: Dictionary = {}
+	for unit in _party_units:
+		if unit == null or not is_instance_valid(unit):
+			continue
+		var best_cell: Vector2i = unit.grid_pos
+		var best_dist: float = INF
+		for dx in range(-3, 4):
+			for dy in range(-3, 4):
+				var candidate: Vector2i = unit.grid_pos + Vector2i(dx, dy)
+				if not iso_grid.is_valid_cell(candidate):
+					continue
+				if iso_grid.obstacle_cells.has(candidate):
+					continue
+				if iso_grid._is_cell_walk_blocked_by_terrain(candidate, false):
+					continue
+				if occupied.has(candidate):
+					continue
+				var d: float = unit.position.distance_to(iso_grid.cell_to_world(candidate))
+				if d < best_dist:
+					best_dist = d
+					best_cell = candidate
+		occupied[best_cell] = true
+		var target_pos := iso_grid.cell_to_world(best_cell)
+		var target_height := iso_grid.get_cell_height(best_cell)
+		unit.grid_pos = best_cell
+		unit.elevation_level = target_height
+		unit.z_as_relative = false
+		unit.z_index = GridDepth.unit(best_cell, target_height)
+		iso_grid.set_unit_on_cell(best_cell, unit)
+		var tween: Tween = create_tween()
+		tween.tween_property(unit, "position", target_pos, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+
+## 回合戰鬥移動模式的點擊處理（格子為單位，逐格走路）
+func _on_cell_clicked_battle(cell: Vector2i) -> void:
+	if not _battle_mode:
+		return
 	if _player_unit == null or not is_instance_valid(_player_unit):
 		return
 	if _moving:
@@ -295,8 +372,38 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 	if not iso_grid.is_valid_cell(cell):
 		return
 	if cell == _player_unit.grid_pos:
-		_member_panel.visible = false
-		_refresh_exit_prompt()
+		return
+	var occupant = iso_grid.get_unit_on_cell(cell)
+	if occupant != null and occupant != _player_unit:
+		_show_member_info(occupant)
+		return
+	# 使用原始 IsoGrid 格子路徑（逐格移動體感）
+	var path := iso_grid.find_path(_player_unit.grid_pos, cell, _player_unit, true)
+	if path.is_empty():
+		return
+	var world_positions: Array = []
+	var heights: Array = []
+	for step in path:
+		world_positions.append(iso_grid.cell_to_world(step))
+		heights.append(iso_grid.get_cell_height(step))
+	_moving = true
+	iso_grid.set_unit_on_cell(_player_unit.grid_pos, null)
+	await _player_unit.move_along_path(path, world_positions, heights)
+	if _player_unit != null and is_instance_valid(_player_unit):
+		iso_grid.set_unit_on_cell(_player_unit.grid_pos, _player_unit)
+	_moving = false
+	_draw_exit_highlight()
+	_draw_facility_highlight()
+	_refresh_exit_prompt()
+
+func _on_camp_world_clicked(world_pos: Vector2, cell: Vector2i) -> void:
+	if _battle_mode:
+		return  # 回合模式由 _on_cell_clicked_battle 處理
+	if _player_unit == null or not is_instance_valid(_player_unit):
+		return
+	if not iso_grid.is_valid_cell(cell):
+		return
+	if world_pos.distance_to(_player_unit.position) < 2.0:
 		return
 	var occupant = iso_grid.get_unit_on_cell(cell)
 	if occupant != null and occupant != _player_unit:
@@ -305,37 +412,128 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 	_member_panel.visible = false
 	_facility_panel.visible = false
 
-	var path := iso_grid.find_path(_player_unit.grid_pos, cell, _player_unit, true)
-	if path.is_empty():
+	if _moving:
+		# 移動中：記錄新目標，設定中斷旗標，等當前 tween 結束後立即重啟
+		_pending_move_world_pos = world_pos
+		_pending_move_cell = cell
+		_camp_move_interrupted = true
 		return
 
-	await _move_player_along(path)
+	_start_move_to(world_pos, cell)
 
-func _move_player_along(path: Array[Vector2i]) -> void:
+func _start_move_to(world_pos: Vector2, cell: Vector2i) -> void:
+	if _player_unit == null or not is_instance_valid(_player_unit):
+		return
+	# 同格內點選：無需尋路，直接移動到點擊像素
+	if cell == _player_unit.grid_pos:
+		await _move_player_smooth([cell], world_pos)
+		return
+	# 取得簡化後的轉折點（點對點直線，遇障才轉折）
+	var waypoints := CampPathfinderScript.find_smooth_waypoints(iso_grid, _player_unit.grid_pos, cell, _player_unit)
+	if waypoints.is_empty():
+		return
+	await _move_player_smooth(waypoints, world_pos)
+
+## 平滑移動：角色在轉折點之間做像素直線插值，不逐格停頓。
+## final_pixel: 實際點擊的格子local像素位置（最後一段以此為終點，不頂對格子中心）
+func _move_player_smooth(waypoints: Array[Vector2i], final_pixel: Vector2) -> void:
 	if _player_unit == null or not is_instance_valid(_player_unit):
 		return
 	_moving = true
+	_camp_move_interrupted = false
 	_exit_panel.visible = false
 	_member_panel.visible = false
 	_facility_panel.visible = false
 	iso_grid.clear_highlights()
 
-	var world_positions: Array = []
-	var heights: Array = []
-	for step in path:
-		world_positions.append(iso_grid.cell_to_world(step))
-		heights.append(iso_grid.get_cell_height(step))
+	const PIXELS_PER_SEC := 220.0
 
 	var from_cell: Vector2i = _player_unit.grid_pos
 	iso_grid.set_unit_on_cell(from_cell, null)
-	await _player_unit.move_along_path(path, world_positions, heights)
+
+	var last_idx: int = waypoints.size() - 1
+	for i in range(waypoints.size()):
+		if _player_unit == null or not is_instance_valid(_player_unit):
+			break
+		var wp: Vector2i = waypoints[i]
+		# 最後一段用實際點擊像素位置，不頂對格子中心
+		var target_world: Vector2 = final_pixel if i == last_idx else iso_grid.cell_to_world(wp)
+		var target_height: int = iso_grid.get_cell_height(wp)
+		var dist: float = _player_unit.position.distance_to(target_world)
+		var duration: float = maxf(0.05, dist / PIXELS_PER_SEC)
+
+		# 更新深度為起終點最大值，避免跨高度時閃爍
+		var from_depth: int = _player_unit.z_index
+		var to_depth: int = GridDepth.unit(wp, target_height)
+		_player_unit.z_as_relative = false
+		_player_unit.z_index = maxi(from_depth, to_depth)
+
+		_current_tween = _player_unit.create_tween()
+		_current_tween.tween_property(_player_unit, "position", target_world, duration).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_LINEAR)
+
+		# 逐幀輪詢，允許中途中斷（await tween.finished 無法從外部打斷）
+		while is_instance_valid(_current_tween) and _current_tween.is_running():
+			if _camp_move_interrupted:
+				_current_tween.kill()
+				_current_tween = null
+				break
+			await get_tree().process_frame
+
+		if _camp_move_interrupted:
+			break
+		if _player_unit == null or not is_instance_valid(_player_unit):
+			break
+		_player_unit.z_index = to_depth
+		_player_unit.grid_pos = wp
+		_player_unit.elevation_level = target_height
+
+	# 無論是否中斷，都恢復格子佔位
 	if _player_unit != null and is_instance_valid(_player_unit):
 		iso_grid.set_unit_on_cell(_player_unit.grid_pos, _player_unit)
-
 	_moving = false
+	_current_tween = null
+
+	# 有待處理的重定向目標：立即開始新段移動
+	if _camp_move_interrupted and _pending_move_cell != Vector2i(-1, -1):
+		_camp_move_interrupted = false
+		# 以視覺像素位置校正 grid_pos，避免路徑從舊格起算導致穿牆
+		_correct_grid_pos_to_visual()
+		var redir_pos := _pending_move_world_pos
+		var redir_cell := _pending_move_cell
+		_pending_move_cell = Vector2i(-1, -1)
+		_start_move_to(redir_pos, redir_cell)
+		return
+
+	_camp_move_interrupted = false
 	_draw_exit_highlight()
 	_draw_facility_highlight()
 	_refresh_exit_prompt()
+
+## 以角色當前視覺像素位置為準，將 grid_pos 校正到最近可通行格並更新佔位。
+## 目的：中斷移動後，grid_pos 可能落後於角色實際位置，若不校正，
+## 下一段路徑會從舊格起算，導致首段 tween 直線穿過障礙物。
+func _correct_grid_pos_to_visual() -> void:
+	if _player_unit == null or not is_instance_valid(_player_unit):
+		return
+	var best_cell: Vector2i = _player_unit.grid_pos
+	var best_dist: float = INF
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			var candidate: Vector2i = _player_unit.grid_pos + Vector2i(dx, dy)
+			if not iso_grid.is_valid_cell(candidate):
+				continue
+			if iso_grid.obstacle_cells.has(candidate):
+				continue
+			if iso_grid._is_cell_walk_blocked_by_terrain(candidate, false):
+				continue
+			var d: float = _player_unit.position.distance_to(iso_grid.cell_to_world(candidate))
+			if d < best_dist:
+				best_dist = d
+				best_cell = candidate
+	if best_cell != _player_unit.grid_pos:
+		iso_grid.set_unit_on_cell(_player_unit.grid_pos, null)
+		_player_unit.grid_pos = best_cell
+		iso_grid.set_unit_on_cell(best_cell, _player_unit)
 
 func _refresh_exit_prompt() -> void:
 	if _player_unit == null or not is_instance_valid(_player_unit):

@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://conpya8v3thpy"]
+
+[ext_resource type="Script" uid="uid://0ut5n48k3q6m" path="res://scripts/world/WorldMapScene.gd" id="1_scene"]
+[ext_resource type="Script" uid="uid://cjiqbd2i7rti0" path="res://scripts/world/WorldMapNodePin.gd" id="2_pin"]
+[ext_resource type="Script" uid="uid://dgwl2ngcjbsxr" path="res://scripts/world/WorldMapConnectionLayer.gd" id="3_conn"]
+[ext_resource type="Resource" path="res://resources/world/node_maps/nodes/node_camp.tres" id="4_camp"]
+[ext_resource type="Resource" path="res://resources/world/node_maps/nodes/node_crossroad.tres" id="5_cross"]
+[ext_resource type="Resource" path="res://resources/world/node_maps/nodes/node_ruins.tres" id="6_ruins"]
+[ext_resource type="Resource" path="res://resources/world/node_maps/nodes/node_watchtower.tres" id="7_tower"]
+[ext_resource type="Resource" path="res://resources/world/node_maps/nodes/node_forest.tres" id="8_forest"]
+[ext_resource type="Resource" path="res://resources/world/node_maps/nodes/node_gate.tres" id="9_gate"]
+
+[node name="WorldMapScene" type="Control" unique_id=2132368160]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_scene")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1027419865]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.118, 0.153, 0.196, 1)
+
+[node name="PlaceholderLabel" type="Label" parent="Background" unique_id=946506710]
+modulate = Color(1, 1, 1, 0.08)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "世界大陸地圖（背景待美術繪製）"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MapRoot" type="Node2D" parent="." unique_id=1662417858]
+
+[node name="ConnectionLayer" type="Node2D" parent="MapRoot" unique_id=1994984096]
+script = ExtResource("3_conn")
+
+[node name="PinCamp" type="Node2D" parent="MapRoot" unique_id=1073827373]
+position = Vector2(85, 123)
+script = ExtResource("2_pin")
+node_data = ExtResource("4_camp")
+
+[node name="PinCrossroad" type="Node2D" parent="MapRoot" unique_id=680708310]
+position = Vector2(195, 90)
+script = ExtResource("2_pin")
+node_data = ExtResource("5_cross")
+
+[node name="PinWatchtower" type="Node2D" parent="MapRoot" unique_id=2082029482]
+position = Vector2(263, 125)
+script = ExtResource("2_pin")
+node_data = ExtResource("7_tower")
+
+[node name="PinRuins" type="Node2D" parent="MapRoot" unique_id=972405451]
+position = Vector2(96, 238)
+script = ExtResource("2_pin")
+node_data = ExtResource("6_ruins")
+
+[node name="PinForest" type="Node2D" parent="MapRoot" unique_id=661837293]
+position = Vector2(153, 157)
+script = ExtResource("2_pin")
+node_data = ExtResource("8_forest")
+
+[node name="PinGate" type="Node2D" parent="MapRoot" unique_id=1215409188]
+position = Vector2(224, 200)
+script = ExtResource("2_pin")
+node_data = ExtResource("9_gate")

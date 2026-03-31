@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldNodeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/WorldNodeData.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+node_id = "gate"
+display_name = "鐵門外圍"
+node_type = "stronghold"
+description = "狹窄城門與積水壕溝後方已列陣待戰。"
+connected_node_ids = PackedStringArray("watchtower", "forest", "ruins")
+move_cost_supplies = 1
+move_cost_time = 1
+node_event_ids = PackedStringArray("gate_dialogue_entry")
+is_start_node = false
+unlocked_by_default = true

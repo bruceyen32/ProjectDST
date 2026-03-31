@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldNodeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/WorldNodeData.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+node_id = "ruins"
+display_name = "沉陷遺跡"
+node_type = "encounter"
+description = "殘破廳堂裡還有舊油罐與鬆動地板。"
+connected_node_ids = PackedStringArray("camp", "gate")
+move_cost_supplies = 2
+move_cost_time = 1
+node_event_ids = PackedStringArray()
+is_start_node = false
+unlocked_by_default = true

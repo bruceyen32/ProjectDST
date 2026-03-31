@@ -75,6 +75,7 @@ const DIRS_8: Array[Vector2i] = [
 var _highlight_polys: Array = []                    # 追蹤繪製的 Polygon2D 節點
 var _cursor_polys: Array = []                       # 游標高亮多邊形  
 var _hovered_cell: Vector2i = Vector2i(-1, -1)     # 目前懸停格子
+var cursor_enabled: bool = true                     # false = 不繪製懸停白框（營地模式用）
 
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -928,6 +929,8 @@ func _on_highlight_requested(cells: Array, mode: String) -> void:
 ## 游標懸停格子
 func _on_cell_hovered(cell: Vector2i) -> void:
 	_hovered_cell = cell
+	if not cursor_enabled:
+		return
 	_clear_cursor_highlight()
 	var poly = get_display_polygon(cell)
 	var line = Line2D.new()

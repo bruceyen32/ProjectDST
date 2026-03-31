@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldNodeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/WorldNodeData.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+node_id = "camp"
+display_name = "前線營地"
+node_type = "town"
+description = "簡陋營地裡，斥候回報舊城門附近有敵軍活動。"
+connected_node_ids = PackedStringArray("crossroad", "ruins")
+move_cost_supplies = 1
+move_cost_time = 1
+node_event_ids = PackedStringArray("camp_resupply")
+is_start_node = true
+unlocked_by_default = true
