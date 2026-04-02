@@ -1187,7 +1187,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	size_row.add_child(w_label)
 	_rng_width_input = SpinBox.new()
 	_rng_width_input.min_value = 5
-	_rng_width_input.max_value = 30
+	_rng_width_input.max_value = 60
 	_rng_width_input.step = 1
 	_rng_width_input.value = 15
 	_rng_width_input.custom_minimum_size = Vector2(64, 0)
@@ -1197,7 +1197,7 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 	size_row.add_child(h_label)
 	_rng_height_input = SpinBox.new()
 	_rng_height_input.min_value = 5
-	_rng_height_input.max_value = 30
+	_rng_height_input.max_value = 60
 	_rng_height_input.step = 1
 	_rng_height_input.value = 15
 	_rng_height_input.custom_minimum_size = Vector2(64, 0)

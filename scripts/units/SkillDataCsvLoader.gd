@@ -70,6 +70,7 @@ static func load_skill_rows(csv_path: String) -> Dictionary:
 
 		result[id] = {
 			"ap_cost":              _to_int(_value_by_name(header, row, "ap_cost"), 1),
+			"cooldown_turns":      _to_int(_value_by_name(header, row, "cooldown_turns"), 0),
 			"range":               _to_int(_value_by_name(header, row, "range"), 1),
 			"area_radius":         _to_int(_value_by_name(header, row, "area_radius"), 0),
 			"target_type":         _parse_target_type(_value_by_name(header, row, "target_type")),
@@ -87,6 +88,7 @@ static func load_skill_rows(csv_path: String) -> Dictionary:
 
 static func _apply_row(skill: SkillData, row: Dictionary) -> void:
 	skill.ap_cost             = int(row.get("ap_cost", skill.ap_cost))
+	skill.cooldown_turns      = int(row.get("cooldown_turns", skill.cooldown_turns))
 	skill.range               = int(row.get("range", skill.range))
 	skill.area_radius         = int(row.get("area_radius", skill.area_radius))
 	skill.target_type         = row.get("target_type", skill.target_type) as SkillData.TargetType

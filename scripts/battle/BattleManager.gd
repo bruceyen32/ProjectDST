@@ -233,6 +233,8 @@ func request_skill(skill) -> void:
 		return
 	if selected_unit.current_ap < skill.ap_cost:
 		return
+	if selected_unit.has_method("is_skill_on_cooldown") and selected_unit.is_skill_on_cooldown(skill):
+		return
 	pending_skill = skill
 	pending_teleport_unit = null
 	teleport_selecting_destination = false
@@ -399,6 +401,9 @@ func _handle_skill_select(cell: Vector2i) -> void:
 		EventBus.tile_highlight_cleared.emit()
 		selected_unit.spend_ap(pending_skill.ap_cost)
 		await _execute_teleport_skill(selected_unit, pending_skill, pending_teleport_unit, cell)
+		if selected_unit.has_method("put_skill_on_cooldown"):
+			selected_unit.put_skill_on_cooldown(pending_skill)
+			EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
 		pending_teleport_unit = null
 		teleport_selecting_destination = false
 		pending_skill = null
@@ -432,6 +437,9 @@ func _handle_skill_select(cell: Vector2i) -> void:
 	EventBus.tile_highlight_cleared.emit()
 	selected_unit.spend_ap(pending_skill.ap_cost)
 	await _execute_skill(selected_unit, pending_skill, cell)
+	if selected_unit.has_method("put_skill_on_cooldown"):
+		selected_unit.put_skill_on_cooldown(pending_skill)
+		EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
 	pending_skill = null
 	if state != BattleState.BATTLE_END:
 		_enter_state(BattleState.PLAYER_TURN)
@@ -1113,6 +1121,15 @@ func _cancel_selection() -> void:
 
 func _enter_state(new_state: BattleState) -> void:
 	state = new_state
+	_sync_cursor_mode_for_state()
+
+func _sync_cursor_mode_for_state() -> void:
+	if EventBus == null or not EventBus.has_method("set_cursor_mode"):
+		return
+	if state == BattleState.SELECT_ATTACK or state == BattleState.SELECT_SKILL:
+		EventBus.set_cursor_mode("battle")
+	else:
+		EventBus.set_cursor_mode("move")
 
 func _manhattan(a: Vector2i, b: Vector2i) -> int:
 	return abs(a.x - b.x) + abs(a.y - b.y)

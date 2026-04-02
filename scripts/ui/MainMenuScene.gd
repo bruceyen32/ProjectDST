@@ -1,7 +1,7 @@
 extends Control
 
 const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
-const WORLD_NODE_MAP_TEST_SCENE := "res://scenes/world/CampScene.tscn"
+const WORLD_NODE_MAP_TEST_SCENE := "res://scenes/world/TownScene.tscn"
 
 func _ready() -> void:
 	_build_ui()
@@ -44,7 +44,7 @@ func _build_ui() -> void:
 	content.add_child(_make_menu_button("New Game", false, "Campaign flow not implemented yet."))
 	content.add_child(_make_menu_button("Load Game", false, "Save/load flow not implemented yet."))
 	content.add_child(_make_menu_button("Settings", false, "Settings menu not implemented yet."))
-	content.add_child(_make_menu_button("World Narrative Test", true, "Enter camp, then depart to world node-map exploration flow.", _open_world_narrative_test))
+	content.add_child(_make_menu_button("World Narrative Test", true, "Enter town, then depart to world node-map exploration flow.", _open_world_narrative_test))
 	content.add_child(_make_menu_button("Test Levels", true, "Tutorials and random battle mode.", _open_test_levels))
 	content.add_child(_make_menu_button("Credits", false, "Placeholder entry for future menu expansion."))
 

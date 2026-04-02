@@ -1,0 +1,11 @@
+{
+  "quests": [
+    {
+      "id": "quest_town_lost_satchel",
+      "title": "失落的文件皮袋",
+      "description": "城鎮公會委託：找回商隊遺失在邊境路線上的文件皮袋。",
+      "initial_state": "available",
+      "initial_stage": "offer"
+    }
+  ]
+}

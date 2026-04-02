@@ -6,9 +6,9 @@ const RANDOM_BATTLE_SCENE := "res://scenes/battle/RandomBattleScene.tscn"
 
 const TEST_LEVELS := [
 	{
-		"title": "[Prototype] World Node Map",
-		"description": "Node exploration test flow with movement costs, event triggers, and combat transition.",
-		"scene_path": "res://scenes/world/WorldNodeMapTestScene.tscn",
+		"title": "[Prototype] World Map (Formal)",
+		"description": "Enter the formal world map flow used by narrative quests and node events.",
+		"scene_path": "res://scenes/world/WorldMapScene.tscn",
 	},
 	{
 		"title": "Tutorial 01: Oil and Fire",

@@ -94,3 +94,92 @@ equip.pathfinder_cloak.name,探路披風,Pathfinder Cloak
 equip.pathfinder_cloak.desc,輕披風幫助偵查與快速轉位,A light cloak that supports scouting and repositioning
 equip.warded_cloak.name,護印披風,Warded Cloak
 equip.warded_cloak.desc,附有守護術式的披風提升法術防護,A warded cloak that improves magical protection
+unit.npc_innkeeper.name,旅館老闆,Innkeeper
+unit.npc_merchant.name,市場商人,Market Merchant
+unit.npc_blacksmith.name,鐵匠,Blacksmith
+unit.npc_guild_clerk.name,冒險者公會職員,Guild Clerk
+unit.npc_well_resident.name,廣場居民,Town Resident
+unit.npc_ranger.name,巡林員,Ranger
+unit.npc_forager.name,採集者,Forager
+unit.npc_courier.name,信使,Courier
+unit.npc_scout_wounded.name,負傷斥候,Wounded Scout
+unit.npc_watchtower_guard.name,城防民兵,Watchtower Militia
+unit.npc_satchel_finder.name,皮袋拾獲者,Satchel Finder
+unit.npc_ruins_scavenger.name,遺跡拾荒者,Ruins Scavenger
+unit.npc_checkpoint_runner.name,關口跑腿,Checkpoint Runner
+world.npc.innkeeper.title,旅館老闆,Innkeeper
+world.npc.innkeeper.desc,旅館老闆面帶微笑：今晚要在這裡休息嗎？讓全隊恢復體力與行動力。,The innkeeper offers rest and full recovery for the party.
+world.npc.innkeeper.primary,入住休整,Rest at Inn
+world.npc.innkeeper.secondary,離開,Leave
+world.npc.merchant.title,市場商人,Market Merchant
+world.npc.merchant.desc,商人展示貨架：歡迎光臨！需要什麼補給品嗎？,The merchant shows supplies and asks what you need.
+world.npc.merchant.primary,購買物資,Buy Supplies
+world.npc.merchant.secondary,離開,Leave
+world.npc.blacksmith.title,鐵匠,Blacksmith
+world.npc.blacksmith.desc,鐵匠放下榔頭：把裝備帶來，我替你們查驗一下狀況。,The blacksmith offers to inspect your equipment.
+world.npc.blacksmith.primary,驗證裝備,Validate Gear
+world.npc.blacksmith.secondary,離開,Leave
+world.npc.guild.title,冒險者公會職員,Guild Clerk
+world.npc.guild.desc,公會職員翻閱手冊：有任何任務需求，都可以在這裡登記。,The guild clerk can register quests and requests.
+world.npc.guild.primary,查看任務,Check Quests
+world.npc.guild.secondary,離開,Leave
+world.npc.well.title,廣場居民,Town Resident
+world.npc.well.desc,廣場中央水井旁，居民正交換旅途消息。,Residents share travel news by the central well.
+world.npc.well.primary,休息片刻,Take a Break
+world.npc.well.secondary,繼續前進,Move On
+world.npc.ranger.title,巡林員,Ranger
+world.npc.ranger.desc,巡林員低聲提醒：林地深處有異常騷動，行進時保持警戒。,The ranger warns of abnormal movement deeper in the forest.
+world.npc.ranger.primary,詢問近況,Ask Updates
+world.npc.ranger.secondary,離開,Leave
+world.npc.forager.title,採集者,Forager
+world.npc.forager.desc,採集者分享林地路線：沼澤邊容易遭遇敵意生物，建議繞行。,The forager suggests avoiding hostile areas near the swamp.
+world.npc.forager.primary,查看標記路線,View Route
+world.npc.forager.secondary,離開,Leave
+world.npc.courier.title,信使,Courier
+world.npc.courier.desc,信使按住信袋：前方兩條路都不太平，最好先規劃撤退路線。,The courier says both routes ahead are dangerous.
+world.npc.courier.primary,確認路況,Confirm Route
+world.npc.courier.secondary,離開,Leave
+world.npc.quest_scout_clue.title,負傷斥候,Wounded Scout
+world.npc.quest_scout_clue.desc,斥候蜷縮在破牆後：那皮袋被拾荒者拖去沉陷遺跡了。你們若要追就快。,The wounded scout reveals the satchel was taken to the sunken ruins.
+world.npc.quest_scout_clue.primary,協助包紮，詢問詳情,Help and Ask Details
+world.npc.quest_scout_clue.secondary,先行離開,Leave for Now
+world.npc.watchtower_guard.title,城防民兵,Watchtower Militia
+world.npc.watchtower_guard.desc,民兵正修補壞掉的柵欄：塔外偶爾還有游擊，請多加小心。,The militia warns that skirmishers still roam outside.
+world.npc.watchtower_guard.primary,打聽巡邏路線,Ask Patrol Route
+world.npc.watchtower_guard.secondary,離開,Leave
+world.npc.quest_satchel_recovery.title,皮袋拾獲者,Satchel Finder
+world.npc.quest_satchel_recovery.desc,碎石間露出被泥水浸濕的皮袋，封條仍在。,A mud-soaked satchel appears between the rubble.
+world.npc.quest_satchel_recovery.primary,低調回收，立即離開,Recover and Leave
+world.npc.quest_satchel_recovery.secondary,先稍作確認,Inspect First
+world.npc.ruins_scavenger.title,遺跡拾荒者,Ruins Scavenger
+world.npc.ruins_scavenger.desc,拾荒者壓低聲音：西側柱廊有敵人巡邏，別走太直。,The scavenger warns of patrols in the west colonnade.
+world.npc.ruins_scavenger.primary,詢問敵情,Ask Intel
+world.npc.ruins_scavenger.secondary,離開,Leave
+world.npc.checkpoint_runner.title,關口跑腿,Checkpoint Runner
+world.npc.checkpoint_runner.desc,跑腿青年喘著氣：關口盤查變嚴了，想通過得先準備說詞。,The runner says checkpoint inspections are now stricter.
+world.npc.checkpoint_runner.primary,詢問盤查細節,Ask Inspection Details
+world.npc.checkpoint_runner.secondary,離開,Leave
+world.enemy.forest_patrol_01.title,巡邏士兵,Patrol Soldier
+world.enemy.forest_patrol_01.desc,巡邏士兵轉身，手按刀柄：外來者！這片林地禁止通行！,A patrol soldier blocks passage through the forest.
+world.enemy.forest_patrol_01.primary,迎戰,Engage
+world.enemy.forest_patrol_01.secondary,嘗試撤退,Try Withdraw
+world.enemy.forest_ambush_01.title,潛伏弓手,Hidden Archer
+world.enemy.forest_ambush_01.desc,察覺到樹叢中有弓手蓄勢待發，對方尚未發現你。,Hidden archers prepare in the brush and have not spotted you.
+world.enemy.forest_ambush_01.primary,主動出擊,Strike First
+world.enemy.forest_ambush_01.secondary,繞道迴避,Avoid Encounter
+world.enemy.watchtower_breach_01.title,封鎖衛兵,Blockade Guard
+world.enemy.watchtower_breach_01.desc,哨塔下方設有封鎖線，衛兵舉起武器：此路不通！,Guards enforce a blockade under the watchtower.
+world.enemy.watchtower_breach_01.primary,強行突破,Force Through
+world.enemy.watchtower_breach_01.secondary,尋找繞路,Find Detour
+world.enemy.crossroad_skirmish_01.title,路障士兵,Roadblock Soldier
+world.enemy.crossroad_skirmish_01.desc,十字路口立著路障，幾名士兵警惕地看向你們。,Soldiers hold a roadblock at the crossroads.
+world.enemy.crossroad_skirmish_01.primary,拔刀應戰,Draw Steel
+world.enemy.crossroad_skirmish_01.secondary,考慮其他方式,Consider Options
+world.enemy.ruins_guard_01.title,遺跡守衛,Ruins Guard
+world.enemy.ruins_guard_01.desc,遺跡守衛擋在通道前：這裡沒有你們要找的東西，快滾！,A ruins guard blocks the passage and drives you away.
+world.enemy.ruins_guard_01.primary,強行通過,Push Through
+world.enemy.ruins_guard_01.secondary,暫時撤退,Fall Back
+world.enemy.gate_checkpoint_01.title,關口哨兵,Checkpoint Sentry
+world.enemy.gate_checkpoint_01.desc,關口哨兵攔住去路：前方封鎖中，所有人等待審查！,A sentry blocks the checkpoint and orders inspection.
+world.enemy.gate_checkpoint_01.primary,突破檢查站,Break Checkpoint
+world.enemy.gate_checkpoint_01.secondary,返回等待,Stand Down

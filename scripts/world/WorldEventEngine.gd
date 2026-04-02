@@ -59,6 +59,20 @@ static func resolve_event(event_ref: Dictionary, event_db: Dictionary, warnings:
 
 	var base_event: Dictionary = event_db[event_id]
 	var normalized_ref := _normalize_event(event_ref, event_id)
+	var explicit_override_keys := PackedStringArray()
+	var raw_override_keys: Variant = event_ref.get("override_keys", PackedStringArray())
+	if typeof(raw_override_keys) == TYPE_ARRAY:
+		var raw_arr: Array = raw_override_keys
+		for key_raw in raw_arr:
+			var key_name := String(key_raw).strip_edges()
+			if not key_name.is_empty():
+				explicit_override_keys.append(key_name)
+	if explicit_override_keys.is_empty():
+		for key_raw in event_ref.keys():
+			var key_name := String(key_raw).strip_edges()
+			if not key_name.is_empty():
+				explicit_override_keys.append(key_name)
+	normalized_ref["override_keys"] = explicit_override_keys
 	var merged := _merge_event_with_keys(base_event, normalized_ref)
 	merged["event_id"] = event_id
 	if String(merged.get("id", "")).is_empty():
@@ -74,6 +88,7 @@ static func check_conditions(event: Dictionary, state: Dictionary) -> bool:
 	var tags: Dictionary = state.get("tags", {})
 	var supplies := int(state.get("supplies", 0))
 	var elapsed_time := int(state.get("elapsed_time", 0))
+	var quest_states: Dictionary = state.get("quest_states", {})
 
 	var required_tags: Variant = cond.get("required_tags_all", [])
 	if typeof(required_tags) == TYPE_ARRAY:
@@ -95,6 +110,39 @@ static func check_conditions(event: Dictionary, state: Dictionary) -> bool:
 		return false
 	if cond.has("max_time") and elapsed_time > int(cond["max_time"]):
 		return false
+
+	var required_quest_states: Variant = cond.get("required_quest_states", [])
+	if typeof(required_quest_states) == TYPE_ARRAY:
+		for row_raw in required_quest_states:
+			if typeof(row_raw) != TYPE_DICTIONARY:
+				continue
+			var row: Dictionary = row_raw
+			var quest_id := String(row.get("quest_id", "")).strip_edges()
+			var expected_state := String(row.get("state", "")).strip_edges()
+			if quest_id.is_empty() or expected_state.is_empty():
+				continue
+			if not quest_states.has(quest_id):
+				return false
+			var qrow: Dictionary = quest_states[quest_id]
+			if String(qrow.get("state", "")) != expected_state:
+				return false
+
+	var required_quest_stages: Variant = cond.get("required_quest_stages", [])
+	if typeof(required_quest_stages) == TYPE_ARRAY:
+		for row_raw in required_quest_stages:
+			if typeof(row_raw) != TYPE_DICTIONARY:
+				continue
+			var row: Dictionary = row_raw
+			var quest_id := String(row.get("quest_id", "")).strip_edges()
+			var expected_stage := String(row.get("stage", "")).strip_edges()
+			if quest_id.is_empty() or expected_stage.is_empty():
+				continue
+			if not quest_states.has(quest_id):
+				return false
+			var qrow: Dictionary = quest_states[quest_id]
+			if String(qrow.get("stage", "")) != expected_stage:
+				return false
+
 	return true
 
 static func can_trigger(event: Dictionary, trigger_counts: Dictionary) -> bool:

@@ -1,0 +1,249 @@
+[gd_resource type="Resource" script_class="LevelConfigData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/LevelRegionData.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/LevelSpawnData.gd" id="4"]
+
+; ── 地形區域 ────────────────────────────────────────────────
+; 全圖底色：荒原地表
+[sub_resource type="Resource" id="Region_1"]
+script = ExtResource("2")
+from_cell = Vector2i(0, 0)
+to_cell = Vector2i(19, 19)
+terrain_variant = "brush"
+
+; 城鎮街道：中間大範圍鋪路面
+[sub_resource type="Resource" id="Region_2"]
+script = ExtResource("2")
+from_cell = Vector2i(1, 1)
+to_cell = Vector2i(18, 18)
+terrain_variant = "plains"
+
+; 廣場中心：沙地質感
+[sub_resource type="Resource" id="Region_3"]
+script = ExtResource("2")
+from_cell = Vector2i(7, 7)
+to_cell = Vector2i(13, 13)
+terrain_variant = "sand"
+
+; ── 旅館建築（NW 區，3×3 空心，南面(3,4)為門口）───────────
+[sub_resource type="Resource" id="Tile_1"]
+script = ExtResource("3")
+cell = Vector2i(2, 2)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_2"]
+script = ExtResource("3")
+cell = Vector2i(3, 2)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_3"]
+script = ExtResource("3")
+cell = Vector2i(4, 2)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_4"]
+script = ExtResource("3")
+cell = Vector2i(2, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_5"]
+script = ExtResource("3")
+cell = Vector2i(3, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_6"]
+script = ExtResource("3")
+cell = Vector2i(4, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_7"]
+script = ExtResource("3")
+cell = Vector2i(2, 4)
+tile_type = 1
+
+; (3,4) 為旅館門口，不設障礙
+
+[sub_resource type="Resource" id="Tile_8"]
+script = ExtResource("3")
+cell = Vector2i(4, 4)
+tile_type = 1
+
+; ── 市場建築（NE 區，3×3 空心，南面(16,4)為門口）──────────
+[sub_resource type="Resource" id="Tile_9"]
+script = ExtResource("3")
+cell = Vector2i(15, 2)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_10"]
+script = ExtResource("3")
+cell = Vector2i(16, 2)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_11"]
+script = ExtResource("3")
+cell = Vector2i(17, 2)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_12"]
+script = ExtResource("3")
+cell = Vector2i(15, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_13"]
+script = ExtResource("3")
+cell = Vector2i(16, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_14"]
+script = ExtResource("3")
+cell = Vector2i(17, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_15"]
+script = ExtResource("3")
+cell = Vector2i(15, 4)
+tile_type = 1
+
+; (16,4) 為市場門口，不設障礙
+
+[sub_resource type="Resource" id="Tile_16"]
+script = ExtResource("3")
+cell = Vector2i(17, 4)
+tile_type = 1
+
+; ── 鐵匠建築（SW 區，3×3 空心，北面(3,15)為門口）──────────
+[sub_resource type="Resource" id="Tile_17"]
+script = ExtResource("3")
+cell = Vector2i(2, 15)
+tile_type = 1
+
+; (3,15) 為鐵匠門口，NPC 互動格在 (3,14)，不設障礙
+
+[sub_resource type="Resource" id="Tile_18"]
+script = ExtResource("3")
+cell = Vector2i(4, 15)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_19"]
+script = ExtResource("3")
+cell = Vector2i(2, 16)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_20"]
+script = ExtResource("3")
+cell = Vector2i(3, 16)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_21"]
+script = ExtResource("3")
+cell = Vector2i(4, 16)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_22"]
+script = ExtResource("3")
+cell = Vector2i(2, 17)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_23"]
+script = ExtResource("3")
+cell = Vector2i(3, 17)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_24"]
+script = ExtResource("3")
+cell = Vector2i(4, 17)
+tile_type = 1
+
+; ── 冒險者公會（SE 區，3×3 空心，北面(16,15)為門口）────────
+[sub_resource type="Resource" id="Tile_25"]
+script = ExtResource("3")
+cell = Vector2i(15, 15)
+tile_type = 1
+
+; (16,15) 為公會門口，NPC 互動格在 (16,14)，不設障礙
+
+[sub_resource type="Resource" id="Tile_26"]
+script = ExtResource("3")
+cell = Vector2i(17, 15)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_27"]
+script = ExtResource("3")
+cell = Vector2i(15, 16)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_28"]
+script = ExtResource("3")
+cell = Vector2i(16, 16)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_29"]
+script = ExtResource("3")
+cell = Vector2i(17, 16)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_30"]
+script = ExtResource("3")
+cell = Vector2i(15, 17)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_31"]
+script = ExtResource("3")
+cell = Vector2i(16, 17)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_32"]
+script = ExtResource("3")
+cell = Vector2i(17, 17)
+tile_type = 1
+
+; ── 廣場水井（中心，4 個角落障礙，中心(10,10)為互動格）──────
+[sub_resource type="Resource" id="Tile_33"]
+script = ExtResource("3")
+cell = Vector2i(9, 9)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_34"]
+script = ExtResource("3")
+cell = Vector2i(11, 9)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_35"]
+script = ExtResource("3")
+cell = Vector2i(9, 11)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_36"]
+script = ExtResource("3")
+cell = Vector2i(11, 11)
+tile_type = 1
+
+; ── 玩家出生點（南門入口附近）──────────────────────────────
+[sub_resource type="Resource" id="Spawn_1"]
+script = ExtResource("4")
+cell = Vector2i(9, 17)
+unit_id = "player_eir"
+
+[sub_resource type="Resource" id="Spawn_2"]
+script = ExtResource("4")
+cell = Vector2i(10, 17)
+unit_id = "player_lena"
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("4")
+cell = Vector2i(11, 17)
+unit_id = "player_sister_lyra"
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("4")
+cell = Vector2i(10, 16)
+unit_id = "player_kade"
+
+[resource]
+script = ExtResource("1")
+map_size = Vector2i(20, 20)
+regions = Array[Resource]([SubResource("Region_1"), SubResource("Region_2"), SubResource("Region_3")])
+tiles = Array[ExtResource("3")]([SubResource("Tile_1"), SubResource("Tile_2"), SubResource("Tile_3"), SubResource("Tile_4"), SubResource("Tile_5"), SubResource("Tile_6"), SubResource("Tile_7"), SubResource("Tile_8"), SubResource("Tile_9"), SubResource("Tile_10"), SubResource("Tile_11"), SubResource("Tile_12"), SubResource("Tile_13"), SubResource("Tile_14"), SubResource("Tile_15"), SubResource("Tile_16"), SubResource("Tile_17"), SubResource("Tile_18"), SubResource("Tile_19"), SubResource("Tile_20"), SubResource("Tile_21"), SubResource("Tile_22"), SubResource("Tile_23"), SubResource("Tile_24"), SubResource("Tile_25"), SubResource("Tile_26"), SubResource("Tile_27"), SubResource("Tile_28"), SubResource("Tile_29"), SubResource("Tile_30"), SubResource("Tile_31"), SubResource("Tile_32"), SubResource("Tile_33"), SubResource("Tile_34"), SubResource("Tile_35"), SubResource("Tile_36")])
+player_spawns = Array[ExtResource("4")]([SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4")])

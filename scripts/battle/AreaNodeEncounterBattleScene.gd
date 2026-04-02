@@ -1,0 +1,164 @@
+extends "res://scripts/battle/BaseBattleLevelScene.gd"
+
+const DEFAULT_LEVEL_PATH := "res://resources/levels/battle_scene_level.tres"
+const DEFAULT_RETURN_SCENE := "res://scenes/world/ForestAreaScene.tscn"
+
+func _ready() -> void:
+	var payload: Dictionary = {}
+	if EventBus != null and EventBus.has_method("peek_pending_combat_init_payload"):
+		var peeked: Variant = EventBus.peek_pending_combat_init_payload()
+		if typeof(peeked) == TYPE_DICTIONARY:
+			payload = peeked
+
+	if not payload.is_empty() and typeof(payload.get("area_tile_cache", [])) == TYPE_ARRAY:
+		level_config = _build_level_from_cached_tiles(payload)
+
+	super._ready()
+
+	if battle_ui != null and battle_ui.has_method("set_victory_return"):
+		var return_scene := String(payload.get("battle_return_scene", DEFAULT_RETURN_SCENE)).strip_edges()
+		if return_scene == "":
+			return_scene = DEFAULT_RETURN_SCENE
+		var return_text := String(payload.get("battle_return_button", "返回區域地圖")).strip_edges()
+		if return_text == "":
+			return_text = "返回區域地圖"
+		battle_ui.set_victory_return(return_scene, return_text)
+
+func _get_default_level_config() -> LevelConfigData:
+	return load(DEFAULT_LEVEL_PATH) as LevelConfigData
+
+func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
+	var cache_raw: Variant = payload.get("area_tile_cache", [])
+	var size := _parse_size(payload.get("cache_size", Vector2i(13, 13)))
+	if size.x < 8 or size.y < 8:
+		size = Vector2i(13, 13)
+
+	var config := LevelConfigData.new()
+	config.map_size = size
+
+	var region := LevelRegionData.new()
+	region.from_cell = Vector2i(0, 0)
+	region.to_cell = size - Vector2i.ONE
+	region.terrain_variant = "plains"
+	config.regions = [region]
+
+	var blocked: Dictionary = {}
+	var tiles: Array[LevelTileData] = []
+	if typeof(cache_raw) == TYPE_ARRAY:
+		for raw in cache_raw:
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var row: Dictionary = raw
+			var tile := LevelTileData.new()
+			tile.cell = _parse_cell(row.get("cell", null))
+			if not _in_bounds(tile.cell, size):
+				continue
+			tile.height = clampi(int(row.get("height", 0)), -1, 3)
+			tile.surface_id = String(row.get("surface_id", "none"))
+			tile.terrain_variant = String(row.get("terrain_variant", "plains"))
+			var tile_type := String(row.get("tile_type", "normal"))
+			match tile_type:
+				"obstacle":
+					tile.tile_type = LevelTileData.TileType.OBSTACLE
+					blocked[tile.cell] = true
+				"ramp":
+					tile.tile_type = LevelTileData.TileType.RAMP
+					tile.ramp_uphill_dir = _parse_cell(row.get("ramp_uphill_dir", [1, 0]))
+				_:
+					tile.tile_type = LevelTileData.TileType.NORMAL
+			tiles.append(tile)
+	config.tiles = tiles
+
+	config.player_spawns = _build_player_spawns(size, blocked)
+	config.enemy_spawns = _build_enemy_spawns(size, blocked, payload)
+	return config
+
+func _build_player_spawns(size: Vector2i, blocked: Dictionary) -> Array[LevelSpawnData]:
+	var out: Array[LevelSpawnData] = []
+	var ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var cx: int = int(size.x * 0.5)
+	var base := [
+		Vector2i(cx - 1, size.y - 3),
+		Vector2i(cx, size.y - 3),
+		Vector2i(cx + 1, size.y - 3),
+		Vector2i(cx, size.y - 2),
+	]
+	var used: Dictionary = {}
+	for i in range(ids.size()):
+		var spawn := LevelSpawnData.new()
+		spawn.unit_id = ids[i]
+		spawn.cell = _find_nearest_walkable(base[i], size, blocked, used)
+		used[spawn.cell] = true
+		out.append(spawn)
+	return out
+
+func _build_enemy_spawns(size: Vector2i, blocked: Dictionary, payload: Dictionary) -> Array[LevelSpawnData]:
+	var out: Array[LevelSpawnData] = []
+	var ids: Array[String] = ["enemy_warrior", "enemy_archer_fast", "enemy_archer_scout"]
+	var cx: int = int(size.x * 0.5)
+	var raw_ids: Variant = payload.get("enemy_unit_ids", null)
+	if typeof(raw_ids) == TYPE_ARRAY:
+		var temp: Array[String] = []
+		for v in raw_ids:
+			var id := String(v).strip_edges()
+			if id != "":
+				temp.append(id)
+		if not temp.is_empty():
+			ids = temp
+
+	var base := [
+		Vector2i(cx - 1, 2),
+		Vector2i(cx, 2),
+		Vector2i(cx + 1, 2),
+		Vector2i(cx - 2, 3),
+		Vector2i(cx + 2, 3),
+	]
+	var used: Dictionary = {}
+	for i in range(mini(ids.size(), base.size())):
+		var spawn := LevelSpawnData.new()
+		spawn.unit_id = ids[i]
+		spawn.cell = _find_nearest_walkable(base[i], size, blocked, used)
+		used[spawn.cell] = true
+		out.append(spawn)
+	return out
+
+func _find_nearest_walkable(center: Vector2i, size: Vector2i, blocked: Dictionary, used: Dictionary) -> Vector2i:
+	if _in_bounds(center, size) and not blocked.has(center) and not used.has(center):
+		return center
+	for r in range(1, 7):
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				var p := center + Vector2i(dx, dy)
+				if not _in_bounds(p, size):
+					continue
+				if blocked.has(p) or used.has(p):
+					continue
+				return p
+	return Vector2i(clampi(center.x, 0, size.x - 1), clampi(center.y, 0, size.y - 1))
+
+func _parse_size(raw: Variant) -> Vector2i:
+	if typeof(raw) == TYPE_VECTOR2I:
+		return raw
+	if typeof(raw) == TYPE_ARRAY:
+		var arr: Array = raw
+		if arr.size() >= 2:
+			return Vector2i(int(arr[0]), int(arr[1]))
+	if typeof(raw) == TYPE_DICTIONARY:
+		var d: Dictionary = raw
+		return Vector2i(int(d.get("x", 0)), int(d.get("y", 0)))
+	return Vector2i.ZERO
+
+func _parse_cell(raw: Variant) -> Vector2i:
+	if typeof(raw) == TYPE_VECTOR2I:
+		return raw
+	if typeof(raw) == TYPE_ARRAY:
+		var arr: Array = raw
+		if arr.size() >= 2:
+			return Vector2i(int(arr[0]), int(arr[1]))
+	if typeof(raw) == TYPE_DICTIONARY:
+		var d: Dictionary = raw
+		return Vector2i(int(d.get("x", -1)), int(d.get("y", -1)))
+	return Vector2i(-1, -1)
+
+func _in_bounds(cell: Vector2i, size: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < size.x and cell.y < size.y

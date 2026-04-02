@@ -1,0 +1,318 @@
+{
+  "town": [
+    {
+      "id": "innkeeper",
+      "unit_id": "npc_innkeeper",
+      "title_key": "world.npc.innkeeper.title",
+      "title": "",
+      "cell": [3, 5],
+      "desc_key": "world.npc.innkeeper.desc",
+      "desc": "",
+      "primary_key": "world.npc.innkeeper.primary",
+      "primary": "",
+      "secondary_key": "world.npc.innkeeper.secondary",
+      "secondary": "",
+      "visual_team": -1
+    },
+    {
+      "id": "merchant",
+      "unit_id": "npc_merchant",
+      "title_key": "world.npc.merchant.title",
+      "title": "",
+      "cell": [16, 5],
+      "desc_key": "world.npc.merchant.desc",
+      "desc": "",
+      "primary_key": "world.npc.merchant.primary",
+      "primary": "",
+      "secondary_key": "world.npc.merchant.secondary",
+      "secondary": "",
+      "visual_team": -1
+    },
+    {
+      "id": "blacksmith",
+      "unit_id": "npc_blacksmith",
+      "title_key": "world.npc.blacksmith.title",
+      "title": "",
+      "cell": [3, 14],
+      "desc_key": "world.npc.blacksmith.desc",
+      "desc": "",
+      "primary_key": "world.npc.blacksmith.primary",
+      "primary": "",
+      "secondary_key": "world.npc.blacksmith.secondary",
+      "secondary": "",
+      "visual_team": -1
+    },
+    {
+      "id": "guild",
+      "unit_id": "npc_guild_clerk",
+      "title_key": "world.npc.guild.title",
+      "title": "",
+      "cell": [16, 14],
+      "desc_key": "world.npc.guild.desc",
+      "desc": "",
+      "primary_key": "world.npc.guild.primary",
+      "primary": "",
+      "secondary_key": "world.npc.guild.secondary",
+      "secondary": "",
+      "visual_team": -1
+    },
+    {
+      "id": "well",
+      "unit_id": "npc_well_resident",
+      "title_key": "world.npc.well.title",
+      "title": "",
+      "cell": [10, 10],
+      "desc_key": "world.npc.well.desc",
+      "desc": "",
+      "primary_key": "world.npc.well.primary",
+      "primary": "",
+      "secondary_key": "world.npc.well.secondary",
+      "secondary": "",
+      "visual_team": -1
+    }
+  ],
+  "areas": {
+    "forest": [
+      {
+        "id": "ranger",
+        "unit_id": "npc_ranger",
+        "title_key": "world.npc.ranger.title",
+        "title": "",
+        "cell": [9, 14],
+        "desc_key": "world.npc.ranger.desc",
+        "desc": "",
+        "primary_key": "world.npc.ranger.primary",
+        "primary": "",
+        "secondary_key": "world.npc.ranger.secondary",
+        "secondary": "",
+        "visual_team": -1
+      },
+      {
+        "id": "forager",
+        "unit_id": "npc_forager",
+        "title_key": "world.npc.forager.title",
+        "title": "",
+        "cell": [14, 11],
+        "desc_key": "world.npc.forager.desc",
+        "desc": "",
+        "primary_key": "world.npc.forager.primary",
+        "primary": "",
+        "secondary_key": "world.npc.forager.secondary",
+        "secondary": "",
+        "visual_team": -1
+      }
+    ],
+    "crossroad": [
+      {
+        "id": "courier",
+        "unit_id": "npc_courier",
+        "title_key": "world.npc.courier.title",
+        "title": "",
+        "cell": [12, 13],
+        "desc_key": "world.npc.courier.desc",
+        "desc": "",
+        "primary_key": "world.npc.courier.primary",
+        "primary": "",
+        "secondary_key": "world.npc.courier.secondary",
+        "secondary": "",
+        "visual_team": -1
+      }
+    ],
+    "watchtower": [
+      {
+        "id": "quest_scout_clue",
+        "unit_id": "npc_scout_wounded",
+        "title_key": "world.npc.quest_scout_clue.title",
+        "title": "",
+        "cell": [16, 9],
+        "desc_key": "world.npc.quest_scout_clue.desc",
+        "desc": "",
+        "primary_key": "world.npc.quest_scout_clue.primary",
+        "primary": "",
+        "secondary_key": "world.npc.quest_scout_clue.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "required_quest_stages": [
+          {
+            "quest_id": "quest_town_lost_satchel",
+            "stage": "go_watchtower"
+          }
+        ]
+      },
+      {
+        "id": "watchtower_guard",
+        "unit_id": "npc_watchtower_guard",
+        "title_key": "world.npc.watchtower_guard.title",
+        "title": "",
+        "cell": [10, 14],
+        "desc_key": "world.npc.watchtower_guard.desc",
+        "desc": "",
+        "primary_key": "world.npc.watchtower_guard.primary",
+        "primary": "",
+        "secondary_key": "world.npc.watchtower_guard.secondary",
+        "secondary": "",
+        "visual_team": -1
+      }
+    ],
+    "ruins": [
+      {
+        "id": "quest_satchel_recovery",
+        "unit_id": "npc_satchel_finder",
+        "title_key": "world.npc.quest_satchel_recovery.title",
+        "title": "",
+        "cell": [9, 7],
+        "desc_key": "world.npc.quest_satchel_recovery.desc",
+        "desc": "",
+        "primary_key": "world.npc.quest_satchel_recovery.primary",
+        "primary": "",
+        "secondary_key": "world.npc.quest_satchel_recovery.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "required_quest_stages": [
+          {
+            "quest_id": "quest_town_lost_satchel",
+            "stage": "go_ruins"
+          }
+        ]
+      },
+      {
+        "id": "ruins_scavenger",
+        "unit_id": "npc_ruins_scavenger",
+        "title_key": "world.npc.ruins_scavenger.title",
+        "title": "",
+        "cell": [14, 13],
+        "desc_key": "world.npc.ruins_scavenger.desc",
+        "desc": "",
+        "primary_key": "world.npc.ruins_scavenger.primary",
+        "primary": "",
+        "secondary_key": "world.npc.ruins_scavenger.secondary",
+        "secondary": "",
+        "visual_team": -1
+      }
+    ],
+    "gate": [
+      {
+        "id": "checkpoint_runner",
+        "unit_id": "npc_checkpoint_runner",
+        "title_key": "world.npc.checkpoint_runner.title",
+        "title": "",
+        "cell": [12, 14],
+        "desc_key": "world.npc.checkpoint_runner.desc",
+        "desc": "",
+        "primary_key": "world.npc.checkpoint_runner.primary",
+        "primary": "",
+        "secondary_key": "world.npc.checkpoint_runner.secondary",
+        "secondary": "",
+        "visual_team": -1
+      }
+    ]
+  },
+  "area_enemies": {
+    "forest": [
+      {
+        "id": "forest_patrol_01",
+        "unit_id": "enemy_warrior",
+        "title_key": "world.enemy.forest_patrol_01.title",
+        "title": "",
+        "cell": [11, 8],
+        "desc_key": "world.enemy.forest_patrol_01.desc",
+        "desc": "",
+        "primary_key": "world.enemy.forest_patrol_01.primary",
+        "primary": "",
+        "secondary_key": "world.enemy.forest_patrol_01.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "enemy_unit_ids": ["enemy_warrior", "enemy_archer_fast"],
+        "aggro_radius": 3
+      },
+      {
+        "id": "forest_ambush_01",
+        "unit_id": "enemy_archer_scout",
+        "title_key": "world.enemy.forest_ambush_01.title",
+        "title": "",
+        "cell": [7, 6],
+        "desc_key": "world.enemy.forest_ambush_01.desc",
+        "desc": "",
+        "primary_key": "world.enemy.forest_ambush_01.primary",
+        "primary": "",
+        "secondary_key": "world.enemy.forest_ambush_01.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "enemy_unit_ids": ["enemy_archer_fast", "enemy_archer_scout"],
+        "aggro_radius": 0
+      }
+    ],
+    "watchtower": [
+      {
+        "id": "watchtower_breach_01",
+        "unit_id": "enemy_warrior",
+        "title_key": "world.enemy.watchtower_breach_01.title",
+        "title": "",
+        "cell": [12, 8],
+        "desc_key": "world.enemy.watchtower_breach_01.desc",
+        "desc": "",
+        "primary_key": "world.enemy.watchtower_breach_01.primary",
+        "primary": "",
+        "secondary_key": "world.enemy.watchtower_breach_01.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "enemy_unit_ids": ["enemy_warrior", "enemy_archer_scout"],
+        "aggro_radius": 2
+      }
+    ],
+    "crossroad": [
+      {
+        "id": "crossroad_skirmish_01",
+        "unit_id": "enemy_warrior",
+        "title_key": "world.enemy.crossroad_skirmish_01.title",
+        "title": "",
+        "cell": [10, 10],
+        "desc_key": "world.enemy.crossroad_skirmish_01.desc",
+        "desc": "",
+        "primary_key": "world.enemy.crossroad_skirmish_01.primary",
+        "primary": "",
+        "secondary_key": "world.enemy.crossroad_skirmish_01.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "enemy_unit_ids": ["enemy_warrior", "enemy_warrior"],
+        "aggro_radius": 0
+      }
+    ],
+    "ruins": [
+      {
+        "id": "ruins_guard_01",
+        "unit_id": "enemy_warrior",
+        "title_key": "world.enemy.ruins_guard_01.title",
+        "title": "",
+        "cell": [10, 7],
+        "desc_key": "world.enemy.ruins_guard_01.desc",
+        "desc": "",
+        "primary_key": "world.enemy.ruins_guard_01.primary",
+        "primary": "",
+        "secondary_key": "world.enemy.ruins_guard_01.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "enemy_unit_ids": ["enemy_warrior", "enemy_archer_fast"],
+        "aggro_radius": 2
+      }
+    ],
+    "gate": [
+      {
+        "id": "gate_checkpoint_01",
+        "unit_id": "enemy_warrior",
+        "title_key": "world.enemy.gate_checkpoint_01.title",
+        "title": "",
+        "cell": [12, 10],
+        "desc_key": "world.enemy.gate_checkpoint_01.desc",
+        "desc": "",
+        "primary_key": "world.enemy.gate_checkpoint_01.primary",
+        "primary": "",
+        "secondary_key": "world.enemy.gate_checkpoint_01.secondary",
+        "secondary": "",
+        "visual_team": -1,
+        "enemy_unit_ids": ["enemy_warrior", "enemy_archer_scout"],
+        "aggro_radius": 3
+      }
+    ]
+  }
+}

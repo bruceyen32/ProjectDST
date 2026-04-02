@@ -62,6 +62,72 @@
           ]
         }
       ]
+    },
+    {
+      "id": "quest_watchtower_clue_dialogue",
+      "steps": [
+        {
+          "id": "intro",
+          "speaker": "旁白",
+          "text": "你們在殘破瞭望塔下找到一名負傷斥候，他懷裡捏著破裂的商隊封條。",
+          "next": "choice"
+        },
+        {
+          "id": "choice",
+          "speaker": "斥候",
+          "text": "別拔刀...那個皮袋被一群拾荒者拖去沉陷遺跡了。你們若要追，就快。",
+          "choices": [
+            {
+              "text": "先替他包紮，再詢問路線（穩健）",
+              "effects": {
+                "add_tags": ["quest_satchel_helped_scout"],
+                "set_quest_stage": {"quest_id": "quest_town_lost_satchel", "stage": "go_ruins"}
+              }
+            },
+            {
+              "text": "直接以補給交換情報（快速）",
+              "effects": {
+                "supplies_delta": -1,
+                "add_tags": ["quest_satchel_bribed_scout"],
+                "set_quest_stage": {"quest_id": "quest_town_lost_satchel", "stage": "go_ruins"}
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_ruins_recovery_dialogue",
+      "steps": [
+        {
+          "id": "intro",
+          "speaker": "旁白",
+          "text": "沉陷遺跡的碎石間，你看見被泥水浸濕的文件皮袋，旁邊還有尚未熄滅的火把。",
+          "next": "choice"
+        },
+        {
+          "id": "choice",
+          "speaker": "蕾娜",
+          "text": "拿到就撤，還是順手清掉追兵痕跡？",
+          "choices": [
+            {
+              "text": "低調回收，立即返城回報",
+              "effects": {
+                "add_tags": ["quest_satchel_clean_recovery"],
+                "set_quest_stage": {"quest_id": "quest_town_lost_satchel", "stage": "return_to_town"}
+              }
+            },
+            {
+              "text": "焚毀遺留痕跡，阻止他人追查",
+              "effects": {
+                "supplies_delta": -1,
+                "add_tags": ["quest_satchel_burned_tracks"],
+                "set_quest_stage": {"quest_id": "quest_town_lost_satchel", "stage": "return_to_town"}
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

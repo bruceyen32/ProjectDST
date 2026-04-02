@@ -18,6 +18,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var local_pos = grid.to_local(get_global_mouse_position())
 		var cell = grid.world_to_cell(local_pos)
+		EventBus.mouse_world_hovered.emit(local_pos, cell)
 		if cell != _last_hovered_cell:
 			_last_hovered_cell = cell
 			if grid.is_valid_cell(cell):

@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_data")
 node_id = "camp"
-display_name = "前線營地"
+display_name = "邊境城鎮"
 node_type = "town"
-description = "簡陋營地裡，斥候回報舊城門附近有敵軍活動。"
+description = "邊境上規模不大的城鎮，商旅與傭兵頻繁出入。可在此補充物資、整頓裝備。"
 connected_node_ids = PackedStringArray("crossroad", "ruins")
 move_cost_supplies = 1
 move_cost_time = 1

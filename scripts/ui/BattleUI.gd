@@ -50,6 +50,8 @@ var _victory_return_scene_path: String = ""
 var _victory_return_button_text: String = "返回選單"
 var _btn_loadout: Button = null
 var _active_loadout_overlay: PartyLoadoutOverlay = null
+var _skill_tooltip_panel: PanelContainer = null
+var _skill_tooltip_label: RichTextLabel = null
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
 const ENEMY_TURN_COLOR := Color(1.0, 0.7, 0.35)
 const AP_DOT_SLOTS := 6
@@ -65,6 +67,7 @@ const AP_DOT_INACTIVE_COLOR := Color(0.23, 0.25, 0.29, 1.0)
 func _ready() -> void:
 	_ensure_hover_preview_nodes()
 	_ensure_player_portrait_nodes()
+	_ensure_skill_tooltip_nodes()
 	if use_dynamic_layout:
 		call_deferred("_configure_non_overlapping_layout")
 		get_viewport().size_changed.connect(_configure_non_overlapping_layout)
@@ -112,6 +115,7 @@ func _ready() -> void:
 	action_panel.visible = false
 	if hover_info_label:
 		hover_info_label.text = "[b]角色預覽[/b]\n滑鼠移到角色格可查看資訊"
+	_hide_skill_tooltip()
 	_refresh_player_portrait_list()
 
 func _configure_non_overlapping_layout() -> void:
@@ -188,6 +192,25 @@ func _ensure_player_portrait_nodes() -> void:
 	# Get the VBox container from the prefab
 	player_portrait_container = player_portrait_panel.get_child(0) as VBoxContainer
 	player_portrait_container.add_theme_constant_override("separation", 6)
+
+func _ensure_skill_tooltip_nodes() -> void:
+	if _skill_tooltip_panel != null:
+		return
+
+	_skill_tooltip_panel = PanelContainer.new()
+	_skill_tooltip_panel.name = "SkillTooltipPanel"
+	_skill_tooltip_panel.visible = false
+	_skill_tooltip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_hud.add_child(_skill_tooltip_panel)
+
+	_skill_tooltip_label = RichTextLabel.new()
+	_skill_tooltip_label.name = "SkillTooltipLabel"
+	_skill_tooltip_label.bbcode_enabled = true
+	_skill_tooltip_label.fit_content = true
+	_skill_tooltip_label.scroll_active = false
+	_skill_tooltip_label.custom_minimum_size = Vector2(220, 0)
+	_skill_tooltip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skill_tooltip_panel.add_child(_skill_tooltip_label)
 
 func _set_parent_mouse_ignore(node: Node) -> void:
 	if node == null:
@@ -281,6 +304,7 @@ func refresh_skill_buttons(unit) -> void:
 	# 清除舊按鈕
 	for child in skill_container.get_children():
 		child.queue_free()
+	_hide_skill_tooltip()
 
 	if unit == null or unit.data == null:
 		return
@@ -289,17 +313,65 @@ func refresh_skill_buttons(unit) -> void:
 		if not skill_res is SkillData:
 			continue
 		var skill = skill_res
+		var cooldown_left = 0
+		if unit.has_method("get_skill_cooldown_remaining"):
+			cooldown_left = unit.get_skill_cooldown_remaining(skill)
 		var btn = Button.new()
-		btn.text = "%s\n(AP:%d)" % [skill.get_display_name(), skill.ap_cost]
-		btn.custom_minimum_size = Vector2(80, 56)
-		btn.tooltip_text = skill.get_display_description()
+		btn.text = "%s\nAP:%d" % [skill.get_display_name(), skill.ap_cost]
+		btn.custom_minimum_size = Vector2(92, 56)
+		btn.clip_text = true
+		btn.tooltip_text = ""
+		if cooldown_left > 0:
+			var cd_badge := Label.new()
+			cd_badge.text = "CD %d" % cooldown_left
+			cd_badge.add_theme_font_size_override("font_size", 10)
+			cd_badge.add_theme_color_override("font_color", Color(0.95, 0.82, 0.36, 1.0))
+			cd_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cd_badge.custom_minimum_size = Vector2(40, 14)
+			cd_badge.position = Vector2(4, 2)
+			btn.add_child(cd_badge)
 		# 若 AP 不足則禁用
-		btn.disabled = unit.current_ap < skill.ap_cost
+		btn.disabled = unit.current_ap < skill.ap_cost or cooldown_left > 0
+		btn.mouse_entered.connect(func():
+			_show_skill_tooltip(btn, skill, cooldown_left)
+		)
+		btn.mouse_exited.connect(_hide_skill_tooltip)
+		btn.focus_exited.connect(_hide_skill_tooltip)
 		btn.pressed.connect(func():
 			if battle_manager:
 				battle_manager.request_skill(skill)
 		)
 		skill_container.add_child(btn)
+
+func _show_skill_tooltip(anchor: Control, skill: SkillData, cooldown_left: int) -> void:
+	if _skill_tooltip_panel == null or _skill_tooltip_label == null:
+		return
+	if anchor == null or not is_instance_valid(anchor):
+		return
+
+	var lines: Array[String] = []
+	lines.append("[b]%s[/b]" % skill.get_display_name())
+	lines.append("AP 消耗: %d" % skill.ap_cost)
+	lines.append("冷卻: %d 回合" % int(skill.cooldown_turns))
+	if cooldown_left > 0:
+		lines.append("[color=#f4d278]剩餘冷卻: %d[/color]" % cooldown_left)
+	lines.append(skill.get_display_description())
+	_skill_tooltip_label.text = "\n".join(lines)
+	var tooltip_size = _skill_tooltip_panel.get_combined_minimum_size()
+
+	var pos = anchor.global_position + Vector2(0, -tooltip_size.y - 8)
+	if pos.y < 8:
+		pos = anchor.global_position + Vector2(0, anchor.size.y + 8)
+	if pos.x + tooltip_size.x > get_viewport().get_visible_rect().size.x - 8:
+		pos.x = get_viewport().get_visible_rect().size.x - tooltip_size.x - 8
+	if pos.x < 8:
+		pos.x = 8
+	_skill_tooltip_panel.global_position = pos
+	_skill_tooltip_panel.visible = true
+
+func _hide_skill_tooltip() -> void:
+	if _skill_tooltip_panel != null:
+		_skill_tooltip_panel.visible = false
 
 # ═══════════════════════════════════════════════════════════════
 #  EventBus 回呼

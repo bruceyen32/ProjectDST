@@ -22,6 +22,7 @@ var has_acted: bool = false             # ?砍???血歇雿輻銝餉?銵
 var is_alive: bool = true
 var pending_death: bool = false
 var wet_rounds: int = 0
+var skill_cooldowns: Dictionary = {}
 var movement_buffer: int = 0            # 剩餘移動配額（回合開始時歸零, GDD 3.6）
 var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP，避免開場重複加值
 # ?? 摮?暺??剁??典?臭葉閮剔蔭嚗????????????????????????????????
@@ -68,6 +69,7 @@ func start_turn() -> void:
 		current_ap = min(current_ap + data.ap_per_turn, data.max_ap)
 	if wet_rounds > 0:
 		wet_rounds -= 1
+	_tick_skill_cooldowns()
 	has_moved = false
 	has_acted = false
 	movement_buffer = 0
@@ -85,6 +87,48 @@ func spend_ap(amount: int) -> bool:
 	EventBus.unit_ap_changed.emit(self, old_ap, current_ap)
 	_update_ap_label()
 	return true
+
+func get_skill_cooldown_remaining(skill) -> int:
+	if skill == null:
+		return 0
+	var key = _skill_cooldown_key(skill)
+	if key == "":
+		return 0
+	return int(skill_cooldowns.get(key, 0))
+
+func is_skill_on_cooldown(skill) -> bool:
+	return get_skill_cooldown_remaining(skill) > 0
+
+func put_skill_on_cooldown(skill) -> void:
+	if skill == null:
+		return
+	var turns = int(skill.cooldown_turns)
+	if turns <= 0:
+		return
+	var key = _skill_cooldown_key(skill)
+	if key == "":
+		return
+	skill_cooldowns[key] = turns
+
+func _tick_skill_cooldowns() -> void:
+	if skill_cooldowns.is_empty():
+		return
+	var to_clear: Array = []
+	for key in skill_cooldowns.keys():
+		var next_value = int(skill_cooldowns[key]) - 1
+		if next_value <= 0:
+			to_clear.append(key)
+		else:
+			skill_cooldowns[key] = next_value
+	for key in to_clear:
+		skill_cooldowns.erase(key)
+
+func _skill_cooldown_key(skill) -> String:
+	if skill == null:
+		return ""
+	if skill.skill_name_key != "":
+		return String(skill.skill_name_key)
+	return String(skill.skill_name)
 ## AP 批發制移動消耗（GDD 3.6）
 ## 自動批購 AP 補充配額直到足夠，更新剩餘 buffer
 ## 回傳 false 代表 AP 不足

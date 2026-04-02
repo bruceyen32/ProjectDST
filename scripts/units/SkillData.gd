@@ -43,6 +43,7 @@ enum TrajectoryType {
 # ── 行動點數消耗（對應 GDD 3.1）──────────────────────────────
 @export_group("AP Cost")
 @export var ap_cost: int = 1
+@export var cooldown_turns: int = 0
 
 # ── 射程與範圍 ────────────────────────────────────────────────
 @export_group("Range")
