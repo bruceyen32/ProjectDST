@@ -1,45 +1,18 @@
-extends Node2D
-
-@onready var EventBus: Node = get_node("/root/EventBus")
-@onready var iso_grid: IsoGrid = $IsoGrid
-@onready var input_handler: GridInputHandler = $GridInputHandler
-@onready var units_layer: Node2D = $UnitsLayer
-@onready var camera: Camera2D = $Camera2D
+extends PartyFollowerMotionMixin
 
 const UNIT_SCENE := preload("res://scenes/units/BattleUnit.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const EquipmentValidatorScript = preload("res://scripts/units/EquipmentValidator.gd")
 const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
-const CampPathfinderScript = preload("res://scripts/world/CampPathfinder.gd")
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 const LEVEL_CONFIG_PATH := "res://resources/levels/camp_departure_level_16x16.tres"
 const WORLD_MAP_SCENE := "res://scenes/world/WorldMapScene.tscn"
-const TRAIN_CHAIN_GAP_STEPS := 1
-const FOLLOW_SLOT_OFFSETS: Array[Vector2i] = [
-	Vector2i(-1, 1),
-	Vector2i(1, 1),
-	Vector2i(-1, 0),
-	Vector2i(1, 0),
-	Vector2i(0, 1),
-	Vector2i(-2, 1),
-	Vector2i(2, 1),
-	Vector2i(0, 2),
-]
 
 var _unit_data_by_id: Dictionary = {}
 var _level_config: LevelConfigData
-var _party_units: Array = []
-var _player_unit = null
-var _moving: bool = false
-var _current_tween: Tween = null          # 當前進行中的移動 tween
-var _active_move_tweens: Array = []
-var _camp_move_interrupted: bool = false  # true = 收到中斷請求
-var _pending_move_world_pos: Vector2 = Vector2.ZERO  # 待處理重定向像素位置
-var _pending_move_cell: Vector2i = Vector2i(-1, -1)  # 待處理重定向格子
-var _last_follow_move_dir: Vector2i = Vector2i(0, 1)
-var _battle_mode: bool = false             # true = 回合戰鬥移動模式（測試用）
-var _battle_mode_btn: Button = null        # 模式切換按鈕參考
+var _battle_mode: bool = false
+var _battle_mode_btn: Button = null
 var _exit_cells: Dictionary = {}
 var _facility_cells: Dictionary = {}
 
@@ -330,88 +303,25 @@ func _focus_camera_on_player(smooth_time: float = 0.0) -> void:
 	if camera.has_method("start_follow_unit"):
 		camera.start_follow_unit(_player_unit, false)
 
-func _is_follow_cell_walkable(cell: Vector2i) -> bool:
-	if not iso_grid.is_valid_cell(cell):
-		return false
-	if iso_grid.obstacle_cells.has(cell):
-		return false
-	if iso_grid._is_cell_walk_blocked_by_terrain(cell, false):
-		return false
-	return true
+# ── Mixin 虛擬方法覆寫 ──────────────────────────────────────────────────────────
 
-func _normalize_cell_delta(delta: Vector2i) -> Vector2i:
-	return Vector2i(
-		0 if delta.x == 0 else (1 if delta.x > 0 else -1),
-		0 if delta.y == 0 else (1 if delta.y > 0 else -1)
-	)
+func _get_static_blocked_cells() -> Dictionary:
+	return _facility_cells.duplicate()
 
-func _get_follow_direction(anchor_cell: Vector2i, leader_goal_cell: Vector2i) -> Vector2i:
-	var move_dir := _normalize_cell_delta(leader_goal_cell - anchor_cell)
-	if move_dir != Vector2i.ZERO:
-		_last_follow_move_dir = move_dir
-		return move_dir
-	if _last_follow_move_dir != Vector2i.ZERO:
-		return _last_follow_move_dir
-	return Vector2i(0, 1)
+func _on_move_start() -> void:
+	if _exit_panel != null: _exit_panel.visible = false
+	if _member_panel != null: _member_panel.visible = false
+	if _facility_panel != null: _facility_panel.visible = false
 
-func _get_follow_offset_priority(move_dir: Vector2i, follower_index: int) -> Array[Vector2i]:
-	var back := Vector2i(-move_dir.x, -move_dir.y)
-	var left := Vector2i(-move_dir.y, move_dir.x)
-	var right := Vector2i(move_dir.y, -move_dir.x)
-	if left == Vector2i.ZERO and right == Vector2i.ZERO:
-		left = Vector2i(-1, 0)
-		right = Vector2i(1, 0)
-	var side_a := left if follower_index % 2 == 0 else right
-	var side_b := right if follower_index % 2 == 0 else left
-	return [
-		back,
-		back + side_a,
-		back + side_b,
-		back * 2,
-		back * 2 + side_a,
-		back * 2 + side_b,
-		back + side_a * 2,
-		back + side_b * 2,
-	]
+func _on_move_end() -> void:
+	_focus_camera_on_player(0.12)
+	_draw_exit_highlight()
+	_draw_facility_highlight()
+	_refresh_exit_prompt()
 
-func _cell_chebyshev_distance(a: Vector2i, b: Vector2i) -> int:
-	return maxi(abs(a.x - b.x), abs(a.y - b.y))
-
-func _pick_follow_target_for_unit(unit, reserved: Dictionary) -> Vector2i:
-	return _pick_follow_target_for_anchor(unit, reserved, _player_unit.grid_pos)
-
-func _pick_follow_target_for_anchor(unit, reserved: Dictionary, anchor_cell: Vector2i, preferred_offsets: Array = []) -> Vector2i:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return unit.grid_pos
-
-	var offsets: Array = preferred_offsets if not preferred_offsets.is_empty() else FOLLOW_SLOT_OFFSETS
-	for offset in offsets:
-		var candidate: Vector2i = anchor_cell + offset
-		if not _is_follow_cell_walkable(candidate):
-			continue
-		if reserved.has(candidate):
-			continue
-		return candidate
-
-	var best_cell: Vector2i = unit.grid_pos
-	var best_score: float = INF
-	for radius in range(1, 5):
-		for dx in range(-radius, radius + 1):
-			for dy in range(-radius, radius + 1):
-				if maxi(abs(dx), abs(dy)) != radius:
-					continue
-				var candidate: Vector2i = anchor_cell + Vector2i(dx, dy)
-				if not _is_follow_cell_walkable(candidate):
-					continue
-				if reserved.has(candidate):
-					continue
-				var score := float(unit.grid_pos.distance_squared_to(candidate)) * 1.2 + float(anchor_cell.distance_squared_to(candidate))
-				if score < best_score:
-					best_score = score
-					best_cell = candidate
-	if best_score < INF:
-		return best_cell
-	return unit.grid_pos
+# ────────────────────────────────────────────────────────────
+#  戰鬥模式切換（測試用）天拿樣 —— 使用舊式逐格吸附移動，不經過 Mixin
+# ────────────────────────────────────────────────────────────
 
 func _update_party_followers() -> void:
 	if _player_unit == null or not is_instance_valid(_player_unit):
@@ -455,165 +365,6 @@ func _update_party_followers() -> void:
 		var follower = move["unit"]
 		var world: Vector2 = move["world"]
 		tween.parallel().tween_property(follower, "position", world, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-
-func _kill_active_move_tweens() -> void:
-	for tw in _active_move_tweens:
-		if tw != null and is_instance_valid(tw) and tw.is_running():
-			tw.kill()
-	_active_move_tweens.clear()
-
-func _get_follow_static_reservations() -> Dictionary:
-	var reserved: Dictionary = {}
-	for cell in _facility_cells.keys():
-		reserved[cell] = true
-	return reserved
-
-func _find_visual_cell_for_unit(unit, search_radius: int = 3) -> Vector2i:
-	if unit == null or not is_instance_valid(unit):
-		return Vector2i(-1, -1)
-	var best_cell: Vector2i = unit.grid_pos
-	var best_dist: float = INF
-	for radius in range(0, search_radius + 1):
-		for dx in range(-radius, radius + 1):
-			for dy in range(-radius, radius + 1):
-				if radius > 0 and maxi(abs(dx), abs(dy)) != radius:
-					continue
-				var candidate: Vector2i = unit.grid_pos + Vector2i(dx, dy)
-				if not _is_follow_cell_walkable(candidate):
-					continue
-				var d: float = unit.position.distance_squared_to(iso_grid.cell_to_world(candidate))
-				if d < best_dist:
-					best_dist = d
-					best_cell = candidate
-	return best_cell
-
-func _sync_unit_grid_to_visual(unit) -> Vector2i:
-	var visual_cell := _find_visual_cell_for_unit(unit)
-	if visual_cell == Vector2i(-1, -1):
-		return visual_cell
-	unit.grid_pos = visual_cell
-	unit.elevation_level = iso_grid.get_cell_height(visual_cell)
-	unit.z_as_relative = false
-	unit.z_index = GridDepth.unit(visual_cell, unit.elevation_level)
-	return visual_cell
-
-func _has_running_follower_tweens(follower_tweens: Dictionary) -> bool:
-	for tw in follower_tweens.values():
-		if tw != null and is_instance_valid(tw) and tw.is_running():
-			return true
-	return false
-
-func _update_dynamic_follower_motion(follower_tweens: Dictionary, follower_targets: Dictionary, leader_goal_cell: Vector2i) -> void:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return
-
-	var reserved := _get_follow_static_reservations()
-	var anchor_cell := _sync_unit_grid_to_visual(_player_unit)
-	if anchor_cell == Vector2i(-1, -1):
-		return
-	var move_dir := _get_follow_direction(anchor_cell, leader_goal_cell)
-	reserved[anchor_cell] = true
-	var follower_index := 0
-
-	for unit in _party_units:
-		if unit == null or not is_instance_valid(unit) or unit == _player_unit:
-			continue
-
-		var current_cell := _sync_unit_grid_to_visual(unit)
-		if current_cell == Vector2i(-1, -1):
-			continue
-
-		var preferred_offsets := _get_follow_offset_priority(move_dir, follower_index)
-		var desired_cell := current_cell
-		if _cell_chebyshev_distance(current_cell, anchor_cell) > 1:
-			desired_cell = _pick_follow_target_for_anchor(unit, reserved, anchor_cell, preferred_offsets)
-
-		var active_tween: Tween = follower_tweens.get(unit, null)
-		var current_target: Vector2i = follower_targets.get(unit, Vector2i(-999, -999))
-
-		var keep_current_target := false
-		if current_target != Vector2i(-999, -999) and current_target != desired_cell and _is_follow_cell_walkable(current_target) and not reserved.has(current_target):
-			var current_offset := current_target - anchor_cell
-			var current_dot := current_offset.x * move_dir.x + current_offset.y * move_dir.y
-			if current_dot <= 0 and _cell_chebyshev_distance(current_target, anchor_cell) <= 2:
-				keep_current_target = true
-
-		if keep_current_target:
-			desired_cell = current_target
-
-		reserved[desired_cell] = true
-
-		if desired_cell == current_cell:
-			follower_targets[unit] = desired_cell
-			if active_tween != null and is_instance_valid(active_tween) and active_tween.is_running():
-				active_tween.kill()
-			follower_tweens[unit] = null
-			follower_index += 1
-			continue
-
-		if active_tween != null and is_instance_valid(active_tween) and active_tween.is_running() and current_target == desired_cell:
-			continue
-
-		if active_tween != null and is_instance_valid(active_tween) and active_tween.is_running():
-			active_tween.kill()
-
-		var waypoints := CampPathfinderScript.find_smooth_waypoints(iso_grid, current_cell, desired_cell, unit)
-		if waypoints.is_empty():
-			waypoints = [desired_cell]
-
-		var tween: Tween = unit.create_tween()
-		_active_move_tweens.append(tween)
-		for wp in waypoints:
-			var target_world: Vector2 = iso_grid.cell_to_world(wp)
-			var dist: float = unit.position.distance_to(target_world)
-			var duration: float = maxf(0.05, dist / 220.0)
-			tween.tween_property(unit, "position", target_world, duration).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_LINEAR)
-		follower_tweens[unit] = tween
-		follower_targets[unit] = desired_cell
-		follower_index += 1
-
-func _snap_party_units_to_visual_cells(snap_positions: bool = true) -> void:
-	if _party_units.is_empty():
-		return
-
-	for unit in _party_units:
-		if unit == null or not is_instance_valid(unit):
-			continue
-		iso_grid.set_unit_on_cell(unit.grid_pos, null)
-
-	var reserved: Dictionary = {}
-	for cell in _facility_cells.keys():
-		reserved[cell] = true
-
-	for unit in _party_units:
-		if unit == null or not is_instance_valid(unit):
-			continue
-		var best_cell: Vector2i = unit.grid_pos
-		var best_dist: float = INF
-		for radius in range(0, 4):
-			for dx in range(-radius, radius + 1):
-				for dy in range(-radius, radius + 1):
-					if radius > 0 and maxi(abs(dx), abs(dy)) != radius:
-						continue
-					var candidate: Vector2i = unit.grid_pos + Vector2i(dx, dy)
-					if not _is_follow_cell_walkable(candidate):
-						continue
-					if reserved.has(candidate):
-						continue
-					var d: float = unit.position.distance_squared_to(iso_grid.cell_to_world(candidate))
-					if d < best_dist:
-						best_dist = d
-						best_cell = candidate
-		if unit == _player_unit and _is_follow_cell_walkable(unit.grid_pos) and not reserved.has(unit.grid_pos):
-			best_cell = unit.grid_pos
-		unit.grid_pos = best_cell
-		unit.elevation_level = iso_grid.get_cell_height(best_cell)
-		if snap_positions:
-			unit.position = iso_grid.cell_to_world(best_cell)
-		unit.z_as_relative = false
-		unit.z_index = GridDepth.unit(best_cell, unit.elevation_level)
-		iso_grid.set_unit_on_cell(best_cell, unit)
-		reserved[best_cell] = true
 
 # ─── 戰鬥模式切換（測試用）────────────────────────────────────
 
@@ -731,128 +482,13 @@ func _on_camp_world_clicked(world_pos: Vector2, cell: Vector2i) -> void:
 		# 移動中：記錄新目標，設定中斷旗標，等當前 tween 結束後立即重啟
 		_pending_move_world_pos = world_pos
 		_pending_move_cell = cell
-		_camp_move_interrupted = true
+		_move_interrupted = true
 		return
 
 	_start_move_to(world_pos, cell)
 
-func _start_move_to(world_pos: Vector2, cell: Vector2i) -> void:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return
-	# 同格內點選：無需尋路，直接移動到點擊像素
-	if cell == _player_unit.grid_pos:
-		await _move_player_smooth([cell], world_pos)
-		return
-	# 取得簡化後的轉折點（點對點直線，遇障才轉折）
-	var waypoints := CampPathfinderScript.find_smooth_waypoints(iso_grid, _player_unit.grid_pos, cell, _player_unit)
-	if waypoints.is_empty():
-		return
-	await _move_player_smooth(waypoints, world_pos)
-
-## 平滑移動：角色在轉折點之間做像素直線插值，不逐格停頓。
-## final_pixel: 實際點擊的格子local像素位置（最後一段以此為終點，不頂對格子中心）
-func _move_player_smooth(waypoints: Array[Vector2i], final_pixel: Vector2) -> void:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return
-	_moving = true
-	_camp_move_interrupted = false
-	_current_tween = null
-	_kill_active_move_tweens()
-	_exit_panel.visible = false
-	_member_panel.visible = false
-	_facility_panel.visible = false
-	iso_grid.clear_highlights()
-
-	const PIXELS_PER_SEC := 220.0
-	var leader_target_cell: Vector2i = waypoints[waypoints.size() - 1]
-	var last_idx: int = waypoints.size() - 1
-	_current_tween = _player_unit.create_tween()
-	_active_move_tweens.append(_current_tween)
-	for i in range(waypoints.size()):
-		var wp: Vector2i = waypoints[i]
-		var target_world: Vector2 = final_pixel if i == last_idx else iso_grid.cell_to_world(wp)
-		var dist: float = _player_unit.position.distance_to(target_world)
-		var duration: float = maxf(0.05, dist / PIXELS_PER_SEC)
-		_current_tween.tween_property(_player_unit, "position", target_world, duration).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_LINEAR)
-
-	for unit in _party_units:
-		if unit == null or not is_instance_valid(unit):
-			continue
-		iso_grid.set_unit_on_cell(unit.grid_pos, null)
-
-	var follower_tweens: Dictionary = {}
-	var follower_targets: Dictionary = {}
-
-	while _current_tween != null and is_instance_valid(_current_tween) and _current_tween.is_running():
-		if _camp_move_interrupted:
-			_kill_active_move_tweens()
-			break
-		_update_dynamic_follower_motion(follower_tweens, follower_targets, leader_target_cell)
-		await get_tree().process_frame
-
-	if _camp_move_interrupted:
-		_snap_party_units_to_visual_cells()
-	else:
-		_player_unit.grid_pos = leader_target_cell
-		_player_unit.elevation_level = iso_grid.get_cell_height(leader_target_cell)
-		_player_unit.position = final_pixel
-		_player_unit.z_as_relative = false
-		_player_unit.z_index = GridDepth.unit(leader_target_cell, _player_unit.elevation_level)
-		var settle_frames := 0
-		while settle_frames < 18:
-			_update_dynamic_follower_motion(follower_tweens, follower_targets, leader_target_cell)
-			if not _has_running_follower_tweens(follower_tweens):
-				break
-			settle_frames += 1
-			await get_tree().process_frame
-		_snap_party_units_to_visual_cells(false)
-
-	_kill_active_move_tweens()
-	_moving = false
-	_current_tween = null
-
-	# 有待處理的重定向目標：立即開始新段移動
-	if _camp_move_interrupted and _pending_move_cell != Vector2i(-1, -1):
-		_camp_move_interrupted = false
-		# 以視覺像素位置校正 grid_pos，避免路徑從舊格起算導致穿牆
-		_correct_grid_pos_to_visual()
-		var redir_pos := _pending_move_world_pos
-		var redir_cell := _pending_move_cell
-		_pending_move_cell = Vector2i(-1, -1)
-		_start_move_to(redir_pos, redir_cell)
-		return
-
-	_camp_move_interrupted = false
-	_focus_camera_on_player(0.12)
-	_draw_exit_highlight()
-	_draw_facility_highlight()
-	_refresh_exit_prompt()
-
-## 以角色當前視覺像素位置為準，將 grid_pos 校正到最近可通行格並更新佔位。
-## 目的：中斷移動後，grid_pos 可能落後於角色實際位置，若不校正，
-## 下一段路徑會從舊格起算，導致首段 tween 直線穿過障礙物。
-func _correct_grid_pos_to_visual() -> void:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return
-	var best_cell: Vector2i = _player_unit.grid_pos
-	var best_dist: float = INF
-	for dx in range(-2, 3):
-		for dy in range(-2, 3):
-			var candidate: Vector2i = _player_unit.grid_pos + Vector2i(dx, dy)
-			if not iso_grid.is_valid_cell(candidate):
-				continue
-			if iso_grid.obstacle_cells.has(candidate):
-				continue
-			if iso_grid._is_cell_walk_blocked_by_terrain(candidate, false):
-				continue
-			var d: float = _player_unit.position.distance_to(iso_grid.cell_to_world(candidate))
-			if d < best_dist:
-				best_dist = d
-				best_cell = candidate
-	if best_cell != _player_unit.grid_pos:
-		iso_grid.set_unit_on_cell(_player_unit.grid_pos, null)
-		_player_unit.grid_pos = best_cell
-		iso_grid.set_unit_on_cell(best_cell, _player_unit)
+# _start_move_to / _move_player_smooth / _correct_grid_pos_to_visual
+# 已移至 PartyFollowerMotionMixin.gd，不需在此重複宣告。
 
 func _refresh_exit_prompt() -> void:
 	if _player_unit == null or not is_instance_valid(_player_unit):

@@ -1,16 +1,9 @@
 class_name BaseAreaScene
-extends Node2D
-
-@onready var EventBus: Node = get_node_or_null("/root/EventBus")
-@onready var iso_grid: IsoGrid = $IsoGrid
-@onready var input_handler: GridInputHandler = $GridInputHandler
-@onready var units_layer: Node2D = $UnitsLayer
-@onready var camera: Camera2D = $Camera2D
+extends PartyFollowerMotionMixin
 
 const UNIT_SCENE := preload("res://scenes/units/BattleUnit.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
-const CampPathfinderScript = preload("res://scripts/world/CampPathfinder.gd")
 const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
@@ -22,14 +15,7 @@ const CACHE_RADIUS := 6
 var _area_name: String = "區域"
 var _unit_data_by_id: Dictionary = {}
 var _level_config: LevelConfigData
-var _party_units: Array = []
-var _player_unit = null
 var _entry_cell: Vector2i = Vector2i(-1, -1)
-var _moving: bool = false
-var _current_tween: Tween = null
-var _move_interrupted: bool = false
-var _pending_move_world_pos: Vector2 = Vector2.ZERO
-var _pending_move_cell: Vector2i = Vector2i(-1, -1)
 var _exit_cells: Dictionary = {}
 var _npc_cells: Dictionary = {}
 var _npc_units: Dictionary = {}
@@ -296,6 +282,76 @@ func _focus_camera_on_player(smooth_time: float = 0.0) -> void:
 	if camera.has_method("focus_on_unit"):
 		camera.focus_on_unit(_player_unit, smooth_time)
 
+func _is_follow_cell_walkable(cell: Vector2i) -> bool:
+	if not iso_grid.is_valid_cell(cell):
+		return false
+	if iso_grid.obstacle_cells.has(cell):
+		return false
+	if iso_grid._is_cell_walk_blocked_by_terrain(cell, false):
+		return false
+	if _npc_cells.has(cell):
+		return false
+	if _enemy_cells.has(cell):
+		return false
+	return true
+
+func _get_static_blocked_cells() -> Dictionary:
+	var blocked: Dictionary = _npc_cells.duplicate()
+	for c in _enemy_cells.keys():
+		blocked[c] = true
+	return blocked
+
+func _on_move_start() -> void:
+	if _exit_panel != null: _exit_panel.visible = false
+	if _npc_panel != null: _npc_panel.visible = false
+
+func _on_move_midframe() -> bool:
+	var aggro := _find_aggro_enemy_cell()
+	if aggro != Vector2i(-1, -1):
+		_triggered_aggro_enemy_cell = aggro
+		return true
+	return false
+
+func _on_move_force_stop() -> void:
+	var c := _triggered_aggro_enemy_cell
+	_triggered_aggro_enemy_cell = Vector2i(-1, -1)
+	_pending_auto_enemy_cell = Vector2i(-1, -1)
+	_pending_auto_npc_cell = Vector2i(-1, -1)
+	_pending_move_cell = Vector2i(-1, -1)
+	_draw_exit_highlight()
+	_draw_npc_highlight()
+	_draw_encounter_highlight()
+	_draw_enemy_highlight()
+	_open_forced_enemy_panel(c)
+
+func _on_move_redir(redir_cell: Vector2i, _redir_pos: Vector2) -> bool:
+	if _npc_cells.has(redir_cell):
+		_handle_npc_clicked(redir_cell)
+		return true
+	if _enemy_cells.has(redir_cell):
+		_handle_enemy_clicked(redir_cell)
+		return true
+	return false
+
+func _on_move_end() -> void:
+	if _try_auto_open_pending_enemy_dialogue():
+		_draw_exit_highlight()
+		_draw_npc_highlight()
+		_draw_encounter_highlight()
+		_draw_enemy_highlight()
+		return
+	if _try_auto_open_pending_npc_dialogue():
+		_draw_exit_highlight()
+		_draw_npc_highlight()
+		_draw_encounter_highlight()
+		_draw_enemy_highlight()
+		return
+	_draw_exit_highlight()
+	_draw_npc_highlight()
+	_draw_encounter_highlight()
+	_draw_enemy_highlight()
+	_refresh_prompt()
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -515,116 +571,6 @@ func _find_npc_approach_cell(npc_cell: Vector2i) -> Vector2i:
 				best_dist = dist
 				best = c
 	return best
-
-func _start_move_to(world_pos: Vector2, cell: Vector2i) -> void:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return
-	if cell == _player_unit.grid_pos:
-		await _move_player_smooth([cell], world_pos)
-		return
-	var waypoints := CampPathfinderScript.find_smooth_waypoints(iso_grid, _player_unit.grid_pos, cell, _player_unit)
-	if waypoints.is_empty():
-		return
-	await _move_player_smooth(waypoints, world_pos)
-
-func _move_player_smooth(waypoints: Array[Vector2i], final_pixel: Vector2) -> void:
-	if _player_unit == null or not is_instance_valid(_player_unit):
-		return
-	_moving = true
-	_move_interrupted = false
-	_exit_panel.visible = false
-	_npc_panel.visible = false
-	iso_grid.clear_highlights()
-
-	const PIXELS_PER_SEC := 220.0
-	iso_grid.set_unit_on_cell(_player_unit.grid_pos, null)
-	var last_idx := waypoints.size() - 1
-
-	for i in range(waypoints.size()):
-		if _player_unit == null or not is_instance_valid(_player_unit):
-			break
-		var wp := waypoints[i]
-		var target_world: Vector2 = final_pixel if i == last_idx else iso_grid.cell_to_world(wp)
-		var target_height: int = iso_grid.get_cell_height(wp)
-		var dist: float = _player_unit.position.distance_to(target_world)
-		var duration := maxf(0.05, dist / PIXELS_PER_SEC)
-
-		var from_depth: int = _player_unit.z_index
-		var to_depth: int = GridDepth.unit(wp, target_height)
-		_player_unit.z_as_relative = false
-		_player_unit.z_index = maxi(from_depth, to_depth)
-
-		_current_tween = _player_unit.create_tween()
-		_current_tween.tween_property(_player_unit, "position", target_world, duration).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_LINEAR)
-		while is_instance_valid(_current_tween) and _current_tween.is_running():
-			if _move_interrupted:
-				_current_tween.kill()
-				_current_tween = null
-				break
-			await get_tree().process_frame
-		if _move_interrupted:
-			break
-		_player_unit.z_index = to_depth
-		_player_unit.grid_pos = wp
-		_player_unit.elevation_level = target_height
-
-		var _aggro := _find_aggro_enemy_cell()
-		if _aggro != Vector2i(-1, -1):
-			_triggered_aggro_enemy_cell = _aggro
-			break
-
-	if _player_unit != null and is_instance_valid(_player_unit):
-		iso_grid.set_unit_on_cell(_player_unit.grid_pos, _player_unit)
-	_moving = false
-	_current_tween = null
-
-	if _triggered_aggro_enemy_cell != Vector2i(-1, -1):
-		var forced_cell := _triggered_aggro_enemy_cell
-		_triggered_aggro_enemy_cell = Vector2i(-1, -1)
-		_pending_auto_enemy_cell = Vector2i(-1, -1)
-		_pending_auto_npc_cell = Vector2i(-1, -1)
-		_pending_move_cell = Vector2i(-1, -1)
-		_move_interrupted = false
-		_draw_exit_highlight()
-		_draw_npc_highlight()
-		_draw_encounter_highlight()
-		_draw_enemy_highlight()
-		_open_forced_enemy_panel(forced_cell)
-		return
-
-	if _move_interrupted and _pending_move_cell != Vector2i(-1, -1):
-		_move_interrupted = false
-		var redir_pos := _pending_move_world_pos
-		var redir_cell := _pending_move_cell
-		_pending_move_cell = Vector2i(-1, -1)
-		if _npc_cells.has(redir_cell):
-			_handle_npc_clicked(redir_cell)
-		elif _enemy_cells.has(redir_cell):
-			_handle_enemy_clicked(redir_cell)
-		else:
-			_start_move_to(redir_pos, redir_cell)
-		return
-
-	if _try_auto_open_pending_enemy_dialogue():
-		_draw_exit_highlight()
-		_draw_npc_highlight()
-		_draw_encounter_highlight()
-		_draw_enemy_highlight()
-		return
-
-	if _try_auto_open_pending_npc_dialogue():
-		_draw_exit_highlight()
-		_draw_npc_highlight()
-		_draw_encounter_highlight()
-		_draw_enemy_highlight()
-		return
-
-	_move_interrupted = false
-	_draw_exit_highlight()
-	_draw_npc_highlight()
-	_draw_encounter_highlight()
-	_draw_enemy_highlight()
-	_refresh_prompt()
 
 func _try_auto_open_pending_npc_dialogue() -> bool:
 	if _pending_auto_npc_cell == Vector2i(-1, -1):

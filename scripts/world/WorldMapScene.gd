@@ -81,6 +81,7 @@ var _info_type_label    : Label = null
 var _info_desc_label    : Label = null
 var _info_cost_label    : Label = null
 var _info_action_btn    : Button = null
+var _info_area_btn      : Button = null   # 進入區域地圖
 var _info_camp_btn      : Button = null   # 紮營 / 進入城鎮（依節點類型顯示）
 var _info_combat_btn    : Button = null
 var _selected_node_id   := ""
@@ -432,7 +433,15 @@ func _build_info_panel() -> void:
 	_info_action_btn.pressed.connect(_on_info_action_pressed)
 	vbox.add_child(_info_action_btn)
 
-	# 紮營 / 進入城鎮按鈕（只在目前所在節點且類型允許時顯示）
+	# 進入區域地圖按鈕（只在有對應 area scene 時顯示）
+	_info_area_btn = Button.new()
+	_info_area_btn.text = "🧭 進入區域地圖"
+	_info_area_btn.custom_minimum_size = Vector2(0, 44)
+	_info_area_btn.visible = false
+	_info_area_btn.pressed.connect(_on_info_area_pressed)
+	vbox.add_child(_info_area_btn)
+
+	# 紮營 / 進入城鎮按鈕（依節點類型；encountr/stronghold 危險區域不顯示）
 	_info_camp_btn = Button.new()
 	_info_camp_btn.custom_minimum_size = Vector2(0, 44)
 	_info_camp_btn.visible = false
@@ -638,6 +647,8 @@ func _show_node_info(node_id: String) -> void:
 		# 紮營 / 進入城鎮 / 區域探索按鈕
 		_update_camp_btn(type, node_id)
 	else:
+		if _info_area_btn != null:
+			_info_area_btn.visible = false
 		if _info_camp_btn != null:
 			_info_camp_btn.visible = false
 		_info_cost_label.visible = false
@@ -658,36 +669,41 @@ func _on_info_action_pressed() -> void:
 	_info_panel.visible = false
 	_selected_node_id   = ""
 
-## 更新紮營/城鎮/區域探索按鈕的顯示狀態
+## 更新區域地圖 / 紮營 / 城鎮按鈕的顯示狀態。
+## 兩個按鈕可同時顯示：有區域地圖的野外節點會同時顯示「進入區域地圖」與「⛺ 紮營」。
 func _update_camp_btn(node_type: String, node_id: String) -> void:
+	# ── 區域地圖按鈕：只在此節點 ID 有對應場景時顯示 ─────────────────────
+	if _info_area_btn != null:
+		_info_area_btn.visible = AREA_SCENES.has(node_id)
+
+	# ── 紮營 / 城鎮按鈕：依節點類型決定 ────────────────────────────────
 	if _info_camp_btn == null:
-		return
-	if AREA_SCENES.has(node_id):
-		_info_camp_btn.text = "🧭 進入區域地圖"
-		_info_camp_btn.visible = true
-		_info_camp_btn.disabled = false
 		return
 	match node_type:
 		"town":
-			_info_camp_btn.text    = "🏘 進入城鎮"
-			_info_camp_btn.visible = true
+			_info_camp_btn.text     = "🏘 進入城鎮"
+			_info_camp_btn.visible  = true
 			_info_camp_btn.disabled = false
 		"wild":
-			_info_camp_btn.text    = "⛺ 紮營"
-			_info_camp_btn.visible = true
+			_info_camp_btn.text     = "⛺ 紮營"
+			_info_camp_btn.visible  = true
 			_info_camp_btn.disabled = false
-		_:  # stronghold / encounter → 危険，無法紮營
+		_:  # encounter / stronghold → 危險區域，不可紮營
 			_info_camp_btn.visible = false
 
+## 「進入區域地圖」按鈕：進入此節點對應的區域場景。
+func _on_info_area_pressed() -> void:
+	var cur := _get_node_by_id(_current_node_id)
+	_info_panel.visible = false
+	_selected_node_id   = ""
+	_enter_area_map(cur)
+
+## 「紮營 / 進入城鎮」按鈕：依節點類型分派行為。
 func _on_info_camp_pressed() -> void:
 	var cur := _get_node_by_id(_current_node_id)
-	var node_id := String(cur.get("id", ""))
 	var type := String(cur.get("type", "wild"))
 	_info_panel.visible = false
 	_selected_node_id   = ""
-	if AREA_SCENES.has(node_id):
-		_enter_area_map(cur)
-		return
 	match type:
 		"town":
 			_enter_town(cur)
