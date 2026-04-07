@@ -23,6 +23,10 @@ func _ready() -> void:
 		if return_text == "":
 			return_text = "返回區域地圖"
 		battle_ui.set_victory_return(return_scene, return_text)
+	if battle_ui != null and battle_ui.has_method("set_defeat_return"):
+		var defeat_scene := String(payload.get("battle_defeat_return_scene", "")).strip_edges()
+		var defeat_text := String(payload.get("battle_defeat_button", "返回選單")).strip_edges()
+		battle_ui.set_defeat_return(defeat_scene, defeat_text)
 
 func _get_default_level_config() -> LevelConfigData:
 	return load(DEFAULT_LEVEL_PATH) as LevelConfigData
@@ -69,13 +73,54 @@ func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 			tiles.append(tile)
 	config.tiles = tiles
 
-	config.player_spawns = _build_player_spawns(size, blocked)
-	config.enemy_spawns = _build_enemy_spawns(size, blocked, payload)
+	var payload_player_spawns := _build_spawns_from_payload(payload, "player_spawn_cache", size, blocked)
+	var payload_enemy_spawns := _build_spawns_from_payload(payload, "enemy_spawn_cache", size, blocked)
+	config.player_spawns = payload_player_spawns if not payload_player_spawns.is_empty() else _build_player_spawns(size, blocked)
+	config.enemy_spawns = payload_enemy_spawns if not payload_enemy_spawns.is_empty() else _build_enemy_spawns(size, blocked, payload)
 	return config
+
+func _build_spawns_from_payload(payload: Dictionary, key: String, size: Vector2i, blocked: Dictionary) -> Array[LevelSpawnData]:
+	var out: Array[LevelSpawnData] = []
+	var raw_rows: Variant = payload.get(key, [])
+	if typeof(raw_rows) != TYPE_ARRAY:
+		return out
+	var used: Dictionary = {}
+	for raw in raw_rows:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = raw
+		var unit_id := String(row.get("unit_id", "")).strip_edges()
+		if unit_id == "":
+			continue
+		var cell := _parse_cell(row.get("cell", null))
+		if not _in_bounds(cell, size):
+			continue
+		if blocked.has(cell) or used.has(cell):
+			continue
+		var spawn := LevelSpawnData.new()
+		spawn.unit_id = unit_id
+		spawn.cell = cell
+		used[cell] = true
+		out.append(spawn)
+	return out
 
 func _build_player_spawns(size: Vector2i, blocked: Dictionary) -> Array[LevelSpawnData]:
 	var out: Array[LevelSpawnData] = []
 	var ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var payload: Dictionary = {}
+	if EventBus != null and EventBus.has_method("peek_pending_combat_init_payload"):
+		var peeked: Variant = EventBus.peek_pending_combat_init_payload()
+		if typeof(peeked) == TYPE_DICTIONARY:
+			payload = peeked
+	var raw_ids: Variant = payload.get("player_unit_ids", null)
+	if typeof(raw_ids) == TYPE_ARRAY:
+		var temp: Array[String] = []
+		for v in raw_ids:
+			var id := String(v).strip_edges()
+			if id != "":
+				temp.append(id)
+		if not temp.is_empty():
+			ids = temp
 	var cx: int = int(size.x * 0.5)
 	var base := [
 		Vector2i(cx - 1, size.y - 3),

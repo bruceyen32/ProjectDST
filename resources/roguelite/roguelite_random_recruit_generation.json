@@ -1,0 +1,251 @@
+{
+  "class_weights": {
+    "warrior": 30,
+    "mage": 24,
+    "rogue": 24,
+    "cleric": 22
+  },
+  "first_name_keys": [
+    "roguelite.recruit.first_name.ash",
+    "roguelite.recruit.first_name.bran",
+    "roguelite.recruit.first_name.cora",
+    "roguelite.recruit.first_name.dara",
+    "roguelite.recruit.first_name.evan",
+    "roguelite.recruit.first_name.faye",
+    "roguelite.recruit.first_name.galen",
+    "roguelite.recruit.first_name.hale",
+    "roguelite.recruit.first_name.iona",
+    "roguelite.recruit.first_name.jules"
+  ],
+  "title_keys": [
+    "roguelite.recruit.title.trail",
+    "roguelite.recruit.title.watch",
+    "roguelite.recruit.title.spark",
+    "roguelite.recruit.title.vow",
+    "roguelite.recruit.title.ward",
+    "roguelite.recruit.title.gale",
+    "roguelite.recruit.title.ember",
+    "roguelite.recruit.title.march"
+  ],
+  "background_opening_keys": [
+    "roguelite.recruit.bg.opening.1",
+    "roguelite.recruit.bg.opening.2",
+    "roguelite.recruit.bg.opening.3",
+    "roguelite.recruit.bg.opening.4"
+  ],
+  "background_motive_keys": [
+    "roguelite.recruit.bg.motive.1",
+    "roguelite.recruit.bg.motive.2",
+    "roguelite.recruit.bg.motive.3",
+    "roguelite.recruit.bg.motive.4"
+  ],
+  "background_trait_keys": [
+    "roguelite.recruit.bg.trait.1",
+    "roguelite.recruit.bg.trait.2",
+    "roguelite.recruit.bg.trait.3",
+    "roguelite.recruit.bg.trait.4"
+  ],
+  "mandatory_slots": ["right_hand"],
+  "class_profiles": {
+    "warrior": {
+      "base_stats": {
+        "max_hp": 94,
+        "attack": 15,
+        "defense": 5,
+        "move_range": 4,
+        "attack_range": 1,
+        "speed": 10,
+        "jump_height": 2,
+        "max_ap": 6,
+        "ap_per_turn": 4,
+        "str": 13,
+        "dex": 9,
+        "con": 12,
+        "int": 7,
+        "wis": 8,
+        "cha": 9
+      },
+      "variance": {
+        "max_hp": 12,
+        "attack": 3,
+        "defense": 2,
+        "move_range": 1,
+        "speed": 2,
+        "str": 3,
+        "dex": 2,
+        "con": 3,
+        "int": 2,
+        "wis": 2,
+        "cha": 2
+      },
+      "skill_pool": ["slash", "push"],
+      "starting_skill_count": [1, 2],
+      "equipment": {
+        "mandatory_slots": ["right_hand"],
+        "slot_pools": {
+          "head": ["iron_helm"],
+          "body": ["chainmail", "leather_armor"],
+          "hands": ["war_gauntlets"],
+          "feet": ["iron_greaves", "field_boots"],
+          "left_hand": ["kite_shield"],
+          "right_hand": ["iron_sword", "training_blade", "battle_axe"],
+          "ring_1": ["bronze_ring"],
+          "cloak": ["pathfinder_cloak"]
+        }
+      }
+    },
+    "mage": {
+      "base_stats": {
+        "max_hp": 68,
+        "attack": 14,
+        "defense": 2,
+        "move_range": 4,
+        "attack_range": 4,
+        "speed": 9,
+        "jump_height": 2,
+        "max_ap": 7,
+        "ap_per_turn": 4,
+        "str": 7,
+        "dex": 9,
+        "con": 8,
+        "int": 15,
+        "wis": 12,
+        "cha": 10
+      },
+      "variance": {
+        "max_hp": 10,
+        "attack": 3,
+        "defense": 2,
+        "move_range": 1,
+        "speed": 2,
+        "str": 2,
+        "dex": 2,
+        "con": 2,
+        "int": 3,
+        "wis": 3,
+        "cha": 2
+      },
+      "skill_pool": ["fireball", "rainstorm", "thunder_lance", "teleport"],
+      "starting_skill_count": [1, 2],
+      "equipment": {
+        "mandatory_slots": ["right_hand"],
+        "slot_pools": {
+          "head": ["sage_hood"],
+          "body": ["mages_robe"],
+          "hands": ["pilgrim_gloves"],
+          "feet": ["field_boots", "swift_boots"],
+          "left_hand": ["spellbook"],
+          "right_hand": ["fire_staff"],
+          "necklace": ["focus_charm"],
+          "cloak": ["warded_cloak"]
+        }
+      }
+    },
+    "rogue": {
+      "base_stats": {
+        "max_hp": 72,
+        "attack": 16,
+        "defense": 2,
+        "move_range": 5,
+        "attack_range": 1,
+        "speed": 13,
+        "jump_height": 3,
+        "max_ap": 6,
+        "ap_per_turn": 4,
+        "str": 9,
+        "dex": 14,
+        "con": 9,
+        "int": 9,
+        "wis": 10,
+        "cha": 11
+      },
+      "variance": {
+        "max_hp": 10,
+        "attack": 3,
+        "defense": 1,
+        "move_range": 1,
+        "speed": 2,
+        "str": 2,
+        "dex": 3,
+        "con": 2,
+        "int": 2,
+        "wis": 2,
+        "cha": 2
+      },
+      "skill_pool": ["shadow_stab", "hook_pull", "push"],
+      "starting_skill_count": [1, 2],
+      "equipment": {
+        "mandatory_slots": ["right_hand"],
+        "slot_pools": {
+          "head": ["rogue_mask"],
+          "body": ["leather_armor"],
+          "hands": ["rogue_gloves"],
+          "feet": ["swift_boots", "field_boots"],
+          "left_hand": ["parrying_dagger"],
+          "right_hand": ["training_blade", "iron_sword"],
+          "ring_1": ["bronze_ring"],
+          "cloak": ["pathfinder_cloak"]
+        }
+      }
+    },
+    "cleric": {
+      "base_stats": {
+        "max_hp": 78,
+        "attack": 11,
+        "defense": 3,
+        "move_range": 4,
+        "attack_range": 3,
+        "speed": 9,
+        "jump_height": 2,
+        "max_ap": 7,
+        "ap_per_turn": 4,
+        "str": 8,
+        "dex": 8,
+        "con": 11,
+        "int": 11,
+        "wis": 15,
+        "cha": 13
+      },
+      "variance": {
+        "max_hp": 10,
+        "attack": 2,
+        "defense": 2,
+        "move_range": 1,
+        "speed": 1,
+        "str": 2,
+        "dex": 2,
+        "con": 2,
+        "int": 2,
+        "wis": 3,
+        "cha": 3
+      },
+      "skill_pool": ["holy_mend", "sanctify_rain", "teleport"],
+      "starting_skill_count": [1, 2],
+      "equipment": {
+        "mandatory_slots": ["right_hand"],
+        "slot_pools": {
+          "head": ["sage_hood"],
+          "body": ["mages_robe", "leather_armor"],
+          "hands": ["pilgrim_gloves"],
+          "feet": ["field_boots"],
+          "right_hand": ["fire_staff", "training_blade"],
+          "necklace": ["prayer_beads", "focus_charm"],
+          "ring_2": ["silver_ring"],
+          "cloak": ["warded_cloak"]
+        }
+      }
+    }
+  },
+  "pricing": {
+    "base_cost": 10.0,
+    "per_hp": 0.08,
+    "per_attack": 0.9,
+    "per_defense": 0.8,
+    "per_speed": 0.55,
+    "per_move": 1.1,
+    "per_attribute": 0.14,
+    "per_starting_skill": 3.4,
+    "per_equipped_item": 2.2,
+    "min_cost": 12
+  }
+}

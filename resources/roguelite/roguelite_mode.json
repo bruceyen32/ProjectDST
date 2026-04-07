@@ -1,0 +1,11 @@
+{
+  "schema_version": 2,
+  "sources": {
+    "core_tres": "res://resources/roguelite/roguelite_core_config.tres",
+    "random_recruit_json": "res://resources/roguelite/roguelite_random_recruit_generation.json",
+    "battle_profiles_csv": "res://resources/roguelite/roguelite_battle_profiles.csv",
+    "draft_entries_csv": "res://resources/roguelite/roguelite_draft_entries.csv",
+    "gravestone_buff_rules_csv": "res://resources/roguelite/roguelite_gravestone_buff_rules.csv",
+    "nodes_json": "res://resources/roguelite/roguelite_nodes.json"
+  }
+}

@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="RogueliteBattleDifficultyConfig" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/roguelite/RogueliteBattleDifficultyConfig.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/roguelite/RogueliteBattleDifficultyRule.gd" id="2"]
+
+[sub_resource type="Resource" id="RuleNormal"]
+script = ExtResource("2")
+difficulty_id = "normal"
+node_type = "battle"
+min_floor = 1
+max_floor = 2
+map_width = 13
+map_height = 13
+max_elevation = 2
+hill_density = 1.0
+allow_obstacles = true
+obstacle_density = 0.1
+ramp_density = 0.55
+surface_coverage = 0.18
+cluster_strength = 0.45
+attack_direction = 0
+allowed_surfaces = ["water", "mud", "oil"]
+
+[sub_resource type="Resource" id="RuleElite"]
+script = ExtResource("2")
+difficulty_id = "elite"
+node_type = "elite"
+min_floor = 2
+max_floor = 3
+map_width = 15
+map_height = 15
+max_elevation = 3
+hill_density = 1.2
+allow_obstacles = true
+obstacle_density = 0.13
+ramp_density = 0.65
+surface_coverage = 0.22
+cluster_strength = 0.55
+attack_direction = 0
+allowed_surfaces = ["water", "mud", "oil"]
+
+[sub_resource type="Resource" id="RuleBoss"]
+script = ExtResource("2")
+difficulty_id = "boss"
+node_type = "boss"
+min_floor = 3
+max_floor = 99
+map_width = 17
+map_height = 17
+max_elevation = 3
+hill_density = 1.3
+allow_obstacles = true
+obstacle_density = 0.08
+ramp_density = 0.75
+surface_coverage = 0.28
+cluster_strength = 0.62
+attack_direction = 0
+allowed_surfaces = ["water", "mud", "oil", "fire"]
+
+[sub_resource type="Resource" id="RuleFallback"]
+script = ExtResource("2")
+difficulty_id = "fallback"
+node_type = "*"
+min_floor = 0
+max_floor = 99
+map_width = 13
+map_height = 13
+max_elevation = 2
+hill_density = 1.0
+allow_obstacles = true
+obstacle_density = 0.1
+ramp_density = 0.55
+surface_coverage = 0.18
+cluster_strength = 0.45
+attack_direction = 0
+allowed_surfaces = ["water", "mud"]
+
+[resource]
+script = ExtResource("1")
+rules = [SubResource("RuleNormal"), SubResource("RuleElite"), SubResource("RuleBoss"), SubResource("RuleFallback")]

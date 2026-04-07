@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c6j327iqaixr"
+
+[deps]
+
+files=["res://resources/roguelite/roguelite_battle_profiles.map.translation", "res://resources/roguelite/roguelite_battle_profiles.map.translation", "res://resources/roguelite/roguelite_battle_profiles.difficulty.translation", "res://resources/roguelite/roguelite_battle_profiles.enemy.translation", "res://resources/roguelite/roguelite_battle_profiles.note.translation"]
+
+source_file="res://resources/roguelite/roguelite_battle_profiles.csv"
+dest_files=["res://resources/roguelite/roguelite_battle_profiles.map.translation", "res://resources/roguelite/roguelite_battle_profiles.map.translation", "res://resources/roguelite/roguelite_battle_profiles.difficulty.translation", "res://resources/roguelite/roguelite_battle_profiles.enemy.translation", "res://resources/roguelite/roguelite_battle_profiles.note.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

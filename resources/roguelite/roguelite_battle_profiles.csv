@@ -1,0 +1,5 @@
+id,map_width,map_height,difficulty_id,enemy_unit_ids,note_key
+opening_skirmish,13,13,normal,enemy_warrior|enemy_archer_fast|enemy_archer_scout,roguelite.battle.opening.note
+ruin_ambush,15,15,normal,enemy_goblin_raider|enemy_goblin_slinger|enemy_archer_fast,roguelite.battle.ruin.note
+elite_guard,15,15,elite,enemy_goblin_shieldbearer|enemy_goblin_berserker|enemy_goblin_slinger,roguelite.battle.elite.note
+boss_gate,17,17,boss,boss_goblin_shaman|enemy_goblin_beast_tamer|enemy_goblin_bomber|enemy_goblin_shieldbearer,roguelite.battle.boss.note

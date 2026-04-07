@@ -183,3 +183,181 @@ world.enemy.gate_checkpoint_01.title,關口哨兵,Checkpoint Sentry
 world.enemy.gate_checkpoint_01.desc,關口哨兵攔住去路：前方封鎖中，所有人等待審查！,A sentry blocks the checkpoint and orders inspection.
 world.enemy.gate_checkpoint_01.primary,突破檢查站,Break Checkpoint
 world.enemy.gate_checkpoint_01.secondary,返回等待,Stand Down
+menu.roguelite.title,Roguelite 遠征,Roguelite Expedition
+menu.roguelite.desc,進入城鎮整備並挑戰分支爬塔主循環。,Enter the town prep phase and start the branching roguelite tower loop.
+roguelite.mode.title,遺境遠征,Legacy Expedition
+roguelite.common.return_menu,返回主選單,Return to Menu
+roguelite.unit.class_free,無固定職分,Unassigned
+roguelite.town.party_title,當前隊伍,Current Party
+roguelite.town.recruit_title,城鎮招募,Town Recruit
+roguelite.town.legacy_title,墓碑遺產,Gravestone Legacy
+roguelite.town.cemetery_title,英靈墓地,Hero Cemetery
+roguelite.town.pending_title,待安置英靈,Awaiting Burial
+roguelite.town.cemetery_empty,目前沒有安置的英靈。,No fallen heroes are interred here yet.
+roguelite.town.pending_empty,沒有待安置的英靈。,No heroes awaiting burial.
+roguelite.town.cemetery_dismiss,移除,Remove
+roguelite.town.cemetery_place,安置,Bury Here
+roguelite.town.cemetery_full,墓地已滿，請先移除一位英靈。,Cemetery is full. Remove a fallen hero first.
+roguelite.town.recruit_hint,補齊前線、支援與機動角色後再出發。,Fill frontline, support, and mobility gaps before departing.
+roguelite.town.location.tavern,酒館,Tavern
+roguelite.town.location.church,教會（墓地）,Church (Cemetery)
+roguelite.town.location.shop,商店,Shop
+roguelite.town.shop_title,城鎮商店,Town Shop
+roguelite.town.shop_desc,在這裡開啟裝備整備，先配置隊伍再出發。,Open loadout here to re-equip the party before departure.
+roguelite.town.loadout,開啟裝備整備,Open Loadout
+roguelite.town.depart,前往爬塔地圖,Depart for the Tower
+roguelite.town.start_run,重整本輪遠征,Refresh This Expedition
+roguelite.town.start_next_run,開始下一輪遠征,Start Next Expedition
+roguelite.town.supplies,補給,Supplies
+roguelite.town.summary_idle,檢查隊伍、共享背包與遺產，再決定本輪路線。,Review the party, shared bag, and legacy bonuses before choosing this run's route.
+roguelite.town.summary_victory,本輪成功突破,Breakthrough Achieved
+roguelite.town.summary_defeat,本輪遠征失敗,Expedition Failed
+roguelite.town.summary_floor,層數,Floor
+roguelite.town.summary_casualties,陣亡數,Casualties
+roguelite.town.skills,技能,Skills
+roguelite.town.no_skills,僅有基礎攻擊,Basic attack only
+roguelite.town.recruit_empty,目前城鎮沒有更多可補位人選。,No more backup recruits are available in town right now.
+roguelite.town.recruit_cost,花費,Cost
+roguelite.town.recruit_action,招募,Recruit
+roguelite.town.recruit_invalid,無效的招募資料。,Invalid recruit selection.
+roguelite.town.party_full,隊伍已滿，無法再補位。,Party is already full.
+roguelite.town.already_recruited,這名角色已在隊伍中。,This recruit is already in the party.
+roguelite.town.not_enough_supplies,補給不足，無法完成招募。,Not enough supplies to recruit.
+roguelite.town.recruit_success,新成員已加入本輪遠征。,Recruit joined the expedition.
+roguelite.town.recruit_attributes,屬性,Attributes
+roguelite.town.recruit_equipment,裝備,Equipment
+roguelite.town.recruit_background,背景,Background
+roguelite.town.recruit_equip_none,尚未配裝,No equipped gear
+roguelite.recruit.name_format,{first}・{title},{first} the {title}
+roguelite.recruit.background_format,{opening} {motive} {trait},{opening} {motive} {trait}
+roguelite.recruit.bg.fallback,一位尋求隊伍庇護的旅人。,A traveler looking for a place in the expedition.
+roguelite.recruit.first_name.ash,艾許,Ash
+roguelite.recruit.first_name.bran,布蘭,Bran
+roguelite.recruit.first_name.cora,柯菈,Cora
+roguelite.recruit.first_name.dara,妲菈,Dara
+roguelite.recruit.first_name.evan,伊凡,Evan
+roguelite.recruit.first_name.faye,菲伊,Faye
+roguelite.recruit.first_name.galen,蓋倫,Galen
+roguelite.recruit.first_name.hale,海爾,Hale
+roguelite.recruit.first_name.iona,艾歐娜,Iona
+roguelite.recruit.first_name.jules,裘爾斯,Jules
+roguelite.recruit.title.trail,遠跡者,Trail
+roguelite.recruit.title.watch,守望者,Watch
+roguelite.recruit.title.spark,火花者,Spark
+roguelite.recruit.title.vow,誓約者,Vow
+roguelite.recruit.title.ward,護印者,Ward
+roguelite.recruit.title.gale,疾風者,Gale
+roguelite.recruit.title.ember,餘燼者,Ember
+roguelite.recruit.title.march,行軍者,March
+roguelite.recruit.bg.opening.1,曾在邊境據點值勤，,Once served on border outposts.
+roguelite.recruit.bg.opening.2,曾跟著商隊穿越破碎谷地，,Traveled with caravans through broken valleys.
+roguelite.recruit.bg.opening.3,在舊城廢墟裡學會了自保，,Learned to survive among old city ruins.
+roguelite.recruit.bg.opening.4,自災後就靠接零工維生，,Has lived on odd jobs since the collapse.
+roguelite.recruit.bg.motive.1,如今想靠遠征換一條活路。,now seeks a new chance through this expedition.
+roguelite.recruit.bg.motive.2,現在只求在前線掙到穩定補給。,now fights for steady supplies and a safer tomorrow.
+roguelite.recruit.bg.motive.3,相信爬塔盡頭有能改變局勢的答案。,believes the tower summit holds answers that can shift the war.
+roguelite.recruit.bg.motive.4,願意用這身本事換你們一個突破口。,is ready to trade skill for your next breakthrough.
+roguelite.recruit.bg.trait.1,習慣先觀察地形再出手。,Always studies terrain before committing.
+roguelite.recruit.bg.trait.2,在混戰中仍能維持冷靜節奏。,Keeps a calm tempo in chaotic skirmishes.
+roguelite.recruit.bg.trait.3,偏好把資源留給最關鍵的一擊。,Saves resources for the decisive strike.
+roguelite.recruit.bg.trait.4,與隊友配合時特別重視站位與時機。,Values positioning and timing in team fights.
+roguelite.town.grave_empty,目前還沒有墓碑紀錄。,No gravestones yet.
+roguelite.town.need_party,至少需要兩名隊員才能出發。,At least two units are needed before departing.
+roguelite.tower.title,爬塔分支地圖,Tower Route Map
+roguelite.tower.enter,進入節點,Enter Node
+roguelite.tower.back_town,返回城鎮,Return to Town
+roguelite.tower.status_hint,每一層只能選擇一條分支，請先看清風險與回報。,Each floor only allows one branch, so compare risks and rewards before committing.
+roguelite.tower.no_selection,尚未選擇節點,No Node Selected
+roguelite.tower.no_selection_desc,從地圖上選一個可進入的節點查看詳情。,Select an available node from the map to inspect it.
+roguelite.tower.node_locked,這條路線尚未解鎖。,This route is not available yet.
+roguelite.tower.node_missing,找不到節點資料。,Node data is missing.
+roguelite.node.type.battle,一般戰鬥,Battle
+roguelite.node.type.event,事件,Event
+roguelite.node.type.supply,補給,Supply
+roguelite.node.type.elite,精英,Elite
+roguelite.node.type.boss,首領,Boss
+roguelite.node.status.completed,已完成,Completed
+roguelite.node.status.available,可前往,Available
+roguelite.node.status.locked,未開啟,Locked
+roguelite.node.battle_vanguard.title,前衛巡剿,Vanguard Sweep
+roguelite.node.battle_vanguard.desc,主線戰鬥。敵方正在前方壓縮通道，勝利後可穩定獲得補給。,Mainline battle. The enemy is squeezing the lane ahead and victory secures steady supplies.
+roguelite.node.event_embers.title,餘燼線索,Ember Clue
+roguelite.node.event_embers.desc,事件節點。追查燃燒痕跡，可能帶回免費補位人選的情報。,Event node. Follow the burnt trail for a chance to secure a future replacement recruit.
+roguelite.node.supply_cache.title,前哨補給,Forward Supply Cache
+roguelite.node.supply_cache.desc,補給節點。回收前線物資，能減輕後續路線壓力。,Supply node. Recover cached gear to reduce pressure on later floors.
+roguelite.node.elite_gate.title,精英封鎖,Elite Gatehold
+roguelite.node.elite_gate.desc,精英戰。高壓守軍堵住關口，但掉落更厚實的裝備回報。,Elite battle. A hardened guard line blocks the gate but offers stronger gear on victory.
+roguelite.node.battle_ruins.title,裂牆伏兵,Ruins Ambush
+roguelite.node.battle_ruins.desc,分支戰鬥。狹窄遺跡逼迫你善用位移與範圍輸出。,Branch battle. The tight ruins punish poor positioning and reward displacement play.
+roguelite.node.battle_marsh.title,泥沼截擊,Marsh Intercept
+roguelite.node.battle_marsh.desc,分支戰鬥。潮濕地形讓地表連鎖更容易引爆。,Branch battle. Wet ground makes elemental surface chains easier to exploit.
+roguelite.node.boss_sanctum.title,首領祭壇,Boss Sanctum
+roguelite.node.boss_sanctum.desc,首領戰。擊穿祭壇守軍後，本輪遠征立即結算回城。,Boss battle. Break the sanctum defense and the expedition returns to town for resolution.
+roguelite.draft.title,關後三選一,Post-floor Draft
+roguelite.draft.subtitle,從三種方向中選一個，決定下一段構築重心。,Choose one of three directions to shape the next stretch of the build.
+roguelite.draft.pick,選擇此項,Take This
+roguelite.draft.empty,目前沒有待選的 Draft。,No draft choices are waiting.
+roguelite.draft.invalid,這個 Draft 選項已失效。,That draft choice is no longer available.
+roguelite.draft.applied,本次成長已套用。,Draft option applied.
+roguelite.draft.category.growth,角色成長,Growth
+roguelite.draft.category.equipment,裝備選項,Equipment
+roguelite.draft.category.skill,技能選項,Skill
+roguelite.draft.growth_eir_vanguard.title,鋼壁前衛,Steel Vanguard
+roguelite.draft.growth_eir_vanguard.desc,強化艾爾的前線承傷與反擊能力：生命、攻擊、防禦同步提升。,Empower Eir's frontline staying power with a bump to HP, attack, and defense.
+roguelite.draft.growth_lena_tempest.title,雷火轉向,Stormcasting Pivot
+roguelite.draft.growth_lena_tempest.desc,強化蓮娜的輸出與節奏：攻擊、智力、速度上升。,Sharpen Lena's tempo and damage with higher attack, intellect, and speed.
+roguelite.draft.growth_lyra_bastion.title,聖壁守序,Sanctified Bastion
+roguelite.draft.growth_lyra_bastion.desc,若隊伍有萊拉修女，補上治療與站場能力。,If Sister Lyra is present, reinforce her durability and support throughput.
+roguelite.draft.growth_kade_flanker.title,迂迴突襲,Flanking Surge
+roguelite.draft.growth_kade_flanker.desc,若隊伍有凱德，讓他更快切入側翼與收割殘局。,If Kade is present, give him more reach and dexterity for side-route kills.
+roguelite.draft.equip_battle_axe.title,戰斧補給,Axe Cache
+roguelite.draft.equip_battle_axe.desc,加入一把高風險高爆發的戰斧，偏向前排換血與推擊節奏。,Add a battle axe for high-risk burst and stronger frontline trades.
+roguelite.draft.equip_storm_bow.title,暴風長弓,Storm Bow Stash
+roguelite.draft.equip_storm_bow.desc,加入一把暴風長弓，讓隊伍更容易轉向中遠距構築。,Add a Storm Bow to pivot the team toward mid-long range pressure.
+roguelite.draft.equip_prayer_beads.title,祈禱念珠,Prayer Beads
+roguelite.draft.equip_prayer_beads.desc,加入一串祈禱念珠，補強支援與穩定續航。,Add prayer beads to stabilize support tools and sustain.
+roguelite.draft.skill_push.title,推擊戰術,Force Push Doctrine
+roguelite.draft.skill_push.desc,讓戰士獲得推擊，換取更強的控位與地形壓制能力。,Teach the warrior Force Push for stronger space control and terrain punishment.
+roguelite.draft.skill_thunder_lance.title,導雷槍協定,Thunder Lance Protocol
+roguelite.draft.skill_thunder_lance.desc,讓法師獲得導雷槍，支援地表連鎖與遠距穿線。,Teach the mage Thunder Lance for line pressure and surface chaining.
+roguelite.draft.skill_holy_mend.title,聖療補位,Holy Mend Reserve
+roguelite.draft.skill_holy_mend.desc,讓牧師獲得聖療術，補足單點急救手段。,Teach the cleric Holy Mend to secure focused emergency healing.
+roguelite.draft.skill_hook_pull.title,鉤索牽引,Hook Pull Drill
+roguelite.draft.skill_hook_pull.desc,讓盜賊獲得鉤索牽引，便於抓位與集火。,Teach the rogue Hook Pull to create picks and focus-fire setups.
+roguelite.battle.return_draft,查看本層 Draft,Review Draft
+roguelite.battle.return_town,返回城鎮,Return to Town
+roguelite.battle.opening.note,前線巡剿將測試目前隊伍的基本站位與火力配置。,The opening sweep tests the party's baseline formation and damage plan.
+roguelite.battle.ruin.note,狹窄遺跡更適合位移與地表組合技能。,The ruin ambush favors displacement and surface-combo play.
+roguelite.battle.elite.note,精英守軍更硬，請預留控位與集中輸出工具。,Elite guards are sturdier, so preserve control and burst tools.
+roguelite.battle.boss.note,首領戰前請確認隊伍已有明確的破陣節奏。,Confirm the team has a defined boss-break plan before this fight.
+roguelite.recruit.player_sister_lyra.desc,穩定的單點治療與水域轉化，適合補強續戰力。,Reliable healing and water conversion for steadier sustain.
+roguelite.recruit.player_kade.desc,高機動側襲者，適合接管落單目標與收尾。,A mobile flanker suited to isolating stragglers and finishing kills.
+roguelite.recruit.npc_ranger.desc,射程與移動都不差，能彌補中距火力空缺。,Solid range and mobility make the ranger a clean mid-range filler.
+roguelite.recruit.npc_forager.desc,數值均衡，適合在資源不足時補齊隊伍人數。,Balanced stats make the forager a flexible low-cost filler.
+roguelite.recruit.npc_courier.desc,速度出色，適合快速佔位與補刀。,Excellent speed helps with tempo plays, reach, and clean-up turns.
+roguelite.recruit.npc_watchtower_guard.desc,耐久扎實，能臨時扛住前線壓力。,Durable enough to temporarily anchor the frontline.
+roguelite.recruit.bonus.desc,通關後願意加入下一輪遠征的額外補位人選。,A bonus recruit willing to join the next expedition.
+roguelite.grave_buff.warrior_veteran.title,鐵牆遺訓,Iron Wall Legacy
+roguelite.grave_buff.warrior_veteran.desc,前輩戰士的意志庇護全隊，防禦力 +2。,The veteran warrior's unyielding will shields the party. DEF +2.
+roguelite.grave_buff.warrior_specialist.title,劍術傳承,Blade Techniques Inherited
+roguelite.grave_buff.warrior_specialist.desc,技藝精湛的戰士遺下深厚心法，全隊最大HP +6。,The warrior's mastery over combat endures in the party. Max HP +6.
+roguelite.grave_buff.warrior_fallen.title,戰士之魂,Warrior's Soul
+roguelite.grave_buff.warrior_fallen.desc,戰士的鬥志長存，全隊防禦力 +1。,The warrior's fighting spirit lives on. DEF +1.
+roguelite.grave_buff.cleric_veteran.title,聖光庇佑,Sacred Light Blessing
+roguelite.grave_buff.cleric_veteran.desc,久歷戰場的牧師以殘存聖力護衛同伴，全隊最大HP +8。,The veteran cleric's lingering prayer shields all. Max HP +8.
+roguelite.grave_buff.cleric_fallen.title,療癒印記,Lingering Heal
+roguelite.grave_buff.cleric_fallen.desc,牧師的祈禱化為無形庇護，全隊最大HP +4。,The cleric's prayers leave a gentle protective blessing. Max HP +4.
+roguelite.grave_buff.rogue_veteran.title,暗影人脈,Shadow Network
+roguelite.grave_buff.rogue_veteran.desc,此盜賊生前廣佈人脈，城鎮多出一名招募候選人。,The veteran rogue's vast contacts expand your recruit options by 1.
+roguelite.grave_buff.rogue_fallen.title,街頭遺金,Street-Earned Coin
+roguelite.grave_buff.rogue_fallen.desc,盜賊暗藏的財貨歸入補給，開局補給 +8。,The rogue's hidden stash adds to starting supplies. Supplies +8.
+roguelite.grave_buff.archer_veteran.title,老手勘查,Veteran Survey
+roguelite.grave_buff.archer_veteran.desc,此弓手繪製了翔實地形圖，開局補給 +18。,The veteran archer's meticulous scouting maps yield rich supplies. Supplies +18.
+roguelite.grave_buff.archer_fallen.title,弓手預備糧,Scout's Rations
+roguelite.grave_buff.archer_fallen.desc,弓手隨行乾糧留與後人，開局補給 +10。,The archer's trail rations are left for those who follow. Supplies +10.
+roguelite.grave_buff.mage_veteran.title,魔法結晶,Magic Crystallized
+roguelite.grave_buff.mage_veteran.desc,歷練深厚的法師死後留下結晶魔力，全隊攻擊力 +2。,The veteran mage's power crystallizes into combat energy. ATK +2.
+roguelite.grave_buff.mage_fallen.title,秘術洞察,Arcane Insight
+roguelite.grave_buff.mage_fallen.desc,法師的天眼預知敵人動向，全隊速度 +1。,The mage's prescience about enemy movements lingers. SPD +1.
+roguelite.grave_buff.default.title,英靈餘韻,Lingering Spirit
+roguelite.grave_buff.default.desc,這位英靈的戰志持續激勵同伴，全隊攻擊力 +1。,This hero's fighting spirit continues to inspire the party. ATK +1.

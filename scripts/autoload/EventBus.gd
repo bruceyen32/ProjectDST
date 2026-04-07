@@ -357,6 +357,47 @@ func ensure_party_loadout_state(unit_data_by_id: Dictionary) -> void:
 			if unit_data != null:
 				unit_data.inventory = _party_inventories[uid]
 
+func reset_party_loadout_state(party_unit_ids: Array = []) -> void:
+	_party_inventories.clear()
+	_party_shared_bag_items.clear()
+	_party_loadout_initialized = false
+	set_party_unit_ids(party_unit_ids)
+	_seed_shared_bag_from_equipment_catalog()
+	_party_loadout_initialized = true
+	_ensure_starter_bag_items()
+
+func set_party_unit_ids(unit_ids: Array) -> void:
+	var normalized := PackedStringArray()
+	var keep: Dictionary = {}
+	for raw in unit_ids:
+		var uid := String(raw).strip_edges().to_lower()
+		if uid.is_empty() or keep.has(uid):
+			continue
+		keep[uid] = true
+		normalized.append(uid)
+	_party_unit_ids = normalized
+	for existing_id in _party_inventories.keys():
+		if not keep.has(String(existing_id)):
+			_party_inventories.erase(existing_id)
+
+func add_party_unit_id(unit_id: String) -> void:
+	var uid := unit_id.strip_edges().to_lower()
+	if uid.is_empty() or _party_unit_ids.has(uid):
+		return
+	_party_unit_ids.append(uid)
+	if not _party_inventories.has(uid):
+		_party_inventories[uid] = InventoryClass.new()
+
+func remove_party_unit_id(unit_id: String) -> void:
+	var uid := unit_id.strip_edges().to_lower()
+	if uid.is_empty():
+		return
+	_party_unit_ids.erase(uid)
+	_party_inventories.erase(uid)
+
+func has_party_unit_id(unit_id: String) -> bool:
+	return _party_unit_ids.has(unit_id.strip_edges().to_lower())
+
 func get_party_unit_ids() -> PackedStringArray:
 	return _party_unit_ids.duplicate()
 
@@ -369,6 +410,12 @@ func set_party_shared_bag_items(items: Array) -> void:
 		var id := String(item).strip_edges().to_lower()
 		if not id.is_empty():
 			_party_shared_bag_items.append(id)
+
+func add_party_shared_bag_item(item_id: String) -> void:
+	var normalized := item_id.strip_edges().to_lower()
+	if normalized.is_empty() or _party_shared_bag_items.has(normalized):
+		return
+	_party_shared_bag_items.append(normalized)
 
 func get_party_inventory(unit_id: String) -> InventoryClass:
 	var uid := unit_id.strip_edges().to_lower()

@@ -48,6 +48,8 @@ var _ap_dot_labels: Array[Label] = []
 var _last_battle_winner: String = ""
 var _victory_return_scene_path: String = ""
 var _victory_return_button_text: String = "返回選單"
+var _defeat_return_scene_path: String = ""
+var _defeat_return_button_text: String = "返回選單"
 var _btn_loadout: Button = null
 var _active_loadout_overlay: PartyLoadoutOverlay = null
 var _skill_tooltip_panel: PanelContainer = null
@@ -240,10 +242,15 @@ func _on_btn_delay_action() -> void:
 		battle_manager.request_delay_action()
 
 func _on_btn_restart() -> void:
-	if _last_battle_winner == "player" and not _victory_return_scene_path.is_empty():
-		var error := get_tree().change_scene_to_file(_victory_return_scene_path)
+	var return_scene_path := ""
+	if _last_battle_winner == "player":
+		return_scene_path = _victory_return_scene_path
+	elif _last_battle_winner == "enemy":
+		return_scene_path = _defeat_return_scene_path
+	if not return_scene_path.is_empty():
+		var error := get_tree().change_scene_to_file(return_scene_path)
 		if error != OK:
-			push_error("Failed to return to %s (error %d)" % [_victory_return_scene_path, error])
+			push_error("Failed to return to %s (error %d)" % [return_scene_path, error])
 		return
 	get_tree().reload_current_scene()
 
@@ -452,6 +459,10 @@ func set_victory_return(scene_path: String, button_text: String = "返回選單"
 	_victory_return_scene_path = scene_path
 	_victory_return_button_text = button_text
 
+func set_defeat_return(scene_path: String, button_text: String = "返回選單") -> void:
+	_defeat_return_scene_path = scene_path
+	_defeat_return_button_text = button_text
+
 func _on_battle_ended(winner: String) -> void:
 	_last_battle_winner = winner
 	action_panel.visible = false
@@ -464,7 +475,7 @@ func _on_battle_ended(winner: String) -> void:
 	else:
 		result_label.text = "敗北..."
 		result_label.add_theme_color_override("font_color", Color.RED)
-		btn_restart.text = "重新開始"
+		btn_restart.text = _defeat_return_button_text if not _defeat_return_scene_path.is_empty() else "重新開始"
 
 # ═══════════════════════════════════════════════════════════════
 #  輔助函數

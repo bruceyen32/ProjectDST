@@ -1,0 +1,99 @@
+[
+  {
+    "id": "entry",
+    "type": "start",
+    "floor": 0,
+    "x": 0,
+    "y": 0,
+    "next": ["battle_vanguard", "event_embers", "supply_cache"]
+  },
+  {
+    "id": "battle_vanguard",
+    "type": "battle",
+    "floor": 1,
+    "x": 0,
+    "y": 0,
+    "prev": ["entry"],
+    "next": ["elite_gate"],
+    "battle_profile_id": "opening_skirmish",
+    "title_key": "roguelite.node.battle_vanguard.title",
+    "desc_key": "roguelite.node.battle_vanguard.desc",
+    "rewards": {"supplies": 10}
+  },
+  {
+    "id": "event_embers",
+    "type": "event",
+    "floor": 1,
+    "x": 1,
+    "y": 0,
+    "prev": ["entry"],
+    "next": ["battle_ruins"],
+    "title_key": "roguelite.node.event_embers.title",
+    "desc_key": "roguelite.node.event_embers.desc",
+    "rewards": {"supplies": 8, "bonus_recruit_unit_id": "npc_scout_wounded"}
+  },
+  {
+    "id": "supply_cache",
+    "type": "supply",
+    "floor": 1,
+    "x": 2,
+    "y": 0,
+    "prev": ["entry"],
+    "next": ["battle_marsh"],
+    "title_key": "roguelite.node.supply_cache.title",
+    "desc_key": "roguelite.node.supply_cache.desc",
+    "rewards": {"supplies": 14, "bag_item": "field_boots"}
+  },
+  {
+    "id": "elite_gate",
+    "type": "elite",
+    "floor": 2,
+    "x": 0,
+    "y": 1,
+    "prev": ["battle_vanguard"],
+    "next": ["boss_sanctum"],
+    "battle_profile_id": "elite_guard",
+    "title_key": "roguelite.node.elite_gate.title",
+    "desc_key": "roguelite.node.elite_gate.desc",
+    "rewards": {"supplies": 16, "bag_item": "battle_axe"}
+  },
+  {
+    "id": "battle_ruins",
+    "type": "battle",
+    "floor": 2,
+    "x": 1,
+    "y": 1,
+    "prev": ["event_embers"],
+    "next": ["boss_sanctum"],
+    "battle_profile_id": "ruin_ambush",
+    "title_key": "roguelite.node.battle_ruins.title",
+    "desc_key": "roguelite.node.battle_ruins.desc",
+    "rewards": {"supplies": 12, "bag_item": "focus_charm"}
+  },
+  {
+    "id": "battle_marsh",
+    "type": "battle",
+    "floor": 2,
+    "x": 2,
+    "y": 1,
+    "prev": ["supply_cache"],
+    "next": ["boss_sanctum"],
+    "battle_profile_id": "opening_skirmish",
+    "title_key": "roguelite.node.battle_marsh.title",
+    "desc_key": "roguelite.node.battle_marsh.desc",
+    "rewards": {"supplies": 12, "bag_item": "storm_bow"}
+  },
+  {
+    "id": "boss_sanctum",
+    "type": "boss",
+    "floor": 3,
+    "x": 1,
+    "y": 2,
+    "prev": ["elite_gate", "battle_ruins", "battle_marsh"],
+    "next": [],
+    "battle_profile_id": "boss_gate",
+    "title_key": "roguelite.node.boss_sanctum.title",
+    "desc_key": "roguelite.node.boss_sanctum.desc",
+    "rewards": {"supplies": 20, "bonus_recruit_unit_id": "npc_ruins_scavenger"}
+  }
+]

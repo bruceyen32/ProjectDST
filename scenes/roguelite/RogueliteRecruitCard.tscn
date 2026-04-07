@@ -1,0 +1,101 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/roguelite/RogueliteRecruitCard.gd" id="1_script"]
+
+[node name="RogueliteRecruitCard" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 186)
+script = ExtResource("1_script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="RootHBox" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LeftVBox" type="VBoxContainer" parent="Margin/RootHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="TopRow" type="HBoxContainer" parent="Margin/RootHBox/LeftVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="Margin/RootHBox/LeftVBox/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Recruit Name"
+
+[node name="ClassLabel" type="Label" parent="Margin/RootHBox/LeftVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+modulate = Color(0.78, 0.84, 0.92, 1)
+text = "Class"
+
+[node name="BackgroundLabel" type="Label" parent="Margin/RootHBox/LeftVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+size_flags_vertical = 3
+text = "Background"
+
+[node name="RightVBox" type="VBoxContainer" parent="Margin/RootHBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(340, 0)
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="SkillsTitle" type="Label" parent="Margin/RootHBox/RightVBox"]
+layout_mode = 2
+modulate = Color(0.74, 0.78, 0.86, 1)
+text = "Skills"
+
+[node name="SkillValueLabel" type="Label" parent="Margin/RootHBox/RightVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "-"
+
+[node name="AttrTitle" type="Label" parent="Margin/RootHBox/RightVBox"]
+layout_mode = 2
+modulate = Color(0.74, 0.78, 0.86, 1)
+text = "Attributes"
+
+[node name="AttrValueLabel" type="Label" parent="Margin/RootHBox/RightVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="EquipTitle" type="Label" parent="Margin/RootHBox/RightVBox"]
+layout_mode = 2
+modulate = Color(0.74, 0.78, 0.86, 1)
+text = "Equipment"
+
+[node name="EquipValueLabel" type="Label" parent="Margin/RootHBox/RightVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+size_flags_vertical = 3
+text = "-"
+
+[node name="BottomRow" type="HBoxContainer" parent="Margin/RootHBox/RightVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CostLabel" type="Label" parent="Margin/RootHBox/RightVBox/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cost"
+
+[node name="RecruitButton" type="Button" parent="Margin/RootHBox/RightVBox/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Recruit"

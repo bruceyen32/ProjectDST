@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://ct3intqa1ergq"
+
+[deps]
+
+files=["res://resources/roguelite/roguelite_gravestone_buff_rules.class.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.achievement.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.en.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.title.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.desc.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.buff.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.buff.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.buff.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.en.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.en.translation"]
+
+source_file="res://resources/roguelite/roguelite_gravestone_buff_rules.csv"
+dest_files=["res://resources/roguelite/roguelite_gravestone_buff_rules.class.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.achievement.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.en.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.title.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.desc.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.buff.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.buff.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.buff.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.en.translation", "res://resources/roguelite/roguelite_gravestone_buff_rules.en.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

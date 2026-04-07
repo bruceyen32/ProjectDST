@@ -3,127 +3,127 @@
   "display_name": "邊境路線原型",
   "start_node": "camp",
   "default_move_cost": {
-    "supplies": 1,
-    "time": 1
+	"supplies": 1,
+	"time": 1
   },
   "nodes": [
-    {
-      "id": "camp",
-      "name": "前線營地",
-      "type": "town",
-      "x": 0,
-      "y": 0,
-      "description": "簡陋營地裡，斥候回報舊城門附近有敵軍活動。",
-      "neighbors": [
-        "crossroad",
-        {
-          "to": "ruins",
-          "cost": {"supplies": 2, "time": 1},
-          "path_events": [
-            {
-              "event_id": "ambush_scouts",
-              "pool": "ruins_route",
-              "weight": 2,
-              "chance": 0.4
-            },
-            {
-              "event_id": "quiet_travel",
-              "pool": "ruins_route",
-              "weight": 1
-            }
-          ]
-        }
-      ],
-      "node_events": [
-        {
-          "event_id": "camp_resupply"
-        }
-      ]
-    },
-    {
-      "id": "crossroad",
-      "name": "塵土岔路",
-      "type": "wild",
-      "x": 1,
-      "y": 0,
-      "description": "岔路分向森林與石牆據點，地上滿是車轍痕跡。",
-      "neighbors": [
-        "camp",
-        "watchtower",
+	{
+	  "id": "camp",
+	  "name": "前線營地",
+	  "type": "town",
+	  "x": 0,
+	  "y": 0,
+	  "description": "簡陋營地裡，斥候回報舊城門附近有敵軍活動。",
+	  "neighbors": [
+		"crossroad",
+		{
+		  "to": "ruins",
+		  "cost": {"supplies": 2, "time": 1},
+		  "path_events": [
+			{
+			  "event_id": "ambush_scouts",
+			  "pool": "ruins_route",
+			  "weight": 2,
+			  "chance": 0.4
+			},
+			{
+			  "event_id": "quiet_travel",
+			  "pool": "ruins_route",
+			  "weight": 1
+			}
+		  ]
+		}
+	  ],
+	  "node_events": [
+		{
+		  "event_id": "camp_resupply"
+		}
+	  ]
+	},
+	{
+	  "id": "crossroad",
+	  "name": "塵土岔路",
+	  "type": "wild",
+	  "x": 1,
+	  "y": 0,
+	  "description": "岔路分向森林與石牆據點，地上滿是車轍痕跡。",
+	  "neighbors": [
+		"camp",
+		"watchtower",
         "forest"
-      ]
-    },
-    {
-      "id": "ruins",
-      "name": "沉陷遺跡",
-      "type": "encounter",
-      "x": 0,
-      "y": 1,
-      "description": "殘破廳堂裡還有舊油罐與鬆動地板。",
-      "neighbors": [
-        "camp",
-        {
-          "to": "gate",
-          "cost": {"supplies": 1, "time": 2},
-          "path_events": [
-            {
-              "event_id": "oil_setup"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "watchtower",
-      "name": "殘破瞭望塔",
-      "type": "encounter",
-      "x": 2,
-      "y": 0,
-      "description": "高處視野可看見城門周邊巡邏路線。",
-      "neighbors": [
-        "crossroad",
+	  ]
+	},
+	{
+	  "id": "ruins",
+	  "name": "沉陷遺跡",
+	  "type": "encounter",
+	  "x": 0,
+	  "y": 1,
+	  "description": "殘破廳堂裡還有舊油罐與鬆動地板。",
+	  "neighbors": [
+		"camp",
+		{
+		  "to": "gate",
+		  "cost": {"supplies": 1, "time": 2},
+		  "path_events": [
+			{
+			  "event_id": "oil_setup"
+			}
+		  ]
+		}
+	  ]
+	},
+	{
+	  "id": "watchtower",
+	  "name": "殘破瞭望塔",
+	  "type": "encounter",
+	  "x": 2,
+	  "y": 0,
+	  "description": "高處視野可看見城門周邊巡邏路線。",
+	  "neighbors": [
+		"crossroad",
         "gate"
-      ],
-      "node_events": [
-        {
-          "event_id": "tower_intel"
-        }
-      ]
-    },
-    {
-      "id": "forest",
-      "name": "黑松林",
-      "type": "wild",
-      "x": 1,
-      "y": 1,
-      "description": "霧氣中的松林藏著獵人與零散補給。",
-      "neighbors": [
-        "crossroad",
+	  ],
+	  "node_events": [
+		{
+		  "event_id": "tower_intel"
+		}
+	  ]
+	},
+	{
+	  "id": "forest",
+	  "name": "黑松林",
+	  "type": "wild",
+	  "x": 1,
+	  "y": 1,
+	  "description": "霧氣中的松林藏著獵人與零散補給。",
+	  "neighbors": [
+		"crossroad",
         "gate"
-      ],
-      "node_events": [
-        {
-          "event_id": "forest_cache"
-        }
-      ]
-    },
-    {
-      "id": "gate",
-      "name": "鐵門外圍",
-      "type": "stronghold",
-      "x": 2,
-      "y": 1,
-      "description": "狹窄城門與積水壕溝後方已列陣待戰。",
-      "neighbors": [
-        "watchtower",
-        "forest",
+	  ],
+	  "node_events": [
+		{
+		  "event_id": "forest_cache"
+		}
+	  ]
+	},
+	{
+	  "id": "gate",
+	  "name": "鐵門外圍",
+	  "type": "stronghold",
+	  "x": 2,
+	  "y": 1,
+	  "description": "狹窄城門與積水壕溝後方已列陣待戰。",
+	  "neighbors": [
+		"watchtower",
+		"forest",
         "ruins"
-      ],
-      "node_events": [
-        {
-          "event_id": "gate_dialogue_entry"
-        }
-      ]
-    }
+	  ],
+	  "node_events": [
+		{
+		  "event_id": "gate_dialogue_entry"
+		}
+	  ]
+	}
   ]
 }

@@ -1,0 +1,267 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/roguelite/RogueliteTownScene.gd" id="1_script"]
+
+[node name="RogueliteTownScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.94, 0.91, 0.82, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="RootVBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Margin/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "Roguelite Expedition"
+
+[node name="SuppliesLabel" type="Label" parent="Margin/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Supplies"
+
+[node name="StartRunButton" type="Button" parent="Margin/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Next Expedition"
+
+[node name="DepartButton" type="Button" parent="Margin/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Depart"
+
+[node name="MenuButton" type="Button" parent="Margin/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Return to Menu"
+
+[node name="SummaryLabel" type="Label" parent="Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Summary"
+
+[node name="LocationRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TavernButton" type="Button" parent="Margin/RootVBox/LocationRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tavern"
+
+[node name="ChurchButton" type="Button" parent="Margin/RootVBox/LocationRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Church"
+
+[node name="ShopButton" type="Button" parent="Margin/RootVBox/LocationRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Shop"
+
+[node name="SectionStack" type="Control" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 520)
+
+[node name="TavernSection" type="PanelContainer" parent="Margin/RootVBox/SectionStack"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TavernMargin" type="MarginContainer" parent="Margin/RootVBox/SectionStack/TavernSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="TavernHBox" type="HBoxContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PartyColumn" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+theme_override_constants/separation = 8
+
+[node name="PartyTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/PartyColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Current Party"
+
+[node name="PartyScroll" type="ScrollContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/PartyColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PartyList" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/PartyColumn/PartyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="RecruitColumn" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+theme_override_constants/separation = 8
+
+[node name="RecruitTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/RecruitColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Town Recruit"
+
+[node name="RecruitHintLabel" type="Label" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/RecruitColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Recruit hint"
+
+[node name="EmptyRecruitLabel" type="Label" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/RecruitColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+autowrap_mode = 3
+text = "No candidates"
+
+[node name="RecruitScroll" type="ScrollContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/RecruitColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RecruitList" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/TavernSection/TavernMargin/TavernHBox/RecruitColumn/RecruitScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ChurchSection" type="PanelContainer" parent="Margin/RootVBox/SectionStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ChurchMargin" type="MarginContainer" parent="Margin/RootVBox/SectionStack/ChurchSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="ChurchVBox" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LegacyTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Hero Cemetery"
+
+[node name="LegacyScroll" type="ScrollContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LegacyList" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox/LegacyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="GraveTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Awaiting Burial"
+
+[node name="GraveScroll" type="ScrollContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GraveList" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox/GraveScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShopSection" type="PanelContainer" parent="Margin/RootVBox/SectionStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ShopMargin" type="MarginContainer" parent="Margin/RootVBox/SectionStack/ShopSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="ShopVBox" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ShopSection/ShopMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ShopTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/ShopSection/ShopMargin/ShopVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Town Shop"
+
+[node name="ShopDescLabel" type="Label" parent="Margin/RootVBox/SectionStack/ShopSection/ShopMargin/ShopVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Open loadout to equip your party and rebalance before departure."
+
+[node name="LoadoutButton" type="Button" parent="Margin/RootVBox/SectionStack/ShopSection/ShopMargin/ShopVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Open Loadout"

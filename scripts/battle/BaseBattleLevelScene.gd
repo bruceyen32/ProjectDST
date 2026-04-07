@@ -15,6 +15,7 @@ const UNIT_SCENE = preload("res://scenes/units/BattleUnit.tscn")
 const UNIT_DATA_CSV = "res://resources/units/unit_data.csv"
 const RNG_SETTINGS_CFG = "res://resources/config/random_generator_settings.cfg"
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
+const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerator.gd")
@@ -95,12 +96,14 @@ func _ready() -> void:
 	if _unit_data_by_id.is_empty():
 		push_error("No unit data loaded from CSV: %s" % UNIT_DATA_CSV)
 		return
+	_consume_runtime_combat_init_payload()
+	_inject_runtime_unit_data(_runtime_combat_init_payload.get("runtime_unit_data", {}))
+	_apply_runtime_party_unit_states(_runtime_combat_init_payload.get("player_unit_states", {}))
 	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
 		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 	_load_rng_settings()
 
 	_apply_level_and_redraw()
-	_consume_runtime_combat_init_payload()
 	input_handler.grid = iso_grid
 	_center_camera_to_map()
 
@@ -129,6 +132,103 @@ func _consume_runtime_combat_init_payload() -> void:
 	if typeof(payload) != TYPE_DICTIONARY:
 		return
 	_runtime_combat_init_payload = payload
+
+func _apply_runtime_party_unit_states(raw_states: Variant) -> void:
+	if typeof(raw_states) != TYPE_DICTIONARY:
+		return
+	for unit_id_variant in raw_states.keys():
+		var unit_id := String(unit_id_variant).strip_edges().to_lower()
+		if unit_id.is_empty() or not _unit_data_by_id.has(unit_id):
+			continue
+		var state_raw: Variant = raw_states[unit_id_variant]
+		if typeof(state_raw) != TYPE_DICTIONARY:
+			continue
+		var original: UnitData = _unit_data_by_id[unit_id]
+		if original == null:
+			continue
+		var copy: UnitData = original.duplicate(true)
+		var state: Dictionary = state_raw
+		var stat_bonus: Dictionary = state.get("stat_bonus", {})
+		copy.max_hp += int(stat_bonus.get("max_hp", 0))
+		copy.attack += int(stat_bonus.get("attack", 0))
+		copy.defense += int(stat_bonus.get("defense", 0))
+		copy.move_range += int(stat_bonus.get("move_range", 0))
+		copy.speed += int(stat_bonus.get("speed", 0))
+		copy.str_stat += int(stat_bonus.get("str", 0))
+		copy.dex_stat += int(stat_bonus.get("dex", 0))
+		copy.con_stat += int(stat_bonus.get("con", 0))
+		copy.int_stat += int(stat_bonus.get("int", 0))
+		copy.wis_stat += int(stat_bonus.get("wis", 0))
+		copy.cha_stat += int(stat_bonus.get("cha", 0))
+		var bonus_skill_ids: Variant = state.get("bonus_skill_ids", [])
+		if typeof(bonus_skill_ids) == TYPE_ARRAY:
+			for raw_skill_id in bonus_skill_ids:
+				var skill_id := String(raw_skill_id).strip_edges().to_lower()
+				if skill_id == "":
+					continue
+				var skill = SkillDataCsvLoader.load_skill(skill_id)
+				if skill != null:
+					copy.equipment_skills.append(skill)
+		_unit_data_by_id[unit_id] = copy
+
+func _inject_runtime_unit_data(raw_units: Variant) -> void:
+	if typeof(raw_units) != TYPE_DICTIONARY:
+		return
+	for unit_id_variant in raw_units.keys():
+		var unit_id := String(unit_id_variant).strip_edges().to_lower()
+		if unit_id == "":
+			continue
+		var raw_data: Variant = raw_units[unit_id_variant]
+		if typeof(raw_data) != TYPE_DICTIONARY:
+			continue
+		var unit_data: UnitData = _deserialize_runtime_unit_data(raw_data as Dictionary)
+		if unit_data != null:
+			_unit_data_by_id[unit_id] = unit_data
+
+func _deserialize_runtime_unit_data(raw: Dictionary):
+	var unit_data := UnitData.new()
+	unit_data.unit_name = String(raw.get("unit_name", "Recruit"))
+	unit_data.unit_name_key = ""
+	unit_data.class_id = String(raw.get("class_id", ""))
+	unit_data.team = int(raw.get("team", 0))
+	unit_data.max_hp = int(raw.get("max_hp", 72))
+	unit_data.attack = int(raw.get("attack", 12))
+	unit_data.defense = int(raw.get("defense", 3))
+	unit_data.move_range = int(raw.get("move_range", 4))
+	unit_data.attack_range = int(raw.get("attack_range", 1))
+	unit_data.jump_height = int(raw.get("jump_height", 2))
+	unit_data.max_ap = int(raw.get("max_ap", 6))
+	unit_data.ap_per_turn = int(raw.get("ap_per_turn", 4))
+	unit_data.move_ap_cost = int(raw.get("move_ap_cost", 1))
+	unit_data.move_rate = int(raw.get("move_rate", 1))
+	unit_data.speed = int(raw.get("speed", 10))
+	unit_data.str_stat = int(raw.get("str", 8))
+	unit_data.dex_stat = int(raw.get("dex", 8))
+	unit_data.con_stat = int(raw.get("con", 8))
+	unit_data.int_stat = int(raw.get("int", 8))
+	unit_data.wis_stat = int(raw.get("wis", 8))
+	unit_data.cha_stat = int(raw.get("cha", 8))
+	var raw_skill_ids: Variant = raw.get("skill_ids", [])
+	if typeof(raw_skill_ids) == TYPE_ARRAY:
+		for raw_skill_id in raw_skill_ids:
+			var skill_id := String(raw_skill_id).strip_edges().to_lower()
+			if skill_id == "":
+				continue
+			var skill = SkillDataCsvLoader.load_skill(skill_id)
+			if skill != null:
+				unit_data.skills.append(skill)
+	var inventory := Inventory.new()
+	var raw_items: Variant = raw.get("inventory_items", [])
+	if typeof(raw_items) == TYPE_ARRAY:
+		for raw_item in raw_items:
+			var item_id := String(raw_item).strip_edges().to_lower()
+			if item_id != "":
+				inventory.add_item(item_id)
+	var raw_slots: Variant = raw.get("equipped_slots", {})
+	if typeof(raw_slots) == TYPE_DICTIONARY:
+		inventory.equipped_slots = (raw_slots as Dictionary).duplicate(true)
+	unit_data.inventory = inventory
+	return unit_data
 
 func _apply_runtime_combat_init_payload() -> void:
 	if _runtime_combat_init_payload.is_empty():

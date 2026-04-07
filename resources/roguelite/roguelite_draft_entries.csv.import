@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dcknye2l0kdvm"
+
+[deps]
+
+files=["res://resources/roguelite/roguelite_draft_entries.category.translation", "res://resources/roguelite/roguelite_draft_entries.title.translation", "res://resources/roguelite/roguelite_draft_entries.desc.translation", "res://resources/roguelite/roguelite_draft_entries.effect.translation", "res://resources/roguelite/roguelite_draft_entries.target.translation", "res://resources/roguelite/roguelite_draft_entries.target.translation", "res://resources/roguelite/roguelite_draft_entries.skill.translation", "res://resources/roguelite/roguelite_draft_entries.item.translation", "res://resources/roguelite/roguelite_draft_entries.en.translation", "res://resources/roguelite/roguelite_draft_entries.stat.translation"]
+
+source_file="res://resources/roguelite/roguelite_draft_entries.csv"
+dest_files=["res://resources/roguelite/roguelite_draft_entries.category.translation", "res://resources/roguelite/roguelite_draft_entries.title.translation", "res://resources/roguelite/roguelite_draft_entries.desc.translation", "res://resources/roguelite/roguelite_draft_entries.effect.translation", "res://resources/roguelite/roguelite_draft_entries.target.translation", "res://resources/roguelite/roguelite_draft_entries.target.translation", "res://resources/roguelite/roguelite_draft_entries.skill.translation", "res://resources/roguelite/roguelite_draft_entries.item.translation", "res://resources/roguelite/roguelite_draft_entries.en.translation", "res://resources/roguelite/roguelite_draft_entries.stat.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
