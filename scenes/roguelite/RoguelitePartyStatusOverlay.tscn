@@ -1,0 +1,113 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/roguelite/RoguelitePartyStatusOverlay.gd" id="1_script"]
+
+[node name="RoguelitePartyStatusOverlay" type="CanvasLayer"]
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.52)
+
+[node name="OverlayPanel" type="PanelContainer" parent="." unique_name_in_owner="true"]
+anchors_preset = 15
+anchor_left = 0.06
+anchor_top = 0.05
+anchor_right = 0.94
+anchor_bottom = 0.95
+grow_horizontal = 2
+grow_vertical = 2
+modulate = Color(1, 1, 1, 1)
+
+[node name="PanelMargin" type="MarginContainer" parent="OverlayPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="OverlayPanel/PanelMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="OverlayPanel/PanelMargin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="OverlayPanel/PanelMargin/RootVBox/Header" unique_name_in_owner="true"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "Expedition Party Status"
+
+[node name="CloseButton" type="Button" parent="OverlayPanel/PanelMargin/RootVBox/Header" unique_name_in_owner="true"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 42)
+text = "Close"
+
+[node name="BodyRow" type="HBoxContainer" parent="OverlayPanel/PanelMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="PartyPanel" type="PanelContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PartyMargin" type="MarginContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/PartyPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="PartyScroll" type="ScrollContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/PartyPanel/PartyMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PartyList" type="VBoxContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/PartyPanel/PartyMargin/PartyScroll" unique_name_in_owner="true"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BackpackPanel" type="PanelContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 0)
+size_flags_vertical = 3
+
+[node name="BackpackMargin" type="MarginContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/BackpackPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="BackpackVBox" type="VBoxContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/BackpackPanel/BackpackMargin"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="BackpackTitle" type="Label" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/BackpackPanel/BackpackMargin/BackpackVBox" unique_name_in_owner="true"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Relic Backpack"
+
+[node name="BackpackScroll" type="ScrollContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/BackpackPanel/BackpackMargin/BackpackVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BackpackList" type="VBoxContainer" parent="OverlayPanel/PanelMargin/RootVBox/BodyRow/BackpackPanel/BackpackMargin/BackpackVBox/BackpackScroll" unique_name_in_owner="true"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="StatusLabel" type="Label" parent="OverlayPanel/PanelMargin/RootVBox" unique_name_in_owner="true"]
+layout_mode = 2
+autowrap_mode = 3
+text = ""

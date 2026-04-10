@@ -93,6 +93,8 @@ func _ready() -> void:
 	turn_order_panel.add_child(turn_order_container)
 
 	# 按鈕訊號
+	btn_move.visible = false
+	btn_attack.visible = false
 	btn_move.pressed.connect(_on_btn_move)
 	btn_attack.pressed.connect(_on_btn_attack)
 	btn_end_turn.pressed.connect(_on_btn_end_turn)
@@ -392,12 +394,9 @@ func _on_turn_started(unit) -> void:
 	if unit.data.team == 0:
 		action_panel.visible = true
 		refresh_skill_buttons(unit)
-		btn_move.disabled = false
-		btn_attack.disabled = unit.current_ap < 1
-		if battle_manager and battle_manager.has_method("can_request_delay_action"):
-			btn_delay_action.disabled = not battle_manager.can_request_delay_action(unit)
-		else:
-			btn_delay_action.disabled = false
+		_refresh_delay_action_button(unit)
+		# turn_started 可能先於 BattleManager 進入 PLAYER_TURN，延遲一拍再校正按鈕狀態
+		call_deferred("_refresh_delay_action_button", unit)
 		_add_log("[color=cyan]── %s 的回合 ──[/color]" % unit.data.get_display_name())
 	else:
 		action_panel.visible = false
@@ -419,15 +418,22 @@ func _on_unit_ap_changed(unit, old_ap: int, new_ap: int) -> void:
 		_refresh_ap_dots(unit)
 		if unit.data.team == 0:
 			refresh_skill_buttons(unit)
-			btn_move.disabled = false
-			btn_attack.disabled = unit.current_ap < 1
-			if battle_manager and battle_manager.has_method("can_request_delay_action"):
-				btn_delay_action.disabled = not battle_manager.can_request_delay_action(unit)
-			else:
-				btn_delay_action.disabled = false
+			_refresh_delay_action_button(unit)
 	# 更新回合順序顯示
 	_refresh_turn_order_display()
 	_refresh_player_portrait_list()
+
+func _refresh_delay_action_button(unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		btn_delay_action.disabled = true
+		return
+	if unit.data == null or unit.data.team != 0:
+		btn_delay_action.disabled = true
+		return
+	if battle_manager and battle_manager.has_method("can_request_delay_action"):
+		btn_delay_action.disabled = not battle_manager.can_request_delay_action(unit)
+	else:
+		btn_delay_action.disabled = false
 
 func _on_unit_attacked(attacker, target, damage: int) -> void:
 	var reduced = max(0, damage - target.data.get_effective_defense())

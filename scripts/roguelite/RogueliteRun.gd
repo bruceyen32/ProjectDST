@@ -7,6 +7,7 @@ const DEFAULT_CORE_CONFIG_PATH := "res://resources/roguelite/roguelite_core_conf
 const DEFAULT_RANDOM_RECRUIT_PATH := "res://resources/roguelite/roguelite_random_recruit_generation.json"
 const DEFAULT_BATTLE_PROFILES_CSV_PATH := "res://resources/roguelite/roguelite_battle_profiles.csv"
 const DEFAULT_DRAFT_ENTRIES_CSV_PATH := "res://resources/roguelite/roguelite_draft_entries.csv"
+const DEFAULT_RELICS_CSV_PATH := "res://resources/roguelite/roguelite_relics.csv"
 const DEFAULT_GRAVESTONE_RULES_CSV_PATH := "res://resources/roguelite/roguelite_gravestone_buff_rules.csv"
 const DEFAULT_NODES_PATH := "res://resources/roguelite/roguelite_nodes.json"
 const BATTLE_DIFFICULTY_CONFIG_PATH := "res://resources/roguelite/roguelite_battle_difficulty.tres"
@@ -65,6 +66,7 @@ func start_new_run() -> void:
 	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
 	_run_state["party_unit_states"] = {}
 	_run_state["draft_choices"] = []
+	_run_state["relic_backpack"] = []
 	_run_state["selected_node_id"] = ""
 	_run_state["current_node_id"] = ""
 	_run_state["casualty_records"] = []
@@ -183,6 +185,93 @@ func recruit_unit(unit_id: String) -> Dictionary:
 
 func can_depart_town() -> bool:
 	return get_party_unit_ids().size() >= 2
+
+func get_relic_backpack_rows() -> Array[Dictionary]:
+	_load_mode_data()
+	var rows: Array[Dictionary] = []
+	for relic_id in _normalize_string_array(_run_state.get("relic_backpack", [])):
+		var relic := _get_relic_definition(relic_id)
+		rows.append({
+			"relic_id": relic_id,
+			"title": GameText.text(String(relic.get("title_key", "")), relic_id),
+			"description": GameText.text(String(relic.get("desc_key", "")), ""),
+			"passive_skill_ids": _normalize_string_array(relic.get("passive_skill_ids", [])),
+			"active_skill_ids": _normalize_string_array(relic.get("active_skill_ids", [])),
+		})
+	return rows
+
+func get_unit_relic_ids(unit_id: String) -> Array[String]:
+	var uid := unit_id.strip_edges().to_lower()
+	if uid == "":
+		return []
+	var state := _get_party_unit_state(uid)
+	return _normalize_string_array(state.get("relic_ids", []))
+
+func get_relic_display_name(relic_id: String) -> String:
+	_load_mode_data()
+	var rid := relic_id.strip_edges().to_lower()
+	if rid == "":
+		return ""
+	var relic := _get_relic_definition(rid)
+	if relic.is_empty():
+		return rid
+	return GameText.text(String(relic.get("title_key", "")), rid)
+
+func equip_relic_to_unit(unit_id: String, relic_id: String) -> Dictionary:
+	_load_mode_data()
+	var uid := unit_id.strip_edges().to_lower()
+	var rid := relic_id.strip_edges().to_lower()
+	if uid == "" or rid == "":
+		return {"ok": false, "message": GameText.text("roguelite.relic.invalid", "Invalid relic selection.")}
+	if not get_party_unit_ids().has(uid):
+		return {"ok": false, "message": GameText.text("roguelite.relic.invalid_unit", "Unit is not in the current party.")}
+	if _get_relic_definition(rid).is_empty():
+		return {"ok": false, "message": GameText.text("roguelite.relic.unknown", "Unknown relic.")}
+
+	var state := _get_party_unit_state(uid)
+	var equipped := _normalize_string_array(state.get("relic_ids", []))
+	if equipped.has(rid):
+		return {"ok": true, "message": GameText.text("roguelite.relic.equip_success", "Relic equipped.")}
+	if equipped.size() >= 3:
+		return {"ok": false, "message": GameText.text("roguelite.relic.slot_full", "This unit already carries 3 relics.")}
+
+	var detached_from_other := _detach_relic_from_all_units(rid)
+	if not detached_from_other and not _remove_relic_from_backpack(rid):
+		return {"ok": false, "message": GameText.text("roguelite.relic.not_owned", "Relic is not in your backpack.")}
+
+	equipped.append(rid)
+	state["relic_ids"] = equipped
+	(_run_state["party_unit_states"] as Dictionary)[uid] = state
+	return {"ok": true, "message": GameText.text("roguelite.relic.equip_success", "Relic equipped.")}
+
+func unequip_relic_from_unit(unit_id: String, relic_id: String) -> Dictionary:
+	var uid := unit_id.strip_edges().to_lower()
+	var rid := relic_id.strip_edges().to_lower()
+	if uid == "" or rid == "":
+		return {"ok": false, "message": GameText.text("roguelite.relic.invalid", "Invalid relic selection.")}
+	var state := _get_party_unit_state(uid)
+	var equipped := _normalize_string_array(state.get("relic_ids", []))
+	if not equipped.has(rid):
+		return {"ok": false, "message": GameText.text("roguelite.relic.not_equipped", "Relic is not equipped on this unit.")}
+	equipped.erase(rid)
+	state["relic_ids"] = equipped
+	(_run_state["party_unit_states"] as Dictionary)[uid] = state
+	_add_relic_to_backpack(rid)
+	return {"ok": true, "message": GameText.text("roguelite.relic.unequip_success", "Relic moved back to backpack.")}
+
+func grant_missing_relics_for_testing() -> Dictionary:
+	_load_mode_data()
+	var added := 0
+	var catalog: Dictionary = _mode_data.get("relic_catalog", {})
+	for raw_id in catalog.keys():
+		var relic_id := String(raw_id).strip_edges().to_lower()
+		if relic_id == "" or _has_relic_in_party_or_backpack(relic_id):
+			continue
+		_add_relic_to_backpack(relic_id)
+		added += 1
+	var message_template := GameText.text("roguelite.relic.test_grant_result", "Added {count} relics to backpack for testing.")
+	var message := message_template.format({"count": str(added)})
+	return {"ok": true, "added": added, "message": message}
 
 func get_party_summary_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -415,6 +504,7 @@ func _resolve_battle_result(winner: String) -> void:
 	var casualty_records: Array = _run_state.get("casualty_records", [])
 	for unit_id in _battle_dead_unit_ids:
 		_record_casualty(unit_id, int(current_node.get("floor", 0)))
+		_return_unit_relics_to_backpack(unit_id)
 		if EventBus != null and EventBus.has_method("remove_party_unit_id"):
 			EventBus.remove_party_unit_id(unit_id)
 		(_run_state["party_unit_states"] as Dictionary).erase(unit_id)
@@ -645,7 +735,7 @@ func _build_battle_profile_for_node(node: Dictionary) -> Dictionary:
 
 func _generate_draft_choices() -> void:
 	var pool: Array = _mode_data.get("draft_entries", [])
-	var categories := ["growth", "equipment", "skill"]
+	var categories := ["growth", "relic", "skill"]
 	var picks: Array[Dictionary] = []
 	for category in categories:
 		var eligible: Array[Dictionary] = []
@@ -675,7 +765,12 @@ func _entry_is_eligible(entry: Dictionary) -> bool:
 		var bonus_skill_ids: Array = state.get("bonus_skill_ids", [])
 		if bonus_skill_ids.has(skill_id):
 			return false
-	return _resolve_effect_target_unit(effect) != "" or effect_type in ["grant_item", "supplies"]
+	if effect_type == "grant_relic":
+		var relic_id := String(effect.get("relic_id", "")).strip_edges().to_lower()
+		if relic_id == "" or _get_relic_definition(relic_id).is_empty():
+			return false
+		return not _has_relic_in_party_or_backpack(relic_id)
+	return _resolve_effect_target_unit(effect) != "" or effect_type in ["grant_item", "grant_relic", "supplies"]
 
 func _apply_draft_effect(choice: Dictionary) -> void:
 	var effect: Dictionary = choice.get("effect", {})
@@ -699,6 +794,9 @@ func _apply_draft_effect(choice: Dictionary) -> void:
 			var item_id := String(effect.get("item_id", "")).strip_edges().to_lower()
 			if EventBus != null and EventBus.has_method("add_party_shared_bag_item"):
 				EventBus.add_party_shared_bag_item(item_id)
+		"grant_relic":
+			var relic_id := String(effect.get("relic_id", "")).strip_edges().to_lower()
+			_add_relic_to_backpack(relic_id)
 		"supplies":
 			_run_state["supplies"] = int(_run_state.get("supplies", 0)) + int(effect.get("amount", 0))
 
@@ -730,6 +828,82 @@ func _merge_stat_bonus(unit_id: String, raw_stats: Variant) -> void:
 		stat_bonus[stat_key] = int(stat_bonus.get(stat_key, 0)) + int(raw_stats[key])
 	state["stat_bonus"] = stat_bonus
 	(_run_state["party_unit_states"] as Dictionary)[unit_id] = state
+
+func _normalize_string_array(raw: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for value in raw:
+		var text := String(value).strip_edges().to_lower()
+		if text != "":
+			out.append(text)
+	return out
+
+func _get_relic_definition(relic_id: String) -> Dictionary:
+	var rid := relic_id.strip_edges().to_lower()
+	if rid == "":
+		return {}
+	var catalog: Dictionary = _mode_data.get("relic_catalog", {})
+	if catalog.has(rid):
+		return (catalog[rid] as Dictionary).duplicate(true)
+	return {}
+
+func _add_relic_to_backpack(relic_id: String) -> void:
+	var rid := relic_id.strip_edges().to_lower()
+	if rid == "" or _get_relic_definition(rid).is_empty():
+		return
+	var bag := _normalize_string_array(_run_state.get("relic_backpack", []))
+	if not bag.has(rid):
+		bag.append(rid)
+	_run_state["relic_backpack"] = bag
+
+func _remove_relic_from_backpack(relic_id: String) -> bool:
+	var rid := relic_id.strip_edges().to_lower()
+	var bag := _normalize_string_array(_run_state.get("relic_backpack", []))
+	if not bag.has(rid):
+		return false
+	bag.erase(rid)
+	_run_state["relic_backpack"] = bag
+	return true
+
+func _detach_relic_from_all_units(relic_id: String) -> bool:
+	var rid := relic_id.strip_edges().to_lower()
+	if rid == "":
+		return false
+	var touched := false
+	var states: Dictionary = _run_state.get("party_unit_states", {})
+	for unit_id in states.keys():
+		var state: Dictionary = (states[unit_id] as Dictionary).duplicate(true)
+		var equipped := _normalize_string_array(state.get("relic_ids", []))
+		if not equipped.has(rid):
+			continue
+		equipped.erase(rid)
+		state["relic_ids"] = equipped
+		states[String(unit_id)] = state
+		touched = true
+	_run_state["party_unit_states"] = states
+	return touched
+
+func _has_relic_in_party_or_backpack(relic_id: String) -> bool:
+	var rid := relic_id.strip_edges().to_lower()
+	if rid == "":
+		return false
+	if _normalize_string_array(_run_state.get("relic_backpack", [])).has(rid):
+		return true
+	for raw_state in (_run_state.get("party_unit_states", {}) as Dictionary).values():
+		if typeof(raw_state) != TYPE_DICTIONARY:
+			continue
+		if _normalize_string_array((raw_state as Dictionary).get("relic_ids", [])).has(rid):
+			return true
+	return false
+
+func _return_unit_relics_to_backpack(unit_id: String) -> void:
+	var uid := unit_id.strip_edges().to_lower()
+	if uid == "":
+		return
+	var state := _get_party_unit_state(uid)
+	for relic_id in _normalize_string_array(state.get("relic_ids", [])):
+		_add_relic_to_backpack(relic_id)
 
 func _mark_node_completed(node_id: String) -> void:
 	var completed: Array = _run_state.get("completed_node_ids", [])
@@ -1386,6 +1560,25 @@ func _get_party_unit_state(unit_id: String) -> Dictionary:
 
 func _apply_state_to_unit_data(unit_data, state: Dictionary) -> void:
 	var stat_bonus: Dictionary = state.get("stat_bonus", {})
+	_apply_stat_bonus_to_unit_data(unit_data, stat_bonus)
+	for raw_skill_id in state.get("bonus_skill_ids", []):
+		var skill_id := String(raw_skill_id).strip_edges().to_lower()
+		_append_skill_to_unit_data(unit_data, skill_id)
+
+	for relic_id in _normalize_string_array(state.get("relic_ids", [])):
+		var relic := _get_relic_definition(relic_id)
+		if relic.is_empty():
+			continue
+		_apply_stat_bonus_to_unit_data(unit_data, relic.get("stat_bonus", {}))
+		for skill_id in _normalize_string_array(relic.get("passive_skill_ids", [])):
+			_append_skill_to_unit_data(unit_data, skill_id)
+		for skill_id in _normalize_string_array(relic.get("active_skill_ids", [])):
+			_append_skill_to_unit_data(unit_data, skill_id)
+
+func _apply_stat_bonus_to_unit_data(unit_data, raw_bonus: Variant) -> void:
+	if typeof(raw_bonus) != TYPE_DICTIONARY:
+		return
+	var stat_bonus: Dictionary = raw_bonus
 	unit_data.max_hp += int(stat_bonus.get("max_hp", 0))
 	unit_data.attack += int(stat_bonus.get("attack", 0))
 	unit_data.defense += int(stat_bonus.get("defense", 0))
@@ -1397,13 +1590,14 @@ func _apply_state_to_unit_data(unit_data, state: Dictionary) -> void:
 	unit_data.int_stat += int(stat_bonus.get("int", 0))
 	unit_data.wis_stat += int(stat_bonus.get("wis", 0))
 	unit_data.cha_stat += int(stat_bonus.get("cha", 0))
-	for raw_skill_id in state.get("bonus_skill_ids", []):
-		var skill_id := String(raw_skill_id).strip_edges().to_lower()
-		if skill_id == "":
-			continue
-		var skill = SkillDataCsvLoader.load_skill(skill_id)
-		if skill != null:
-			unit_data.equipment_skills.append(skill)
+
+func _append_skill_to_unit_data(unit_data, skill_id: String) -> void:
+	var sid := skill_id.strip_edges().to_lower()
+	if sid == "":
+		return
+	var skill = SkillDataCsvLoader.load_skill(sid)
+	if skill != null:
+		unit_data.equipment_skills.append(skill)
 
 func _load_mode_data() -> void:
 	if not _mode_data.is_empty():
@@ -1434,6 +1628,7 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 		"gravestone_buff_rules": [],
 		"battle_profiles": {},
 		"draft_entries": [],
+		"relic_catalog": {},
 		"nodes": [],
 	}
 
@@ -1450,6 +1645,9 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 
 	var draft_path := String(sources.get("draft_entries_csv", DEFAULT_DRAFT_ENTRIES_CSV_PATH)).strip_edges()
 	out["draft_entries"] = _load_draft_entries_csv(draft_path)
+
+	var relics_path := String(sources.get("relics_csv", DEFAULT_RELICS_CSV_PATH)).strip_edges()
+	out["relic_catalog"] = _load_relic_catalog_csv(relics_path)
 
 	var gravestone_path := String(sources.get("gravestone_buff_rules_csv", DEFAULT_GRAVESTONE_RULES_CSV_PATH)).strip_edges()
 	out["gravestone_buff_rules"] = _load_gravestone_rules_csv(gravestone_path)
@@ -1546,6 +1744,8 @@ func _load_draft_entries_csv(path: String) -> Array[Dictionary]:
 				effect["skill_id"] = String(row.get("skill_id", "")).strip_edges()
 			"grant_item":
 				effect["item_id"] = String(row.get("item_id", "")).strip_edges()
+			"grant_relic":
+				effect["relic_id"] = String(row.get("relic_id", "")).strip_edges()
 			"supplies":
 				effect["amount"] = _to_int_or_default(String(row.get("supplies_amount", "")), 0)
 		entries.append({
@@ -1556,6 +1756,22 @@ func _load_draft_entries_csv(path: String) -> Array[Dictionary]:
 			"effect": effect,
 		})
 	return entries
+
+func _load_relic_catalog_csv(path: String) -> Dictionary:
+	var relics: Dictionary = {}
+	for row in _load_csv_rows(path):
+		var relic_id := String(row.get("id", "")).strip_edges().to_lower()
+		if relic_id == "":
+			continue
+		relics[relic_id] = {
+			"id": relic_id,
+			"title_key": String(row.get("title_key", "")).strip_edges(),
+			"desc_key": String(row.get("desc_key", "")).strip_edges(),
+			"passive_skill_ids": _split_pipe_values(String(row.get("passive_skill_ids", "")).to_lower()),
+			"active_skill_ids": _split_pipe_values(String(row.get("active_skill_ids", "")).to_lower()),
+			"stat_bonus": _parse_json_dict_cell(String(row.get("stat_bonus_json", ""))),
+		}
+	return relics
 
 func _load_gravestone_rules_csv(path: String) -> Array[Dictionary]:
 	var rules: Array[Dictionary] = []
@@ -1652,6 +1868,7 @@ static func _make_default_unit_state() -> Dictionary:
 	return {
 		"stat_bonus": {},
 		"bonus_skill_ids": [],
+		"relic_ids": [],
 	}
 
 static func _make_empty_run_state() -> Dictionary:
@@ -1665,6 +1882,7 @@ static func _make_empty_run_state() -> Dictionary:
 		"party_unit_states": {},
 		"recruit_candidates": [],
 		"draft_choices": [],
+		"relic_backpack": [],
 		"selected_node_id": "",
 		"current_node_id": "",
 		"casualty_records": [],

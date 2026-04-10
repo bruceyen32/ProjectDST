@@ -1,0 +1,6 @@
+id,title_key,desc_key,passive_skill_ids,active_skill_ids,stat_bonus_json
+relic_ember_heart,roguelite.relic.ember_heart.title,roguelite.relic.ember_heart.desc,,,"{""attack"":2,""max_hp"":8}"
+relic_surge_gear,roguelite.relic.surge_gear.title,roguelite.relic.surge_gear.desc,push,,"{""speed"":1}"
+relic_vow_beads,roguelite.relic.vow_beads.title,roguelite.relic.vow_beads.desc,holy_mend,,"{""wis"":2}"
+relic_chain_lantern,roguelite.relic.chain_lantern.title,roguelite.relic.chain_lantern.desc,,thunder_lance,"{""int"":2}"
+relic_void_hook,roguelite.relic.void_hook.title,roguelite.relic.void_hook.desc,,hook_pull,"{""dex"":2}"

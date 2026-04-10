@@ -39,8 +39,15 @@ var pending_skill = null      # 待選擇目標的技能（SkillData）
 var pending_teleport_unit = null
 var teleport_selecting_destination: bool = false
 
+var _reachable_tiered: Dictionary = {}
 var _reachable_cells: Array = []
 var _targetable_cells: Array = []
+var _cached_unreachable_cells: Array[Vector2i] = []
+var _cached_basic_attack_range_cells: Array[Vector2i] = []
+var _cached_attackable_enemy_cells: Array[Vector2i] = []
+var _cached_attackable_enemy_cell_set: Dictionary = {}
+var _hover_preview_mode: String = "none"
+var _hover_preview_target_unit_id: int = 0
 
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -143,12 +150,12 @@ func _begin_next_turn() -> void:
 	if unit.data.team == 0:
 		if battle_camera and battle_camera.has_method("start_follow_unit"):
 			battle_camera.start_follow_unit(unit, true)
-		_enter_state(BattleState.PLAYER_TURN)
 		selected_unit = unit
 		unit.set_selected(true)
 		unit.show_action_indicator()
 		EventBus.unit_selected.emit(unit)
 		EventBus.turn_started.emit(unit)
+		_enter_player_command_phase()
 	else:
 		_enter_state(BattleState.ENEMY_TURN)
 		unit.show_action_indicator()
@@ -177,55 +184,13 @@ func advance_turn() -> void:
 func request_move() -> void:
 	if state != BattleState.PLAYER_TURN:
 		return
-	# AP 批發制（GDD 3.6）：依 buffer / move_rate 計算三層可達範圍
-	var _tiered = iso_grid.get_reachable_tiered(
-		selected_unit.grid_pos,
-		selected_unit.movement_buffer,
-		selected_unit.data.move_rate,
-		selected_unit.current_ap,
-		selected_unit,
-		true
-	)
-	# 保險過濾：只保留「實際找得到路徑」的格子，避免預覽與實際可達不一致
-	var filtered_tiered: Dictionary = {}
-	for cell in _tiered.keys():
-		var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
-		if not path.is_empty():
-			filtered_tiered[cell] = _tiered[cell]
-	_tiered = filtered_tiered
-	_reachable_cells.assign(_tiered.keys())
-	EventBus.tile_highlight_cleared.emit()
-	iso_grid.highlight_move_tiered(_tiered)
-	_enter_state(BattleState.SELECT_MOVE)
+	_enter_player_command_phase()
 
 ## 玩家按下「攻擊」按鈕
 func request_attack() -> void:
 	if state != BattleState.PLAYER_TURN:
 		return
-	# AP 不足（普攻消耗 1 AP）
-	if selected_unit.current_ap < 1:
-		return
-	var attack_query_range = selected_unit.data.attack_range
-	if _is_ranged_basic_attack(selected_unit):
-		attack_query_range += _get_max_downhill_range_bonus(selected_unit.grid_pos)
-	_targetable_cells = iso_grid.get_cells_in_range_8(
-		selected_unit.grid_pos, attack_query_range
-	)
-	if _is_ranged_basic_attack(selected_unit):
-		_targetable_cells = _targetable_cells.filter(func(cell):
-			return _is_in_effective_range_with_high_ground_bonus(selected_unit.grid_pos, cell, selected_unit.data.attack_range)
-		)
-	else:
-		_targetable_cells = _targetable_cells.filter(func(cell):
-			return _can_melee_target_from_cell(selected_unit.grid_pos, cell)
-		)
-	if _is_linear_trajectory_basic_attack(selected_unit):
-		_targetable_cells = _targetable_cells.filter(func(cell):
-			return iso_grid.has_ranged_target_line_of_sight(selected_unit.grid_pos, cell)
-		)
-	EventBus.tile_highlight_cleared.emit()
-	EventBus.tile_highlight_requested.emit(_targetable_cells, "attack")
-	_enter_state(BattleState.SELECT_ATTACK)
+	_enter_player_command_phase()
 
 ## 玩家選擇使用技能
 func request_skill(skill) -> void:
@@ -326,8 +291,230 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 		BattleState.SELECT_SKILL:
 			_handle_skill_select(cell)
 		BattleState.PLAYER_TURN:
-			# 點選其他玩家單位不切換（本原型只有一個玩家單位可選）
-			pass
+			_handle_player_turn_click(cell)
+
+func _enter_player_command_phase() -> void:
+	pending_skill = null
+	pending_teleport_unit = null
+	teleport_selecting_destination = false
+	_enter_state(BattleState.PLAYER_TURN)
+	_refresh_player_command_preview()
+
+func _refresh_player_command_preview() -> void:
+	_reachable_tiered = {}
+	_reachable_cells.clear()
+	_targetable_cells.clear()
+	_cached_unreachable_cells.clear()
+	_cached_basic_attack_range_cells.clear()
+	_cached_attackable_enemy_cells.clear()
+	_cached_attackable_enemy_cell_set.clear()
+	_hover_preview_mode = "none"
+	_hover_preview_target_unit_id = 0
+	EventBus.tile_highlight_cleared.emit()
+	if selected_unit == null or not is_instance_valid(selected_unit):
+		return
+	if selected_unit.data == null or selected_unit.data.team != 0:
+		return
+	_reachable_tiered = _build_reachable_tiered_for_selected_unit()
+	_reachable_cells.assign(_reachable_tiered.keys())
+	if not _reachable_tiered.is_empty():
+		for x in range(iso_grid.map_width):
+			for y in range(iso_grid.map_height):
+				var cell := Vector2i(x, y)
+				if not _reachable_tiered.has(cell):
+					_cached_unreachable_cells.append(cell)
+	_cached_basic_attack_range_cells = _get_basic_attack_range_cells_from_unit(selected_unit)
+	_cached_attackable_enemy_cells = _build_attackable_enemy_cells_fast()
+	for enemy_cell in _cached_attackable_enemy_cells:
+		_cached_attackable_enemy_cell_set[enemy_cell] = true
+	_show_move_preview_from_cache()
+
+func _build_reachable_tiered_for_selected_unit() -> Dictionary:
+	if selected_unit == null or not is_instance_valid(selected_unit):
+		return {}
+	var tiered: Dictionary = iso_grid.get_reachable_tiered(
+		selected_unit.grid_pos,
+		selected_unit.movement_buffer,
+		selected_unit.data.move_rate,
+		selected_unit.current_ap,
+		selected_unit,
+		true
+	)
+	var filtered_tiered: Dictionary = {}
+	for cell in tiered.keys():
+		var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
+		if not path.is_empty():
+			filtered_tiered[cell] = tiered[cell]
+	return filtered_tiered
+
+func _handle_player_turn_click(cell: Vector2i) -> void:
+	if selected_unit == null or not is_instance_valid(selected_unit) or selected_unit.data == null:
+		return
+	var clicked_unit = iso_grid.get_unit_on_cell(cell)
+	if clicked_unit != null and clicked_unit != selected_unit and clicked_unit.data != null and clicked_unit.data.team != selected_unit.data.team:
+		_handle_player_basic_attack_click(clicked_unit)
+		return
+	if cell in _reachable_cells:
+		_handle_player_move_click(cell)
+
+func _handle_player_move_click(cell: Vector2i) -> void:
+	var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
+	if path.is_empty():
+		return
+	_enter_state(BattleState.ANIMATING)
+	EventBus.tile_highlight_cleared.emit()
+	await _move_unit_with_surface_checks(selected_unit, path)
+	if not is_instance_valid(selected_unit) or not selected_unit.is_alive:
+		if state != BattleState.BATTLE_END:
+			_begin_next_turn()
+		return
+	if state != BattleState.BATTLE_END:
+		_enter_player_command_phase()
+
+func _handle_player_basic_attack_click(target) -> void:
+	var plan := _get_basic_attack_plan(selected_unit, target)
+	if not bool(plan.get("is_valid", false)):
+		return
+	_enter_state(BattleState.ANIMATING)
+	EventBus.tile_highlight_cleared.emit()
+	var move_path: Array = plan.get("move_path", [])
+	if not move_path.is_empty():
+		await _move_unit_with_surface_checks(selected_unit, move_path)
+	if not is_instance_valid(selected_unit) or not selected_unit.is_alive:
+		if state != BattleState.BATTLE_END:
+			_begin_next_turn()
+		return
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		if state != BattleState.BATTLE_END:
+			_enter_player_command_phase()
+		return
+	if selected_unit.current_ap < 1:
+		if state != BattleState.BATTLE_END:
+			_enter_player_command_phase()
+		return
+	if not _can_basic_attack_target_from_cell(selected_unit, selected_unit.grid_pos, target.grid_pos):
+		if state != BattleState.BATTLE_END:
+			_enter_player_command_phase()
+		return
+	await _execute_basic_attack(selected_unit, target)
+	if state == BattleState.BATTLE_END:
+		return
+	var target_cell := Vector2i(-9999, -9999)
+	var keep_attack_preview: bool = is_instance_valid(target) and target.is_alive
+	if keep_attack_preview:
+		target_cell = target.grid_pos
+	_enter_player_command_phase()
+	if keep_attack_preview:
+		_sync_player_turn_cursor(target_cell)
+
+func _get_basic_attack_plan(attacker, target) -> Dictionary:
+	var plan := {
+		"is_valid": false,
+		"move_path": [],
+		"move_ap_cost": 0,
+		"total_ap_cost": 0,
+	}
+	if attacker == null or not is_instance_valid(attacker) or attacker.data == null:
+		return plan
+	if target == null or not is_instance_valid(target) or not target.is_alive or target.data == null:
+		return plan
+	if attacker.current_ap < 1 or attacker.data.team == target.data.team:
+		return plan
+	if _can_basic_attack_target_from_cell(attacker, attacker.grid_pos, target.grid_pos):
+		plan["is_valid"] = true
+		plan["total_ap_cost"] = 1
+		return plan
+
+	var best_total_ap := 2147483647
+	var best_move_ap := 2147483647
+	var best_path_len := 2147483647
+	var best_path: Array = []
+	for goal in _get_basic_attack_goal_cells(attacker, target):
+		var path = iso_grid.find_path(attacker.grid_pos, goal, attacker, true)
+		if goal != attacker.grid_pos and path.is_empty():
+			continue
+		var move_ap_cost := _get_path_move_ap_cost(attacker, path)
+		var total_ap_cost := move_ap_cost + 1
+		if total_ap_cost > attacker.current_ap:
+			continue
+		var path_len: int = path.size()
+		if total_ap_cost < best_total_ap \
+		or (total_ap_cost == best_total_ap and move_ap_cost < best_move_ap) \
+		or (total_ap_cost == best_total_ap and move_ap_cost == best_move_ap and path_len < best_path_len):
+			best_total_ap = total_ap_cost
+			best_move_ap = move_ap_cost
+			best_path_len = path_len
+			best_path = path
+
+	if best_total_ap == 2147483647:
+		return plan
+	plan["is_valid"] = true
+	plan["move_path"] = best_path
+	plan["move_ap_cost"] = best_move_ap
+	plan["total_ap_cost"] = best_total_ap
+	return plan
+
+func _get_basic_attack_goal_cells(attacker, target) -> Array[Vector2i]:
+	var goals: Array[Vector2i] = []
+	if iso_grid == null or target == null or not is_instance_valid(target):
+		return goals
+	for x in range(iso_grid.map_width):
+		for y in range(iso_grid.map_height):
+			var cell := Vector2i(x, y)
+			if cell == target.grid_pos:
+				continue
+			if iso_grid.is_obstacle_cell(cell):
+				continue
+			var occupant = iso_grid.get_unit_on_cell(cell)
+			if occupant != null and occupant != attacker:
+				continue
+			if not _can_basic_attack_target_from_cell(attacker, cell, target.grid_pos):
+				continue
+			goals.append(cell)
+	return goals
+
+func _can_basic_attack_target_from_cell(attacker, from_cell: Vector2i, target_cell: Vector2i) -> bool:
+	if not _is_in_basic_attack_range_from_cell(attacker, from_cell, target_cell):
+		return false
+	if not _has_basic_attack_line_of_sight(attacker, from_cell, target_cell):
+		return false
+	return true
+
+func _has_basic_attack_line_of_sight(attacker, from_cell: Vector2i, target_cell: Vector2i) -> bool:
+	if not _is_linear_trajectory_basic_attack(attacker):
+		return true
+	if _is_ranged_basic_attack(attacker):
+		return iso_grid.has_ranged_target_line_of_sight(from_cell, target_cell)
+	# 近戰普攻不受蒸氣雲目標格封鎖，只檢查路徑中間阻擋。
+	return iso_grid.has_linear_trajectory_line_of_sight(from_cell, target_cell)
+
+func _get_path_move_ap_cost(unit, path: Array) -> int:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return 2147483647
+	var buffer_cost := 0
+	var prev_cell: Vector2i = unit.grid_pos
+	for step_variant in path:
+		var step: Vector2i = step_variant
+		buffer_cost += iso_grid.get_step_buffer_cost(prev_cell, step)
+		prev_cell = step
+	if buffer_cost <= unit.movement_buffer:
+		return 0
+	var shortfall: int = buffer_cost - unit.movement_buffer
+	var move_rate: int = maxi(1, int(unit.data.move_rate))
+	return (shortfall + move_rate - 1) / move_rate
+
+func _is_actionable_basic_attack_target(target) -> bool:
+	var plan := _get_basic_attack_plan(selected_unit, target)
+	return bool(plan.get("is_valid", false))
+
+func _execute_basic_attack(attacker, target) -> void:
+	attacker.spend_ap(1)
+	if _is_linear_trajectory_basic_attack(attacker):
+		await _play_projectile(iso_grid.cell_to_world(attacker.grid_pos), iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
+	var damage = attacker.data.get_effective_attack()
+	target.take_damage(damage)
+	EventBus.unit_attacked.emit(attacker, target, damage)
+	await get_tree().create_timer(0.3).timeout
 
 func _handle_move_select(cell: Vector2i) -> void:
 	if not cell in _reachable_cells:
@@ -348,7 +535,7 @@ func _handle_move_select(cell: Vector2i) -> void:
 		if state != BattleState.BATTLE_END:
 			_begin_next_turn()
 		return
-	_enter_state(BattleState.PLAYER_TURN)
+	_enter_player_command_phase()
 
 func _handle_attack_select(cell: Vector2i) -> void:
 	if not cell in _targetable_cells:
@@ -358,21 +545,14 @@ func _handle_attack_select(cell: Vector2i) -> void:
 	if target == null or target.data.team == selected_unit.data.team:
 		_cancel_selection()
 		return
-	if _is_linear_trajectory_basic_attack(selected_unit) and not iso_grid.has_ranged_target_line_of_sight(selected_unit.grid_pos, cell):
+	if not _has_basic_attack_line_of_sight(selected_unit, selected_unit.grid_pos, cell):
 		_cancel_selection()
 		return
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
-	selected_unit.spend_ap(1)
-	if _is_linear_trajectory_basic_attack(selected_unit):
-		await _play_projectile(iso_grid.cell_to_world(selected_unit.grid_pos), iso_grid.cell_to_world(cell), Color(0.96, 0.92, 0.78, 1.0), 850.0)
-	# 傷害計算（可加入隨機浮動）
-	var damage = selected_unit.data.get_effective_attack()
-	target.take_damage(damage)
-	EventBus.unit_attacked.emit(selected_unit, target, damage)
-	await get_tree().create_timer(0.3).timeout
+	await _execute_basic_attack(selected_unit, target)
 	if state != BattleState.BATTLE_END:
-		_enter_state(BattleState.PLAYER_TURN)
+		_enter_player_command_phase()
 
 func _handle_skill_select(cell: Vector2i) -> void:
 	if not cell in _targetable_cells or pending_skill == null:
@@ -408,7 +588,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 		teleport_selecting_destination = false
 		pending_skill = null
 		if state != BattleState.BATTLE_END:
-			_enter_state(BattleState.PLAYER_TURN)
+			_enter_player_command_phase()
 		return
 
 	var target = iso_grid.get_unit_on_cell(cell)
@@ -442,7 +622,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 		EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
 	pending_skill = null
 	if state != BattleState.BATTLE_END:
-		_enter_state(BattleState.PLAYER_TURN)
+		_enter_player_command_phase()
 
 # ═══════════════════════════════════════════════════════════════
 #  技能執行
@@ -569,7 +749,7 @@ func _get_skill_targetable_cells(caster, skill) -> Array:
 			return _is_in_effective_range_with_high_ground_bonus(caster.grid_pos, cell, base_range)
 		)
 		cells = cells.filter(func(cell):
-			return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, cell)
+			return _has_skill_target_line_of_sight(caster, skill, cell)
 		)
 	else:
 		cells = cells.filter(func(cell):
@@ -578,8 +758,8 @@ func _get_skill_targetable_cells(caster, skill) -> Array:
 
 	if _uses_linear_trajectory_skill(skill):
 		cells = cells.filter(func(cell):
-			# 蒸氣雲與其他視線遮蔽地表會連目標格本身一起阻擋；高地/障礙仍沿用既有中途阻擋規則。
-			return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, cell)
+			# 可對地施放技能允許以蒸氣雲地格為目標；其他技能維持蒸氣雲目標格封鎖。
+			return _has_skill_target_line_of_sight(caster, skill, cell)
 		)
 
 	return cells
@@ -588,6 +768,14 @@ func _uses_linear_trajectory_skill(skill) -> bool:
 	if skill == null:
 		return false
 	return skill.trajectory_type == SkillData.TrajectoryType.LINEAR
+
+func _has_skill_target_line_of_sight(caster, skill, target_cell: Vector2i) -> bool:
+	if caster == null or skill == null:
+		return false
+	if skill.can_target_empty_cell:
+		# 對地施放：允許直接指定蒸氣雲地格，但中途阻擋依舊生效。
+		return iso_grid.has_linear_trajectory_line_of_sight(caster.grid_pos, target_cell)
+	return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, target_cell)
 
 func _is_teleport_skill(skill) -> bool:
 	return skill != null and skill.skill_name_key == "skill.teleport.name"
@@ -914,7 +1102,7 @@ func _enemy_get_attack_goal_cells(unit, target) -> Array[Vector2i]:
 				continue
 			if not _is_in_basic_attack_range_from_cell(unit, cell, target.grid_pos):
 				continue
-			if _is_linear_trajectory_basic_attack(unit) and not iso_grid.has_ranged_target_line_of_sight(cell, target.grid_pos):
+			if not _has_basic_attack_line_of_sight(unit, cell, target.grid_pos):
 				continue
 			goals.append(cell)
 
@@ -960,7 +1148,7 @@ func _enemy_try_basic_attack(unit, target) -> bool:
 		return false
 	if not _is_in_basic_attack_range(unit, target.grid_pos):
 		return false
-	if _is_linear_trajectory_basic_attack(unit) and not iso_grid.has_ranged_target_line_of_sight(unit.grid_pos, target.grid_pos):
+	if not _has_basic_attack_line_of_sight(unit, unit.grid_pos, target.grid_pos):
 		return false
 	unit.spend_ap(1)
 	if _is_linear_trajectory_basic_attack(unit):
@@ -1099,11 +1287,113 @@ func _on_unit_selected(unit) -> void:
 			unit.set_selected(true)
 
 func _on_cell_hovered(cell: Vector2i) -> void:
-	if state != BattleState.SELECT_SKILL or pending_skill == null:
+	if state == BattleState.SELECT_SKILL and pending_skill != null:
+		if pending_skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3 and not cell in _targetable_cells:
+			return
+		_refresh_skill_preview(cell)
 		return
-	if pending_skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3 and not cell in _targetable_cells:
+	if state == BattleState.PLAYER_TURN:
+		_sync_player_turn_cursor(cell)
+
+func _sync_player_turn_cursor(cell: Vector2i) -> void:
+	if EventBus == null or not EventBus.has_method("set_cursor_mode"):
 		return
-	_refresh_skill_preview(cell)
+	if selected_unit == null or not is_instance_valid(selected_unit) or selected_unit.data == null or selected_unit.data.team != 0:
+		EventBus.set_cursor_mode("move")
+		return
+	var hovered_unit = iso_grid.get_unit_on_cell(cell)
+	if hovered_unit != null and hovered_unit != selected_unit and hovered_unit.data != null and hovered_unit.data.team != selected_unit.data.team and _cached_attackable_enemy_cell_set.has(hovered_unit.grid_pos):
+		EventBus.set_cursor_mode("battle")
+		var target_unit_id: int = hovered_unit.get_instance_id()
+		if _hover_preview_mode != "attack":
+			_show_attack_preview_for_target(hovered_unit)
+		else:
+			# 攻擊預覽底圖在同一回合內固定，切換敵人時避免整張重繪造成卡頓
+			_hover_preview_target_unit_id = target_unit_id
+		return
+	if _hover_preview_mode != "move":
+		_show_move_preview_from_cache()
+	EventBus.set_cursor_mode("move")
+
+func _show_attack_preview_for_target(target) -> void:
+	if not is_instance_valid(target) or target.data == null:
+		return
+	_hover_preview_mode = "attack"
+	_hover_preview_target_unit_id = target.get_instance_id()
+	EventBus.tile_highlight_cleared.emit()
+	if not _cached_unreachable_cells.is_empty():
+		EventBus.tile_highlight_requested.emit(_cached_unreachable_cells, "move_unreachable")
+	if not _cached_attackable_enemy_cells.is_empty():
+		EventBus.tile_highlight_requested.emit(_cached_attackable_enemy_cells, "attackable_enemy")
+	if not _cached_basic_attack_range_cells.is_empty():
+		EventBus.tile_highlight_requested.emit(_cached_basic_attack_range_cells, "attack")
+	EventBus.tile_highlight_requested.emit([target.grid_pos], "select")
+
+func _show_move_preview_from_cache() -> void:
+	_hover_preview_mode = "move"
+	_hover_preview_target_unit_id = 0
+	EventBus.tile_highlight_cleared.emit()
+	if not _cached_unreachable_cells.is_empty():
+		EventBus.tile_highlight_requested.emit(_cached_unreachable_cells, "move_unreachable")
+	if not _cached_attackable_enemy_cells.is_empty():
+		EventBus.tile_highlight_requested.emit(_cached_attackable_enemy_cells, "attackable_enemy")
+
+func _get_basic_attack_range_cells_from_unit(attacker) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if attacker == null or not is_instance_valid(attacker) or attacker.data == null:
+		return cells
+	var attack_query_range: int = attacker.data.attack_range
+	if _is_ranged_basic_attack(attacker):
+		attack_query_range += _get_max_downhill_range_bonus(attacker.grid_pos)
+	cells = iso_grid.get_cells_in_range_8(attacker.grid_pos, attack_query_range)
+	if _is_ranged_basic_attack(attacker):
+		cells = cells.filter(func(cell):
+			return _is_in_effective_range_with_high_ground_bonus(attacker.grid_pos, cell, attacker.data.attack_range)
+		)
+	else:
+		cells = cells.filter(func(cell):
+			return _can_melee_target_from_cell(attacker.grid_pos, cell)
+		)
+	if _is_linear_trajectory_basic_attack(attacker):
+		cells = cells.filter(func(cell):
+			return _has_basic_attack_line_of_sight(attacker, attacker.grid_pos, cell)
+		)
+	return cells
+
+## 快速判斷哪些敵人可被攻擊（含移動後），不做 A* 路徑搜尋
+## 利用已算好的 _reachable_tiered 逐格比對，僅做範圍 + LoS 檢查
+func _build_attackable_enemy_cells_fast() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if selected_unit == null or not is_instance_valid(selected_unit) or selected_unit.data == null:
+		return cells
+	if selected_unit.current_ap < 1:
+		return cells
+	var max_move_ap: int = selected_unit.current_ap - 1
+	for u in all_units:
+		if not is_instance_valid(u) or not u.is_alive or u == selected_unit:
+			continue
+		if u.data == null or u.data.team == selected_unit.data.team:
+			continue
+		# 先嘗試從目前位置直接攻擊（最快路徑）
+		if _can_basic_attack_target_from_cell(selected_unit, selected_unit.grid_pos, u.grid_pos):
+			cells.append(u.grid_pos)
+			continue
+		# 否則遍歷可到達格，確認是否有格能攻到此敵人
+		var found := false
+		for cell: Vector2i in _reachable_tiered.keys():
+			if cell == u.grid_pos:
+				continue
+			var occupant = iso_grid.get_unit_on_cell(cell)
+			if occupant != null and occupant != selected_unit:
+				continue
+			if int(_reachable_tiered[cell]) > max_move_ap:
+				continue
+			if _can_basic_attack_target_from_cell(selected_unit, cell, u.grid_pos):
+				found = true
+				break
+		if found:
+			cells.append(u.grid_pos)
+	return cells
 
 func _on_unit_deselected() -> void:
 	pass
@@ -1116,8 +1406,12 @@ func _cancel_selection() -> void:
 	pending_skill = null
 	pending_teleport_unit = null
 	teleport_selecting_destination = false
+	_targetable_cells.clear()
 	if state in [BattleState.SELECT_MOVE, BattleState.SELECT_ATTACK, BattleState.SELECT_SKILL]:
-		_enter_state(BattleState.PLAYER_TURN)
+		if selected_unit != null and is_instance_valid(selected_unit) and selected_unit.data != null and selected_unit.data.team == 0:
+			_enter_player_command_phase()
+		else:
+			_enter_state(BattleState.PLAYER_TURN)
 
 func _enter_state(new_state: BattleState) -> void:
 	state = new_state

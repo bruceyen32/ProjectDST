@@ -110,6 +110,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Enter Node"
 
+[node name="PartyStatusButton" type="Button" parent="Margin/RootVBox/ContentRow/DetailPanel/DetailMargin/DetailVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Party Status"
+
 [node name="BackButton" type="Button" parent="Margin/RootVBox/ContentRow/DetailPanel/DetailMargin/DetailVBox"]
 unique_name_in_owner = true
 layout_mode = 2

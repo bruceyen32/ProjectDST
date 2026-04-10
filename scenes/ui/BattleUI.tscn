@@ -35,6 +35,7 @@ layout_mode = 2
 
 [node name="BtnMove" type="Button" parent="MainHUD/ActionPanel/ActionVBox/BtnRow" unique_id=1315408585]
 unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(70, 40)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -42,6 +43,7 @@ text = "移動"
 
 [node name="BtnAttack" type="Button" parent="MainHUD/ActionPanel/ActionVBox/BtnRow" unique_id=1389505455]
 unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(70, 40)
 layout_mode = 2
 size_flags_horizontal = 3

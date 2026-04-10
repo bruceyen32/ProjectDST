@@ -66,6 +66,8 @@ const COLOR_MOVE_PREVIEW := Color(0.62, 0.82, 1.0, 0.38) # 淡青藍 = 移動預
 const COLOR_MOVE_FREE := Color(0.2, 0.9, 0.3, 0.5)    # 綠 = 剩餘配額範圍（免費）
 const COLOR_MOVE_1AP  := Color(0.95, 0.85, 0.1, 0.5)  # 黃 = 需追加 1 AP
 const COLOR_MOVE_2AP  := Color(0.9, 0.45, 0.1, 0.5)   # 橘 = 需追加 2+ AP
+const COLOR_MOVE_UNREACHABLE := Color(0.0, 0.0, 0.0, 0.3) # 黑半透 = 無法抵達（壓暗）
+const COLOR_ATTACKABLE_ENEMY := Color(1.0, 0.25, 0.25, 0.45) # 淡紅 = 可攻擊到的敵人
 const DIRS_4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const DIRS_8: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
@@ -350,21 +352,21 @@ func _get_terrain_variant_display_name(terrain_variant: String) -> String:
 func _get_base_terrain_color(terrain_variant: String, is_even: bool) -> Color:
 	match terrain_variant:
 		TERRAIN_BRUSH:
-			return Color(0.20, 0.40, 0.22, 1.0) if is_even else Color(0.16, 0.34, 0.18, 1.0)
+			return Color(0.18, 0.37, 0.20, 1.0)
 		TERRAIN_SAND:
-			return Color(0.48, 0.42, 0.24, 1.0) if is_even else Color(0.42, 0.36, 0.20, 1.0)
+			return Color(0.45, 0.39, 0.22, 1.0)
 		TERRAIN_SWAMP:
-			return Color(0.24, 0.28, 0.16, 1.0) if is_even else Color(0.20, 0.24, 0.13, 1.0)
+			return Color(0.22, 0.26, 0.14, 1.0)
 		TERRAIN_DEEP_WATER:
-			return Color(0.14, 0.30, 0.46, 1.0) if is_even else Color(0.12, 0.25, 0.40, 1.0)
+			return Color(0.13, 0.27, 0.43, 1.0)
 		TERRAIN_CHASM:
-			return Color(0.06, 0.06, 0.09, 1.0) if is_even else Color(0.04, 0.04, 0.07, 1.0)
+			return Color(0.05, 0.05, 0.08, 1.0)
 		TERRAIN_WALL:
-			return Color(0.40, 0.42, 0.45, 1.0) if is_even else Color(0.34, 0.36, 0.39, 1.0)
+			return Color(0.37, 0.39, 0.42, 1.0)
 		TERRAIN_MOUNTAIN:
-			return Color(0.31, 0.33, 0.30, 1.0) if is_even else Color(0.26, 0.28, 0.25, 1.0)
+			return Color(0.28, 0.30, 0.27, 1.0)
 		_:
-			return Color(0.25, 0.35, 0.22, 1.0) if is_even else Color(0.2, 0.28, 0.18, 1.0)
+			return Color(0.22, 0.31, 0.20, 1.0)
 
 func get_cell_height(cell: Vector2i) -> int:
 	if not is_valid_cell(cell):
@@ -924,6 +926,8 @@ func _on_highlight_requested(cells: Array, mode: String) -> void:
 		"skill":  color = COLOR_SKILL
 		"select": color = COLOR_SELECT
 		"path":   color = COLOR_PATH
+		"move_unreachable": color = COLOR_MOVE_UNREACHABLE
+		"attackable_enemy": color = COLOR_ATTACKABLE_ENEMY
 	highlight_cells(cells, color)
 
 ## 游標懸停格子

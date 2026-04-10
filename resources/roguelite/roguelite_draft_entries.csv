@@ -1,11 +1,13 @@
-id,category,title_key,desc_key,effect_type,target_unit_ids,target_class_id,skill_id,item_id,supplies_amount,stat_bonus_json
+id,category,title_key,desc_key,effect_type,target_unit_ids,target_class_id,skill_id,item_id,relic_id,supplies_amount,stat_bonus_json
 growth_eir_vanguard,growth,roguelite.draft.growth_eir_vanguard.title,roguelite.draft.growth_eir_vanguard.desc,stat_bonus,player_eir,,,,,"{""max_hp"":14,""attack"":2,""defense"":1}"
 growth_lena_tempest,growth,roguelite.draft.growth_lena_tempest.title,roguelite.draft.growth_lena_tempest.desc,stat_bonus,player_lena,,,,,"{""attack"":2,""int"":2,""speed"":1}"
 growth_lyra_bastion,growth,roguelite.draft.growth_lyra_bastion.title,roguelite.draft.growth_lyra_bastion.desc,stat_bonus,player_sister_lyra,,,,,"{""max_hp"":10,""wis"":2,""defense"":1}"
 growth_kade_flanker,growth,roguelite.draft.growth_kade_flanker.title,roguelite.draft.growth_kade_flanker.desc,stat_bonus,player_kade,,,,,"{""attack"":2,""dex"":2,""move_range"":1}"
-equip_battle_axe,equipment,roguelite.draft.equip_battle_axe.title,roguelite.draft.equip_battle_axe.desc,grant_item,,,,battle_axe,,
-equip_storm_bow,equipment,roguelite.draft.equip_storm_bow.title,roguelite.draft.equip_storm_bow.desc,grant_item,,,,storm_bow,,
-equip_prayer_beads,equipment,roguelite.draft.equip_prayer_beads.title,roguelite.draft.equip_prayer_beads.desc,grant_item,,,,prayer_beads,,
+relic_ember_heart,relic,roguelite.draft.relic_ember_heart.title,roguelite.draft.relic_ember_heart.desc,grant_relic,,,,,relic_ember_heart,,
+relic_surge_gear,relic,roguelite.draft.relic_surge_gear.title,roguelite.draft.relic_surge_gear.desc,grant_relic,,,,,relic_surge_gear,,
+relic_vow_beads,relic,roguelite.draft.relic_vow_beads.title,roguelite.draft.relic_vow_beads.desc,grant_relic,,,,,relic_vow_beads,,
+relic_chain_lantern,relic,roguelite.draft.relic_chain_lantern.title,roguelite.draft.relic_chain_lantern.desc,grant_relic,,,,,relic_chain_lantern,,
+relic_void_hook,relic,roguelite.draft.relic_void_hook.title,roguelite.draft.relic_void_hook.desc,grant_relic,,,,,relic_void_hook,,
 skill_push,skill,roguelite.draft.skill_push.title,roguelite.draft.skill_push.desc,grant_skill,,warrior,push,,,
 skill_thunder_lance,skill,roguelite.draft.skill_thunder_lance.title,roguelite.draft.skill_thunder_lance.desc,grant_skill,,mage,thunder_lance,,,
 skill_holy_mend,skill,roguelite.draft.skill_holy_mend.title,roguelite.draft.skill_holy_mend.desc,grant_skill,,cleric,holy_mend,,,

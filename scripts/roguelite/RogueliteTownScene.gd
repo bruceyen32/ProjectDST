@@ -40,6 +40,7 @@ const RecruitCardScene = preload("res://scenes/roguelite/RogueliteRecruitCard.ts
 
 var _active_loadout_overlay = null
 var _active_location: String = "tavern"
+var _relic_test_button: Button = null
 
 func _ready() -> void:
 	RogueliteRun.ensure_town_session()
@@ -50,6 +51,7 @@ func _ready() -> void:
 	_tavern_button.pressed.connect(func() -> void: _switch_location("tavern"))
 	_church_button.pressed.connect(func() -> void: _switch_location("church"))
 	_shop_button.pressed.connect(func() -> void: _switch_location("shop"))
+	_ensure_relic_test_button()
 	_refresh()
 
 func _refresh() -> void:
@@ -112,6 +114,7 @@ func _populate_party() -> void:
 	for child in _party_list.get_children():
 		child.queue_free()
 	for row in RogueliteRun.get_party_summary_rows():
+		var unit_id := String(row.get("unit_id", "")).strip_edges().to_lower()
 		var panel := PanelContainer.new()
 		_party_list.add_child(panel)
 		var content := VBoxContainer.new()
@@ -141,6 +144,69 @@ func _populate_party() -> void:
 			", ".join(skills) if not skills.is_empty() else GameText.text("roguelite.town.no_skills", "Basic attack only"),
 		]
 		content.add_child(skill_label)
+
+		var equipped_relic_ids: Array = RogueliteRun.get_unit_relic_ids(unit_id)
+		var equipped_relic_names: PackedStringArray = []
+		for raw_relic in equipped_relic_ids:
+			equipped_relic_names.append(RogueliteRun.get_relic_display_name(String(raw_relic)))
+
+		var relic_label := Label.new()
+		relic_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		relic_label.modulate = Color(0.98, 0.9, 0.68, 1.0)
+		relic_label.text = "%s (%d/3): %s" % [
+			GameText.text("roguelite.town.relics", "Relics"),
+			equipped_relic_ids.size(),
+			", ".join(equipped_relic_names) if not equipped_relic_names.is_empty() else GameText.text("roguelite.town.relic_none", "None"),
+		]
+		content.add_child(relic_label)
+
+		var equip_row := HBoxContainer.new()
+		equip_row.add_theme_constant_override("separation", 6)
+		content.add_child(equip_row)
+
+		var relic_picker := OptionButton.new()
+		relic_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		relic_picker.add_item(GameText.text("roguelite.town.relic_pick", "Pick backpack relic"))
+		var relic_rows: Array = RogueliteRun.get_relic_backpack_rows()
+		for relic in relic_rows:
+			var row_data: Dictionary = relic
+			var relic_title := String(row_data.get("title", String(row_data.get("relic_id", ""))))
+			var relic_id := String(row_data.get("relic_id", ""))
+			relic_picker.add_item(relic_title)
+			relic_picker.set_item_metadata(relic_picker.item_count - 1, relic_id)
+		equip_row.add_child(relic_picker)
+
+		var equip_btn := Button.new()
+		equip_btn.text = GameText.text("roguelite.town.relic_equip", "Equip")
+		equip_btn.disabled = relic_picker.item_count <= 1
+		equip_btn.pressed.connect(_on_equip_relic_requested.bind(unit_id, relic_picker))
+		equip_row.add_child(equip_btn)
+
+		if not equipped_relic_ids.is_empty():
+			var unequip_row := HBoxContainer.new()
+			unequip_row.add_theme_constant_override("separation", 6)
+			content.add_child(unequip_row)
+			for raw_relic in equipped_relic_ids:
+				var relic_id := String(raw_relic)
+				var btn := Button.new()
+				btn.text = "%s %s" % [GameText.text("roguelite.town.relic_unequip", "Unequip"), RogueliteRun.get_relic_display_name(relic_id)]
+				btn.pressed.connect(_on_unequip_relic_requested.bind(unit_id, relic_id))
+				unequip_row.add_child(btn)
+
+func _on_equip_relic_requested(unit_id: String, relic_picker: OptionButton) -> void:
+	if relic_picker == null or relic_picker.selected <= 0:
+		return
+	var relic_id := String(relic_picker.get_item_metadata(relic_picker.selected)).strip_edges().to_lower()
+	if relic_id == "":
+		return
+	var result: Dictionary = RogueliteRun.equip_relic_to_unit(unit_id, relic_id)
+	_summary_label.text = String(result.get("message", ""))
+	_refresh()
+
+func _on_unequip_relic_requested(unit_id: String, relic_id: String) -> void:
+	var result: Dictionary = RogueliteRun.unequip_relic_from_unit(unit_id, relic_id)
+	_summary_label.text = String(result.get("message", ""))
+	_refresh()
 
 func _populate_recruits() -> void:
 	for child in _recruit_list.get_children():
@@ -276,6 +342,19 @@ func _on_open_loadout_pressed() -> void:
 	_active_loadout_overlay.closed.connect(func() -> void:
 		_active_loadout_overlay = null
 	)
+
+func _ensure_relic_test_button() -> void:
+	if _relic_test_button != null and is_instance_valid(_relic_test_button):
+		return
+	_relic_test_button = Button.new()
+	_relic_test_button.text = GameText.text("roguelite.town.relic_test_pack", "Test: Fill Relic Pack")
+	_relic_test_button.pressed.connect(_on_relic_test_pack_pressed)
+	_shop_section.add_child(_relic_test_button)
+
+func _on_relic_test_pack_pressed() -> void:
+	var result: Dictionary = RogueliteRun.grant_missing_relics_for_testing()
+	_summary_label.text = String(result.get("message", ""))
+	_refresh()
 
 func _on_dismiss_gravestone(grave_id: String) -> void:
 	RogueliteRun.dismiss_gravestone(grave_id)

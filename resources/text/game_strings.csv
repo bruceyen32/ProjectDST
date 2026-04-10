@@ -187,6 +187,7 @@ menu.roguelite.title,Roguelite 遠征,Roguelite Expedition
 menu.roguelite.desc,進入城鎮整備並挑戰分支爬塔主循環。,Enter the town prep phase and start the branching roguelite tower loop.
 roguelite.mode.title,遺境遠征,Legacy Expedition
 roguelite.common.return_menu,返回主選單,Return to Menu
+roguelite.common.close,關閉,Close
 roguelite.unit.class_free,無固定職分,Unassigned
 roguelite.town.party_title,當前隊伍,Current Party
 roguelite.town.recruit_title,城鎮招募,Town Recruit
@@ -216,6 +217,11 @@ roguelite.town.summary_floor,層數,Floor
 roguelite.town.summary_casualties,陣亡數,Casualties
 roguelite.town.skills,技能,Skills
 roguelite.town.no_skills,僅有基礎攻擊,Basic attack only
+roguelite.town.relics,遺物,Relics
+roguelite.town.relic_none,無,None
+roguelite.town.relic_pick,選擇隊伍背包中的遺物,Pick backpack relic
+roguelite.town.relic_equip,裝備,Equip
+roguelite.town.relic_unequip,卸下,Unequip
 roguelite.town.recruit_empty,目前城鎮沒有更多可補位人選。,No more backup recruits are available in town right now.
 roguelite.town.recruit_cost,花費,Cost
 roguelite.town.recruit_action,招募,Recruit
@@ -266,6 +272,11 @@ roguelite.town.need_party,至少需要兩名隊員才能出發。,At least two u
 roguelite.tower.title,爬塔分支地圖,Tower Route Map
 roguelite.tower.enter,進入節點,Enter Node
 roguelite.tower.back_town,返回城鎮,Return to Town
+roguelite.tower.back_town_locked,已開始爬塔推進，無法中途返回城鎮。,Cannot return to town once tower push has started.
+roguelite.tower.party_status,隊伍狀態,Party Status
+roguelite.tower.party_status_title,遠征隊伍狀態,Expedition Party Status
+roguelite.tower.relic_backpack,遺物背包,Relic Backpack
+roguelite.tower.relic_backpack_empty,目前背包沒有遺物。,No relics in backpack.
 roguelite.tower.status_hint,每一層只能選擇一條分支，請先看清風險與回報。,Each floor only allows one branch, so compare risks and rewards before committing.
 roguelite.tower.no_selection,尚未選擇節點,No Node Selected
 roguelite.tower.no_selection_desc,從地圖上選一個可進入的節點查看詳情。,Select an available node from the map to inspect it.
@@ -300,7 +311,7 @@ roguelite.draft.empty,目前沒有待選的 Draft。,No draft choices are waitin
 roguelite.draft.invalid,這個 Draft 選項已失效。,That draft choice is no longer available.
 roguelite.draft.applied,本次成長已套用。,Draft option applied.
 roguelite.draft.category.growth,角色成長,Growth
-roguelite.draft.category.equipment,裝備選項,Equipment
+roguelite.draft.category.relic,遺物選項,Relic
 roguelite.draft.category.skill,技能選項,Skill
 roguelite.draft.growth_eir_vanguard.title,鋼壁前衛,Steel Vanguard
 roguelite.draft.growth_eir_vanguard.desc,強化艾爾的前線承傷與反擊能力：生命、攻擊、防禦同步提升。,Empower Eir's frontline staying power with a bump to HP, attack, and defense.
@@ -310,12 +321,36 @@ roguelite.draft.growth_lyra_bastion.title,聖壁守序,Sanctified Bastion
 roguelite.draft.growth_lyra_bastion.desc,若隊伍有萊拉修女，補上治療與站場能力。,If Sister Lyra is present, reinforce her durability and support throughput.
 roguelite.draft.growth_kade_flanker.title,迂迴突襲,Flanking Surge
 roguelite.draft.growth_kade_flanker.desc,若隊伍有凱德，讓他更快切入側翼與收割殘局。,If Kade is present, give him more reach and dexterity for side-route kills.
-roguelite.draft.equip_battle_axe.title,戰斧補給,Axe Cache
-roguelite.draft.equip_battle_axe.desc,加入一把高風險高爆發的戰斧，偏向前排換血與推擊節奏。,Add a battle axe for high-risk burst and stronger frontline trades.
-roguelite.draft.equip_storm_bow.title,暴風長弓,Storm Bow Stash
-roguelite.draft.equip_storm_bow.desc,加入一把暴風長弓，讓隊伍更容易轉向中遠距構築。,Add a Storm Bow to pivot the team toward mid-long range pressure.
-roguelite.draft.equip_prayer_beads.title,祈禱念珠,Prayer Beads
-roguelite.draft.equip_prayer_beads.desc,加入一串祈禱念珠，補強支援與穩定續航。,Add prayer beads to stabilize support tools and sustain.
+roguelite.draft.relic_ember_heart.title,餘燼心核,Ember Heart Core
+roguelite.draft.relic_ember_heart.desc,獲得遺物【餘燼心核】。被動提升前線輸出與耐久。,Gain relic Ember Heart Core for stronger frontline damage and survivability.
+roguelite.draft.relic_surge_gear.title,奔湧齒輪,Surge Gear
+roguelite.draft.relic_surge_gear.desc,獲得遺物【奔湧齒輪】。提供控位型被動技能與節奏加速。,Gain relic Surge Gear for control-oriented passive power and tempo.
+roguelite.draft.relic_vow_beads.title,誓約念珠,Vow Beads
+roguelite.draft.relic_vow_beads.desc,獲得遺物【誓約念珠】。補強隊伍續戰與穩定性。,Gain relic Vow Beads to reinforce sustain and team stability.
+roguelite.draft.relic_chain_lantern.title,鎖鏈提燈,Chain Lantern
+roguelite.draft.relic_chain_lantern.desc,獲得遺物【鎖鏈提燈】。提供高限制主動技能《導雷槍》。,Gain relic Chain Lantern with high-restriction active skill Thunder Lance.
+roguelite.draft.relic_void_hook.title,虛界鉤爪,Void Hook
+roguelite.draft.relic_void_hook.desc,獲得遺物【虛界鉤爪】。提供高限制主動技能《鉤索牽引》。,Gain relic Void Hook with high-restriction active skill Hook Pull.
+roguelite.relic.invalid,遺物資料無效。,Invalid relic selection.
+roguelite.relic.invalid_unit,這名角色目前不在隊伍中。,Unit is not in the current party.
+roguelite.relic.unknown,未知遺物。,Unknown relic.
+roguelite.relic.slot_full,此角色最多只能攜帶 3 個遺物。,This unit already carries 3 relics.
+roguelite.relic.not_owned,隊伍背包中沒有這個遺物。,Relic is not in your backpack.
+roguelite.relic.not_equipped,這名角色沒有裝備此遺物。,Relic is not equipped on this unit.
+roguelite.relic.equip_success,遺物已裝備。,Relic equipped.
+roguelite.relic.unequip_success,遺物已放回隊伍背包。,Relic moved back to backpack.
+roguelite.relic.ember_heart.title,餘燼心核,Ember Heart Core
+roguelite.relic.ember_heart.desc,破損核心仍在脈動。被動：攻擊 +2、生命 +8。,A cracked core that still pulses. Passive: ATK +2, HP +8.
+roguelite.relic.surge_gear.title,奔湧齒輪,Surge Gear
+roguelite.relic.surge_gear.desc,戰場節奏齒輪。被動：獲得推擊，速度 +1。,A battlefield tempo gear. Passive: gain Push, SPD +1.
+roguelite.relic.vow_beads.title,誓約念珠,Vow Beads
+roguelite.relic.vow_beads.desc,舊誓約的殘響。被動：獲得聖療術，感知 +2。,Echoes of an old vow. Passive: gain Holy Mend, WIS +2.
+roguelite.relic.chain_lantern.title,鎖鏈提燈,Chain Lantern
+roguelite.relic.chain_lantern.desc,點亮後可引雷。主動：導雷槍（限制高），智力 +2。,A lantern that can call lightning. Active: Thunder Lance (high restriction), INT +2.
+roguelite.relic.void_hook.title,虛界鉤爪,Void Hook
+roguelite.relic.void_hook.desc,只對時機精準者開放。主動：鉤索牽引（限制高），敏捷 +2。,Only precise timing can wield it. Active: Hook Pull (high restriction), DEX +2.
+roguelite.town.relic_test_pack,測試：補齊遺物包,Test: Fill Relic Pack
+roguelite.relic.test_grant_result,測試遺物已補充 {count} 個。,Added {count} relics to backpack for testing.
 roguelite.draft.skill_push.title,推擊戰術,Force Push Doctrine
 roguelite.draft.skill_push.desc,讓戰士獲得推擊，換取更強的控位與地形壓制能力。,Teach the warrior Force Push for stronger space control and terrain punishment.
 roguelite.draft.skill_thunder_lance.title,導雷槍協定,Thunder Lance Protocol
