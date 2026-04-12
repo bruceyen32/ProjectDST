@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="LevelConfigData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/LevelRegionData.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="3"]
+
+[sub_resource type="Resource" id="Region_1"]
+script = ExtResource("2")
+from_cell = Vector2i(0, 0)
+to_cell = Vector2i(15, 15)
+terrain_variant = "plains"
+
+[sub_resource type="Resource" id="Region_2"]
+script = ExtResource("2")
+from_cell = Vector2i(5, 3)
+to_cell = Vector2i(10, 6)
+terrain_variant = "sand"
+
+[sub_resource type="Resource" id="Tile_1"]
+script = ExtResource("3")
+cell = Vector2i(3, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_2"]
+script = ExtResource("3")
+cell = Vector2i(12, 3)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_3"]
+script = ExtResource("3")
+cell = Vector2i(3, 12)
+tile_type = 1
+
+[sub_resource type="Resource" id="Tile_4"]
+script = ExtResource("3")
+cell = Vector2i(12, 12)
+tile_type = 1
+
+[resource]
+script = ExtResource("1")
+map_size = Vector2i(16, 16)
+regions = Array[Resource]([SubResource("Region_1"), SubResource("Region_2")])
+tiles = Array[ExtResource("3")]([SubResource("Tile_1"), SubResource("Tile_2"), SubResource("Tile_3"), SubResource("Tile_4")])

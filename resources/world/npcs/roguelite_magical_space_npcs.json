@@ -1,0 +1,20 @@
+{
+  "areas": {
+    "magical_space": [
+      {
+        "id": "mad_sorcerer",
+        "unit_id": "npc_mad_sorcerer",
+        "title_key": "roguelite.npc.mad_sorcerer.title",
+        "title": "Mad Wizard",
+        "cell": [8, 4],
+        "desc_key": "roguelite.npc.mad_sorcerer.desc",
+        "desc": "",
+        "primary_key": "roguelite.npc.mad_sorcerer.primary",
+        "primary": "",
+        "secondary_key": "roguelite.npc.mad_sorcerer.secondary",
+        "secondary": "",
+        "visual_team": -1
+      }
+    ]
+  }
+}

@@ -8,14 +8,15 @@ const DEFAULT_RANDOM_RECRUIT_PATH := "res://resources/roguelite/roguelite_random
 const DEFAULT_BATTLE_PROFILES_CSV_PATH := "res://resources/roguelite/roguelite_battle_profiles.csv"
 const DEFAULT_DRAFT_ENTRIES_CSV_PATH := "res://resources/roguelite/roguelite_draft_entries.csv"
 const DEFAULT_RELICS_CSV_PATH := "res://resources/roguelite/roguelite_relics.csv"
-const DEFAULT_GRAVESTONE_RULES_CSV_PATH := "res://resources/roguelite/roguelite_gravestone_buff_rules.csv"
 const DEFAULT_NODES_PATH := "res://resources/roguelite/roguelite_nodes.json"
 const BATTLE_DIFFICULTY_CONFIG_PATH := "res://resources/roguelite/roguelite_battle_difficulty.tres"
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
-const TOWN_SCENE := "res://scenes/roguelite/RogueliteTownScene.tscn"
+const TOWN_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
 const TOWER_SCENE := "res://scenes/roguelite/RogueliteTowerScene.tscn"
 const DRAFT_SCENE := "res://scenes/roguelite/RogueliteDraftScene.tscn"
 const BATTLE_SCENE := "res://scenes/battle/AreaNodeEncounterBattleScene.tscn"
+const FIXED_HERO_PARTY: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+const FIXED_HERO_CLASS_POOL: Array[String] = ["warrior", "mage", "cleric", "rogue"]
 
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
@@ -35,8 +36,7 @@ var _runtime_unit_catalog: Dictionary = {}
 var _battle_difficulty_rows: Array[Dictionary] = []
 var _recent_summary: Dictionary = {}
 var _persistent_state := {
-	"gravestones": [],
-	"bonus_recruit_ids": [],
+	"pending_hero_class_reroll": false,
 }
 var _run_state := _make_empty_run_state()
 var _battle_dead_unit_ids: Array[String] = []
@@ -61,7 +61,7 @@ func start_new_run() -> void:
 	_run_state = _make_empty_run_state()
 	_run_state["active"] = true
 	_run_state["stage"] = "town"
-	_run_state["max_party_size"] = int(_mode_data.get("max_party_size", 4))
+	_run_state["max_party_size"] = FIXED_HERO_PARTY.size()
 	_run_state["supplies"] = int(_mode_data.get("starting_supplies", 40))
 	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
 	_run_state["party_unit_states"] = {}
@@ -74,12 +74,8 @@ func start_new_run() -> void:
 	_run_state["runtime_units"] = {}
 	_runtime_unit_catalog.clear()
 
-	var starting_party: Array = _mode_data.get("starting_party", [])
 	var normalized_party: Array[String] = []
-	for raw_unit_id in starting_party:
-		var unit_id := String(raw_unit_id).strip_edges().to_lower()
-		if unit_id == "":
-			continue
+	for unit_id in FIXED_HERO_PARTY:
 		normalized_party.append(unit_id)
 		_run_state["party_unit_states"][unit_id] = _make_default_unit_state()
 
@@ -88,7 +84,9 @@ func start_new_run() -> void:
 	elif EventBus != null and EventBus.has_method("set_party_unit_ids"):
 		EventBus.set_party_unit_ids(normalized_party)
 
-	_apply_cemetery_buffs()
+	if bool(_persistent_state.get("pending_hero_class_reroll", false)):
+		_apply_pending_hero_class_reroll(normalized_party)
+		_persistent_state["pending_hero_class_reroll"] = false
 	_refresh_recruit_candidates()
 	_rebuild_accessible_nodes()
 
@@ -144,47 +142,10 @@ func get_recruit_candidates() -> Array[Dictionary]:
 	return result
 
 func recruit_unit(unit_id: String) -> Dictionary:
-	var normalized := unit_id.strip_edges().to_lower()
-	if normalized == "":
-		return {"ok": false, "message": GameText.text("roguelite.town.recruit_invalid", "Invalid recruit selection.")}
-	var party_ids := get_party_unit_ids()
-	if party_ids.size() >= int(_run_state.get("max_party_size", 4)):
-		return {"ok": false, "message": GameText.text("roguelite.town.party_full", "Party is already full.")}
-	if party_ids.has(normalized):
-		return {"ok": false, "message": GameText.text("roguelite.town.already_recruited", "This unit is already in the party.")}
-
-	var cost := _candidate_cost(normalized)
-	if int(_run_state.get("supplies", 0)) < cost:
-		return {"ok": false, "message": GameText.text("roguelite.town.not_enough_supplies", "Not enough supplies.")}
-	var candidate := _candidate_for_unit_id(normalized)
-
-	_run_state["supplies"] = int(_run_state.get("supplies", 0)) - cost
-	_run_state["party_unit_states"][normalized] = _make_default_unit_state()
-	if not candidate.is_empty() and typeof(candidate.get("runtime_unit_data", {})) == TYPE_DICTIONARY:
-		var runtime_units: Dictionary = _run_state.get("runtime_units", {})
-		runtime_units[normalized] = (candidate.get("runtime_unit_data", {}) as Dictionary).duplicate(true)
-		_run_state["runtime_units"] = runtime_units
-		_runtime_unit_catalog.erase(normalized)
-	if EventBus != null and EventBus.has_method("add_party_unit_id"):
-		EventBus.add_party_unit_id(normalized)
-	elif EventBus != null and EventBus.has_method("set_party_unit_ids"):
-		party_ids.append(normalized)
-		EventBus.set_party_unit_ids(party_ids)
-
-	var next_candidates: Array = []
-	for raw_candidate in _run_state.get("recruit_candidates", []):
-		if typeof(raw_candidate) != TYPE_DICTIONARY:
-			continue
-		var candidate_row: Dictionary = raw_candidate
-		if String(candidate_row.get("unit_id", "")) == normalized:
-			continue
-		next_candidates.append(candidate_row)
-	_run_state["recruit_candidates"] = next_candidates
-	_refresh_recruit_candidates()
-	return {"ok": true, "message": GameText.text("roguelite.town.recruit_success", "Recruit joined the expedition.")}
+	return {"ok": false, "message": GameText.text("roguelite.town.recruit_locked", "The protagonist squad is fixed this run.")}
 
 func can_depart_town() -> bool:
-	return get_party_unit_ids().size() >= 2
+	return get_party_unit_ids().size() >= get_max_party_size()
 
 func get_relic_backpack_rows() -> Array[Dictionary]:
 	_load_mode_data()
@@ -299,65 +260,6 @@ func get_party_summary_rows() -> Array[Dictionary]:
 			"skills": skill_names,
 		})
 	return rows
-
-func get_cemetery_capacity() -> int:
-	return int(_mode_data.get("cemetery_capacity", 5))
-
-func get_cemetery_count() -> int:
-	var count := 0
-	for raw in _persistent_state.get("gravestones", []):
-		if typeof(raw) == TYPE_DICTIONARY and bool((raw as Dictionary).get("in_cemetery", false)):
-			count += 1
-	return count
-
-func dismiss_gravestone(grave_id: String) -> void:
-	for raw in _persistent_state.get("gravestones", []):
-		if typeof(raw) != TYPE_DICTIONARY:
-			continue
-		var g: Dictionary = raw
-		if String(g.get("grave_id", "")) == grave_id:
-			g["in_cemetery"] = false
-			break
-
-func place_gravestone(grave_id: String) -> Dictionary:
-	if get_cemetery_count() >= get_cemetery_capacity():
-		return {"ok": false, "message": GameText.text("roguelite.town.cemetery_full", "Cemetery is full.")}
-	for raw in _persistent_state.get("gravestones", []):
-		if typeof(raw) != TYPE_DICTIONARY:
-			continue
-		var g: Dictionary = raw
-		if String(g.get("grave_id", "")) == grave_id:
-			g["in_cemetery"] = true
-			return {"ok": true, "message": ""}
-	return {"ok": false, "message": ""}
-
-func get_gravestone_rows() -> Array[Dictionary]:
-	var cemetery_rows: Array[Dictionary] = []
-	var pending_rows: Array[Dictionary] = []
-	for raw in _persistent_state.get("gravestones", []):
-		if typeof(raw) != TYPE_DICTIONARY:
-			continue
-		var g: Dictionary = raw
-		var unit_id := String(g.get("unit_id", "")).strip_edges().to_lower()
-		var row := {
-			"grave_id": String(g.get("grave_id", "")),
-			"unit_id": unit_id,
-			"name": String(g.get("name", unit_id)),
-			"class_id": String(g.get("class_id", "")),
-			"floor": int(g.get("floor", 0)),
-			"in_cemetery": bool(g.get("in_cemetery", false)),
-			"achievements": (g.get("achievements", []) as Array).duplicate(),
-			"buff_title": GameText.text(String(g.get("buff_title_key", "")), ""),
-			"buff_desc": GameText.text(String(g.get("buff_desc_key", "")), ""),
-		}
-		if bool(g.get("in_cemetery", false)):
-			cemetery_rows.append(row)
-		else:
-			pending_rows.append(row)
-	var result: Array[Dictionary] = []
-	result.append_array(cemetery_rows)
-	result.append_array(pending_rows)
-	return result
 
 func get_recent_summary() -> Dictionary:
 	return _recent_summary.duplicate(true)
@@ -919,9 +821,6 @@ func _apply_node_rewards(node: Dictionary) -> void:
 	var bag_item := String(rewards.get("bag_item", "")).strip_edges().to_lower()
 	if bag_item != "" and EventBus != null and EventBus.has_method("add_party_shared_bag_item"):
 		EventBus.add_party_shared_bag_item(bag_item)
-	var bonus_recruit := String(rewards.get("bonus_recruit_unit_id", "")).strip_edges().to_lower()
-	if bonus_recruit != "" and not (_persistent_state["bonus_recruit_ids"] as Array).has(bonus_recruit):
-		(_persistent_state["bonus_recruit_ids"] as Array).append(bonus_recruit)
 
 func _finish_run(victory: bool) -> void:
 	var casualties: Array = []
@@ -939,173 +838,46 @@ func _finish_run(victory: bool) -> void:
 	_run_state["draft_choices"] = []
 	_run_state["selected_node_id"] = ""
 	_run_state["current_node_id"] = ""
+	if not victory:
+		_persistent_state["pending_hero_class_reroll"] = true
 
 func _record_casualty(unit_id: String, floor: int) -> void:
-	# Dedup: don't record the same unit+floor combination twice
-	for raw in _persistent_state.get("gravestones", []):
-		if typeof(raw) != TYPE_DICTIONARY:
+	for raw_record in _run_state.get("casualty_records", []):
+		if typeof(raw_record) != TYPE_DICTIONARY:
 			continue
-		var existing: Dictionary = raw
+		var existing: Dictionary = raw_record
 		if String(existing.get("unit_id", "")) == unit_id and int(existing.get("floor", -1)) == floor:
 			return
-
-	if _unit_catalog.is_empty():
-		_unit_catalog = UnitDataCsvLoader.load_units(UNIT_DATA_CSV)
-
-	var state := _get_party_unit_state(unit_id)
-	var bonus_skills: Array = (state.get("bonus_skill_ids", []) as Array).duplicate()
-	var stat_bonus: Dictionary = state.get("stat_bonus", {})
-	var stat_upgrades: Array = stat_bonus.keys()
-
-	var class_id := ""
-	var display_name := unit_id
-	var party_data := get_party_unit_data()
-	if party_data.has(unit_id):
-		var fallen_unit = party_data[unit_id]
-		class_id = String(fallen_unit.class_id).strip_edges().to_lower()
-		display_name = String(fallen_unit.get_display_name())
-
-	# Derive achievement tags from how this unit was developed throughout the run
-	var achievements: Array[String] = []
-	if floor >= 3:
-		achievements.append("veteran")       # survived deep into the tower
-	if bonus_skills.size() >= 2:
-		achievements.append("specialist")    # mastered multiple extra skills
-	if stat_upgrades.size() >= 3:
-		achievements.append("hardened")      # improved across many stats
-	if bonus_skills.size() >= 1 and stat_upgrades.size() >= 1:
-		achievements.append("well_rounded")  # grew both skills and stats
-
-	var grave_id := "%s_f%d_%d" % [unit_id, floor, _rng.randi() % 9000 + 1000]
-	var record := {
-		"grave_id": grave_id,
-		"unit_id": unit_id,
-		"name": display_name,
-		"class_id": class_id,
-		"floor": floor,
-		"bonus_skill_ids": bonus_skills,
-		"stat_upgrades": stat_upgrades,
-		"achievements": achievements,
-	}
-	var buff := _derive_gravestone_buff(record)
-	record["buff"] = buff
-	record["buff_title_key"] = String(buff.get("title_key", ""))
-	record["buff_desc_key"] = String(buff.get("desc_key", ""))
-	# Auto-place into an open cemetery slot; player must choose when cemetery is full
-	record["in_cemetery"] = get_cemetery_count() < get_cemetery_capacity()
-
-	(_persistent_state["gravestones"] as Array).append(record)
 	(_run_state["casualty_records"] as Array).append({"unit_id": unit_id, "floor": floor})
 
-# Derive what buff a fallen hero leaves based on their class, skills, and achievements.
-# Rules in gravestone_buff_rules are checked in order; first match wins.
-func _derive_gravestone_buff(record: Dictionary) -> Dictionary:
-	var class_id := String(record.get("class_id", "")).strip_edges().to_lower()
-	var bonus_skills: Array = record.get("bonus_skill_ids", [])
-	var achievements: Array = record.get("achievements", [])
-	for raw_rule in _mode_data.get("gravestone_buff_rules", []):
-		if typeof(raw_rule) != TYPE_DICTIONARY:
-			continue
-		var rule: Dictionary = raw_rule
-		if _gravestone_rule_matches(rule, class_id, bonus_skills, achievements):
-			var buff := (rule.get("buff", {}) as Dictionary).duplicate(true)
-			buff["title_key"] = String(rule.get("title_key", ""))
-			buff["desc_key"] = String(rule.get("desc_key", ""))
-			return buff
-	return {
-		"type": "party_stat",
-		"stat": "attack",
-		"amount": 1,
-		"title_key": "roguelite.grave_buff.default.title",
-		"desc_key": "roguelite.grave_buff.default.desc",
-	}
+func _refresh_recruit_candidates() -> void:
+	_run_state["recruit_candidates"] = []
 
-func _gravestone_rule_matches(rule: Dictionary, class_id: String, skills: Array, achievements: Array) -> bool:
-	var req_class := String(rule.get("class_id", ""))
-	if req_class != "" and req_class != class_id:
-		return false
-	var req_achievement := String(rule.get("achievement", ""))
-	if req_achievement != "" and not achievements.has(req_achievement):
-		return false
-	var req_min_skills := int(rule.get("min_skills", 0))
-	if req_min_skills > 0 and skills.size() < req_min_skills:
-		return false
-	return true
-
-# Apply every active cemetery gravestone's buff to the new run.
-# Called once at the start of each run, after the party is set.
-func _apply_cemetery_buffs() -> void:
-	_run_state["cemetery_recruit_bonus"] = 0
+func _apply_pending_hero_class_reroll(party_ids: Array[String]) -> void:
+	if party_ids.is_empty():
+		return
 	if _unit_catalog.is_empty():
 		_unit_catalog = UnitDataCsvLoader.load_units(UNIT_DATA_CSV)
-	for raw in _persistent_state.get("gravestones", []):
-		if typeof(raw) != TYPE_DICTIONARY:
+	var runtime_units: Dictionary = _run_state.get("runtime_units", {})
+	for raw_unit_id in party_ids:
+		var unit_id := String(raw_unit_id).strip_edges().to_lower()
+		if unit_id == "":
 			continue
-		var g: Dictionary = raw
-		if not bool(g.get("in_cemetery", false)):
-			continue
-		var buff: Dictionary = g.get("buff", {})
-		var buff_type := String(buff.get("type", ""))
-		var amount := int(buff.get("amount", 0))
-		match buff_type:
-			"supplies":
-				_run_state["supplies"] = int(_run_state.get("supplies", 0)) + amount
-			"party_stat":
-				var stat := String(buff.get("stat", ""))
-				if stat != "":
-					for unit_id in get_party_unit_ids():
-						_merge_stat_bonus(unit_id, {stat: amount})
-			"class_stat":
-				var stat := String(buff.get("stat", ""))
-				var target_class := String(buff.get("class_id", "")).to_lower()
-				var buffamt := amount
-				if stat != "" and target_class != "":
-					for unit_id in get_party_unit_ids():
-						if _unit_catalog.has(unit_id) and String(_unit_catalog[unit_id].class_id).to_lower() == target_class:
-							_merge_stat_bonus(unit_id, {stat: buffamt})
-			"bag_item":
-				var item_id := String(buff.get("item_id", "")).strip_edges().to_lower()
-				if item_id != "" and EventBus != null and EventBus.has_method("add_party_shared_bag_item"):
-					EventBus.add_party_shared_bag_item(item_id)
-			"recruit_slot":
-				_run_state["cemetery_recruit_bonus"] = int(_run_state.get("cemetery_recruit_bonus", 0)) + amount
+		var class_id := _pick_random_hero_class_id()
+		var profile := _get_recruit_profile(class_id)
+		var display_name := _display_name_for_unit(unit_id)
+		var unit_data = _build_runtime_recruit_unit(unit_id, display_name, class_id, profile)
+		if _unit_catalog.has(unit_id):
+			var base_unit = _unit_catalog[unit_id]
+			unit_data.unit_name_key = String(base_unit.unit_name_key)
+		runtime_units[unit_id] = _serialize_runtime_unit_data(unit_data)
+		_runtime_unit_catalog.erase(unit_id)
+	_run_state["runtime_units"] = runtime_units
 
-func _refresh_recruit_candidates() -> void:
-	var desired := int(_mode_data.get("recruit_candidates_per_town", 3)) + int(_run_state.get("cemetery_recruit_bonus", 0))
-	var current: Array = _run_state.get("recruit_candidates", [])
-	var seen: Dictionary = {}
-	var party_ids := get_party_unit_ids()
-	var kept: Array = []
-	for raw_candidate in current:
-		if typeof(raw_candidate) != TYPE_DICTIONARY:
-			continue
-		var candidate: Dictionary = raw_candidate
-		var unit_id := String(candidate.get("unit_id", "")).strip_edges().to_lower()
-		if unit_id == "" or party_ids.has(unit_id) or seen.has(unit_id):
-			continue
-		seen[unit_id] = true
-		kept.append(candidate.duplicate(true))
-
-	for raw_bonus_id in _persistent_state.get("bonus_recruit_ids", []):
-		if kept.size() >= desired:
-			break
-		var bonus_candidate := _generate_random_recruit_candidate(String(raw_bonus_id).strip_edges().to_lower())
-		var bonus_unit_id := String(bonus_candidate.get("unit_id", ""))
-		if bonus_unit_id == "" or seen.has(bonus_unit_id):
-			continue
-		seen[bonus_unit_id] = true
-		kept.append(bonus_candidate)
-
-	while kept.size() < desired:
-		var generated := _generate_random_recruit_candidate("")
-		var generated_id := String(generated.get("unit_id", ""))
-		if generated_id == "" or seen.has(generated_id):
-			continue
-		seen[generated_id] = true
-		kept.append(generated)
-
-	_run_state["recruit_candidates"] = kept
-	(_persistent_state["bonus_recruit_ids"] as Array).clear()
+func _pick_random_hero_class_id() -> String:
+	if FIXED_HERO_CLASS_POOL.is_empty():
+		return "warrior"
+	return FIXED_HERO_CLASS_POOL[_rng.randi_range(0, FIXED_HERO_CLASS_POOL.size() - 1)]
 
 func _generate_random_recruit_candidate(source_unit_id: String = "") -> Dictionary:
 	var profile_id := _pick_recruit_profile_id(source_unit_id)
@@ -1622,10 +1394,8 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 		"max_party_size": 4,
 		"starting_supplies": 40,
 		"recruit_candidates_per_town": 3,
-		"cemetery_capacity": 5,
 		"starting_party": [],
 		"random_recruit_generation": {},
-		"gravestone_buff_rules": [],
 		"battle_profiles": {},
 		"draft_entries": [],
 		"relic_catalog": {},
@@ -1648,9 +1418,6 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 
 	var relics_path := String(sources.get("relics_csv", DEFAULT_RELICS_CSV_PATH)).strip_edges()
 	out["relic_catalog"] = _load_relic_catalog_csv(relics_path)
-
-	var gravestone_path := String(sources.get("gravestone_buff_rules_csv", DEFAULT_GRAVESTONE_RULES_CSV_PATH)).strip_edges()
-	out["gravestone_buff_rules"] = _load_gravestone_rules_csv(gravestone_path)
 
 	var nodes_path := String(sources.get("nodes_json", DEFAULT_NODES_PATH)).strip_edges()
 	out["nodes"] = _load_nodes_json(nodes_path)
@@ -1677,7 +1444,6 @@ func _load_core_config(path: String) -> Dictionary:
 		"max_party_size": int(config.max_party_size),
 		"starting_supplies": int(config.starting_supplies),
 		"recruit_candidates_per_town": int(config.recruit_candidates_per_town),
-		"cemetery_capacity": int(config.cemetery_capacity),
 		"starting_party": starting_party,
 	}
 
@@ -1773,41 +1539,6 @@ func _load_relic_catalog_csv(path: String) -> Dictionary:
 		}
 	return relics
 
-func _load_gravestone_rules_csv(path: String) -> Array[Dictionary]:
-	var rules: Array[Dictionary] = []
-	for row in _load_csv_rows(path):
-		var rule_id := String(row.get("id", "")).strip_edges()
-		if rule_id == "":
-			continue
-		var buff_type := String(row.get("buff_type", "")).strip_edges()
-		var buff := {
-			"type": buff_type,
-			"amount": _to_int_or_default(String(row.get("buff_amount", "")), 0),
-		}
-		var buff_stat := String(row.get("buff_stat", "")).strip_edges()
-		if buff_stat != "":
-			buff["stat"] = buff_stat
-		var buff_class_id := String(row.get("buff_class_id", "")).strip_edges()
-		if buff_class_id != "":
-			buff["class_id"] = buff_class_id
-		var buff_item_id := String(row.get("buff_item_id", "")).strip_edges()
-		if buff_item_id != "":
-			buff["item_id"] = buff_item_id
-
-		var rule := {
-			"id": rule_id,
-			"class_id": String(row.get("class_id", "")).strip_edges(),
-			"achievement": String(row.get("achievement", "")).strip_edges(),
-			"title_key": String(row.get("title_key", "")).strip_edges(),
-			"desc_key": String(row.get("desc_key", "")).strip_edges(),
-			"buff": buff,
-		}
-		var min_skills := _to_int_or_default(String(row.get("min_skills", "")), 0)
-		if min_skills > 0:
-			rule["min_skills"] = min_skills
-		rules.append(rule)
-	return rules
-
 func _load_csv_rows(path: String) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if path == "":
@@ -1887,6 +1618,5 @@ static func _make_empty_run_state() -> Dictionary:
 		"current_node_id": "",
 		"casualty_records": [],
 		"cleared_floors": 0,
-		"cemetery_recruit_bonus": 0,
 		"runtime_units": {},
 	}

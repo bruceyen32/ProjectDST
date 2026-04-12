@@ -184,33 +184,27 @@ world.enemy.gate_checkpoint_01.desc,關口哨兵攔住去路：前方封鎖中�
 world.enemy.gate_checkpoint_01.primary,突破檢查站,Break Checkpoint
 world.enemy.gate_checkpoint_01.secondary,返回等待,Stand Down
 menu.roguelite.title,Roguelite 遠征,Roguelite Expedition
-menu.roguelite.desc,進入城鎮整備並挑戰分支爬塔主循環。,Enter the town prep phase and start the branching roguelite tower loop.
+menu.roguelite.desc,進入瘋法師魔法空間的出發區整備，挑戰分支爬塔主循環。,Prepare in the mad wizard's magical staging space, then begin the branching tower run.
 roguelite.mode.title,遺境遠征,Legacy Expedition
 roguelite.common.return_menu,返回主選單,Return to Menu
 roguelite.common.close,關閉,Close
 roguelite.unit.class_free,無固定職分,Unassigned
 roguelite.town.party_title,當前隊伍,Current Party
-roguelite.town.recruit_title,城鎮招募,Town Recruit
-roguelite.town.legacy_title,墓碑遺產,Gravestone Legacy
-roguelite.town.cemetery_title,英靈墓地,Hero Cemetery
-roguelite.town.pending_title,待安置英靈,Awaiting Burial
-roguelite.town.cemetery_empty,目前沒有安置的英靈。,No fallen heroes are interred here yet.
-roguelite.town.pending_empty,沒有待安置的英靈。,No heroes awaiting burial.
-roguelite.town.cemetery_dismiss,移除,Remove
-roguelite.town.cemetery_place,安置,Bury Here
-roguelite.town.cemetery_full,墓地已滿，請先移除一位英靈。,Cemetery is full. Remove a fallen hero first.
-roguelite.town.recruit_hint,補齊前線、支援與機動角色後再出發。,Fill frontline, support, and mobility gaps before departing.
-roguelite.town.location.tavern,酒館,Tavern
-roguelite.town.location.church,教會（墓地）,Church (Cemetery)
-roguelite.town.location.shop,商店,Shop
-roguelite.town.shop_title,城鎮商店,Town Shop
-roguelite.town.shop_desc,在這裡開啟裝備整備，先配置隊伍再出發。,Open loadout here to re-equip the party before departure.
+roguelite.town.recruit_title,主角團編制,Protagonist Roster
+roguelite.town.recruit_hint,固定4名主角已就位，確認配置後出發。,The fixed four protagonists are ready. Finalize loadout before departure.
+roguelite.town.protagonist_title,固定主角團,Fixed Protagonist Squad
+roguelite.town.protagonist_hint,隊伍全滅後，4名主角會在重生時重新抽取職業、能力與裝備。,After a wipe, the four heroes reroll class, stats, and equipment on rebirth.
+roguelite.town.recruit_locked,目前模式已鎖定固定主角團，無法進行招募。,Recruitment is disabled in this mode. The protagonist squad is fixed.
+roguelite.town.location.tavern,魔法前廳,Arcane Atrium
+roguelite.town.location.shop,鍊成工坊,Alchemy Workshop
+roguelite.town.shop_title,鍊成工坊,Alchemy Workshop
+roguelite.town.shop_desc,在瘋法師的工坊中調整遺物與配置，再踏入下一層。,Tune relic loadouts in the wizard's workshop before stepping into the next layer.
 roguelite.town.loadout,開啟裝備整備,Open Loadout
 roguelite.town.depart,前往爬塔地圖,Depart for the Tower
 roguelite.town.start_run,重整本輪遠征,Refresh This Expedition
 roguelite.town.start_next_run,開始下一輪遠征,Start Next Expedition
 roguelite.town.supplies,補給,Supplies
-roguelite.town.summary_idle,檢查隊伍、共享背包與遺產，再決定本輪路線。,Review the party, shared bag, and legacy bonuses before choosing this run's route.
+roguelite.town.summary_idle,檢查主角團與共享背包，在魔法空間內決定本輪路線。,Review the protagonist squad and shared bag, then choose your route from the magical staging space.
 roguelite.town.summary_victory,本輪成功突破,Breakthrough Achieved
 roguelite.town.summary_defeat,本輪遠征失敗,Expedition Failed
 roguelite.town.summary_floor,層數,Floor
@@ -227,6 +221,7 @@ roguelite.town.recruit_cost,花費,Cost
 roguelite.town.recruit_action,招募,Recruit
 roguelite.town.recruit_invalid,無效的招募資料。,Invalid recruit selection.
 roguelite.town.party_full,隊伍已滿，無法再補位。,Party is already full.
+roguelite.town.need_full_party,四名主角都必須就位後才能出發。,All four protagonists must be ready before departure.
 roguelite.town.already_recruited,這名角色已在隊伍中。,This recruit is already in the party.
 roguelite.town.not_enough_supplies,補給不足，無法完成招募。,Not enough supplies to recruit.
 roguelite.town.recruit_success,新成員已加入本輪遠征。,Recruit joined the expedition.
@@ -234,6 +229,22 @@ roguelite.town.recruit_attributes,屬性,Attributes
 roguelite.town.recruit_equipment,裝備,Equipment
 roguelite.town.recruit_background,背景,Background
 roguelite.town.recruit_equip_none,尚未配裝,No equipped gear
+roguelite.space.title,魔法空間,Magical Staging Space
+roguelite.space.depart,出發進塔,Depart for Tower
+roguelite.space.party_status,派對成員：,Party Members:
+roguelite.space.hint.welcome,歡迎來到魔法空間。與瘋法師進行互動吧。,Welcome to the magical staging space. Speak with the mad wizard.
+roguelite.space.hint.approach,你靠近了,Approached
+roguelite.space.hint.cannot_approach,無法靠近此 NPC。,Cannot approach this NPC.
+roguelite.space.hint.idle,魔法空間。與瘋法師互動以了解更多信息。,Magical staging space. Speak with the mad wizard for guidance.
+roguelite.space.hint.npc_undefined,此 NPC 尚未定義互動。,This NPC interaction is not defined yet.
+roguelite.space.hint.need_run,請先啟動一個 Roguelite 運行。,Start a roguelite run first.
+roguelite.space.confirm,確認,Confirm
+roguelite.space.leave,離開,Leave
+roguelite.npc.mad_sorcerer.title,瘋法師老頭,Mad Wizard
+roguelite.npc.mad_sorcerer.desc,這位古老的瘋法師用混濁的眼神盯著你們。\n\n「啊，我的小朋友。你們被困在這裡很久了呢。傳送門的修復進度如何？」,The ancient mad wizard watches with clouded eyes.\n\n"Ah, my little ones. You've been trapped here for quite a while. How goes the portal restoration?"
+roguelite.npc.mad_sorcerer.primary,對話,Talk
+roguelite.npc.mad_sorcerer.secondary,離開,Leave
+roguelite.npc.mad_sorcerer.dialogue,瘋法師說：「塔層危險重重，但你們的潛力不容小覷。去吧，收集資源，修復傳送門。」,Mad Wizard: The tower is perilous, but your potential is undeniable. Go, gather resources, and restore the portal.
 roguelite.recruit.name_format,{first}・{title},{first} the {title}
 roguelite.recruit.background_format,{opening} {motive} {trait},{opening} {motive} {trait}
 roguelite.recruit.bg.fallback,一位尋求隊伍庇護的旅人。,A traveler looking for a place in the expedition.
@@ -267,7 +278,6 @@ roguelite.recruit.bg.trait.1,習慣先觀察地形再出手。,Always studies te
 roguelite.recruit.bg.trait.2,在混戰中仍能維持冷靜節奏。,Keeps a calm tempo in chaotic skirmishes.
 roguelite.recruit.bg.trait.3,偏好把資源留給最關鍵的一擊。,Saves resources for the decisive strike.
 roguelite.recruit.bg.trait.4,與隊友配合時特別重視站位與時機。,Values positioning and timing in team fights.
-roguelite.town.grave_empty,目前還沒有墓碑紀錄。,No gravestones yet.
 roguelite.town.need_party,至少需要兩名隊員才能出發。,At least two units are needed before departing.
 roguelite.tower.title,爬塔分支地圖,Tower Route Map
 roguelite.tower.enter,進入節點,Enter Node
@@ -372,27 +382,3 @@ roguelite.recruit.npc_forager.desc,數值均衡，適合在資源不足時補齊
 roguelite.recruit.npc_courier.desc,速度出色，適合快速佔位與補刀。,Excellent speed helps with tempo plays, reach, and clean-up turns.
 roguelite.recruit.npc_watchtower_guard.desc,耐久扎實，能臨時扛住前線壓力。,Durable enough to temporarily anchor the frontline.
 roguelite.recruit.bonus.desc,通關後願意加入下一輪遠征的額外補位人選。,A bonus recruit willing to join the next expedition.
-roguelite.grave_buff.warrior_veteran.title,鐵牆遺訓,Iron Wall Legacy
-roguelite.grave_buff.warrior_veteran.desc,前輩戰士的意志庇護全隊，防禦力 +2。,The veteran warrior's unyielding will shields the party. DEF +2.
-roguelite.grave_buff.warrior_specialist.title,劍術傳承,Blade Techniques Inherited
-roguelite.grave_buff.warrior_specialist.desc,技藝精湛的戰士遺下深厚心法，全隊最大HP +6。,The warrior's mastery over combat endures in the party. Max HP +6.
-roguelite.grave_buff.warrior_fallen.title,戰士之魂,Warrior's Soul
-roguelite.grave_buff.warrior_fallen.desc,戰士的鬥志長存，全隊防禦力 +1。,The warrior's fighting spirit lives on. DEF +1.
-roguelite.grave_buff.cleric_veteran.title,聖光庇佑,Sacred Light Blessing
-roguelite.grave_buff.cleric_veteran.desc,久歷戰場的牧師以殘存聖力護衛同伴，全隊最大HP +8。,The veteran cleric's lingering prayer shields all. Max HP +8.
-roguelite.grave_buff.cleric_fallen.title,療癒印記,Lingering Heal
-roguelite.grave_buff.cleric_fallen.desc,牧師的祈禱化為無形庇護，全隊最大HP +4。,The cleric's prayers leave a gentle protective blessing. Max HP +4.
-roguelite.grave_buff.rogue_veteran.title,暗影人脈,Shadow Network
-roguelite.grave_buff.rogue_veteran.desc,此盜賊生前廣佈人脈，城鎮多出一名招募候選人。,The veteran rogue's vast contacts expand your recruit options by 1.
-roguelite.grave_buff.rogue_fallen.title,街頭遺金,Street-Earned Coin
-roguelite.grave_buff.rogue_fallen.desc,盜賊暗藏的財貨歸入補給，開局補給 +8。,The rogue's hidden stash adds to starting supplies. Supplies +8.
-roguelite.grave_buff.archer_veteran.title,老手勘查,Veteran Survey
-roguelite.grave_buff.archer_veteran.desc,此弓手繪製了翔實地形圖，開局補給 +18。,The veteran archer's meticulous scouting maps yield rich supplies. Supplies +18.
-roguelite.grave_buff.archer_fallen.title,弓手預備糧,Scout's Rations
-roguelite.grave_buff.archer_fallen.desc,弓手隨行乾糧留與後人，開局補給 +10。,The archer's trail rations are left for those who follow. Supplies +10.
-roguelite.grave_buff.mage_veteran.title,魔法結晶,Magic Crystallized
-roguelite.grave_buff.mage_veteran.desc,歷練深厚的法師死後留下結晶魔力，全隊攻擊力 +2。,The veteran mage's power crystallizes into combat energy. ATK +2.
-roguelite.grave_buff.mage_fallen.title,秘術洞察,Arcane Insight
-roguelite.grave_buff.mage_fallen.desc,法師的天眼預知敵人動向，全隊速度 +1。,The mage's prescience about enemy movements lingers. SPD +1.
-roguelite.grave_buff.default.title,英靈餘韻,Lingering Spirit
-roguelite.grave_buff.default.desc,這位英靈的戰志持續激勵同伴，全隊攻擊力 +1。,This hero's fighting spirit continues to inspire the party. ATK +1.

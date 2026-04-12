@@ -83,12 +83,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Tavern"
 
-[node name="ChurchButton" type="Button" parent="Margin/RootVBox/LocationRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Church"
-
 [node name="ShopButton" type="Button" parent="Margin/RootVBox/LocationRow"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -176,57 +170,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
-
-[node name="ChurchSection" type="PanelContainer" parent="Margin/RootVBox/SectionStack"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="ChurchMargin" type="MarginContainer" parent="Margin/RootVBox/SectionStack/ChurchSection"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
-
-[node name="ChurchVBox" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="LegacyTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Hero Cemetery"
-
-[node name="LegacyScroll" type="ScrollContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="LegacyList" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox/LegacyScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="GraveTitleLabel" type="Label" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Awaiting Burial"
-
-[node name="GraveScroll" type="ScrollContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="GraveList" type="VBoxContainer" parent="Margin/RootVBox/SectionStack/ChurchSection/ChurchMargin/ChurchVBox/GraveScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
 
 [node name="ShopSection" type="PanelContainer" parent="Margin/RootVBox/SectionStack"]
 unique_name_in_owner = true
