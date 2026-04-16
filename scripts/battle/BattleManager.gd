@@ -258,6 +258,27 @@ func request_delay_action() -> void:
 
 	_begin_next_turn()
 
+## Debug: 強制結束戰鬥並發出既有 battle_ended 事件流程。
+func force_end_battle(winner: String) -> void:
+	if state == BattleState.BATTLE_END:
+		return
+	var normalized := winner.strip_edges().to_lower()
+	if normalized != "player" and normalized != "enemy":
+		return
+	_enter_state(BattleState.BATTLE_END)
+	if selected_unit and is_instance_valid(selected_unit):
+		selected_unit.set_selected(false)
+		selected_unit.hide_action_indicator()
+	selected_unit = null
+	pending_skill = null
+	pending_teleport_unit = null
+	teleport_selecting_destination = false
+	EventBus.unit_deselected.emit()
+	EventBus.tile_highlight_cleared.emit()
+	if battle_camera and battle_camera.has_method("stop_follow"):
+		battle_camera.stop_follow()
+	EventBus.battle_ended.emit(normalized)
+
 func can_request_delay_action(unit) -> bool:
 	if unit == null or not is_instance_valid(unit):
 		return false

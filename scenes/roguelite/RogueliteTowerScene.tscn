@@ -58,14 +58,20 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="MapCanvas" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel"]
+[node name="MapScroll" type="ScrollContainer" parent="Margin/RootVBox/ContentRow/MapPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(760, 520)
 size_flags_horizontal = 3
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
 
-[node name="NodeLayer" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel/MapCanvas"]
+[node name="MapCanvas" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel/MapScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(520, 900)
+
+[node name="EdgeLayer" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel/MapScroll/MapCanvas"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -73,10 +79,22 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+
+[node name="NodeLayer" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel/MapScroll/MapCanvas"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="DetailPanel" type="PanelContainer" parent="Margin/RootVBox/ContentRow"]
 layout_mode = 2
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(340, 0)
+size_flags_horizontal = 1
 size_flags_vertical = 3
 
 [node name="DetailMargin" type="MarginContainer" parent="Margin/RootVBox/ContentRow/DetailPanel"]

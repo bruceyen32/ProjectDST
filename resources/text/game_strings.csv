@@ -288,6 +288,12 @@ roguelite.tower.party_status_title,遠征隊伍狀態,Expedition Party Status
 roguelite.tower.relic_backpack,遺物背包,Relic Backpack
 roguelite.tower.relic_backpack_empty,目前背包沒有遺物。,No relics in backpack.
 roguelite.tower.status_hint,每一層只能選擇一條分支，請先看清風險與回報。,Each floor only allows one branch, so compare risks and rewards before committing.
+roguelite.tower.floor_short,層,F
+roguelite.tower.branch_short,分支,Branches
+roguelite.tower.node_type,節點類型,Node Type
+roguelite.tower.branch_in,匯入,Inbound
+roguelite.tower.branch_out,分流,Outbound
+roguelite.tower.obscured_desc,該層仍在迷霧中，只能取得粗略情報。,This floor remains shrouded, so only rough intel is available.
 roguelite.tower.no_selection,尚未選擇節點,No Node Selected
 roguelite.tower.no_selection_desc,從地圖上選一個可進入的節點查看詳情。,Select an available node from the map to inspect it.
 roguelite.tower.node_locked,這條路線尚未解鎖。,This route is not available yet.

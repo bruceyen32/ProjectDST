@@ -54,6 +54,7 @@ var terrain_variant_map: Dictionary = {}
 var cell_surfaces: Dictionary = {}
 var surface_duration_rounds: Dictionary = {}
 var surface_catalog: Dictionary = {}
+var object_map: Dictionary = {}  ## cell → object_type (int)
 
 # ── 高亮顏色定義 ──────────────────────────────────────────────
 const COLOR_MOVE   := Color(0.2, 0.6, 1.0, 0.5)    # 藍色 = 可移動
@@ -213,6 +214,7 @@ func reset_level_layout() -> void:
 	terrain_variant_map.clear()
 	blocked_cells.clear()
 	unit_on_cell.clear()
+	object_map.clear()
 	if obstacle_layer != null:
 		for child in obstacle_layer.get_children():
 			child.queue_free()
@@ -295,7 +297,7 @@ func get_surface_hover_text(cell: Vector2i) -> String:
 func set_cell_height(cell: Vector2i, height: int) -> void:
 	if not is_valid_cell(cell):
 		return
-	terrain_height[cell] = clampi(height, -1, 3)
+	terrain_height[cell] = clampi(height, -1, 6)
 
 func set_cell_terrain_variant(cell: Vector2i, terrain_variant: String) -> void:
 	if not is_valid_cell(cell):
@@ -372,6 +374,19 @@ func get_cell_height(cell: Vector2i) -> int:
 	if not is_valid_cell(cell):
 		return 0
 	return int(terrain_height.get(cell, 0))
+
+func set_cell_object(cell: Vector2i, object_type: int) -> void:
+	if is_valid_cell(cell):
+		object_map[cell] = object_type
+
+func clear_cell_object(cell: Vector2i) -> void:
+	object_map.erase(cell)
+
+func get_cell_object_type(cell: Vector2i) -> int:
+	return int(object_map.get(cell, -1))
+
+func has_cell_object(cell: Vector2i) -> bool:
+	return object_map.has(cell)
 
 func set_ramp_cell(cell: Vector2i, uphill_dir: Vector2i) -> void:
 	if not is_valid_cell(cell):
@@ -971,7 +986,7 @@ func draw_base_map() -> void:
 			var surface = get_cell_surface_data(cell)
 			if surface != null:
 				base_color = base_color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
-			poly.color = base_color.lightened(h * 0.12)
+			poly.color = base_color.lightened(h * 0.07)
 			poly.z_as_relative = false
 			poly.z_index = GridDepthScript.tile(cell, h)
 			tile_container.add_child(poly)
@@ -989,6 +1004,7 @@ func draw_base_map() -> void:
 	_draw_obstacles()
 	_draw_height_faces()
 	_draw_ramps()
+	_draw_objects()
 
 func _draw_obstacles() -> void:
 	for cell in obstacle_cells.keys():
@@ -1053,6 +1069,65 @@ func _draw_ramps() -> void:
 		ramp_poly.z_index = GridDepthScript.tile(cell, ramp_h) + ramp_boost
 		obstacle_layer.add_child(ramp_poly)
 
+
+func _draw_objects() -> void:
+	for cell in object_map.keys():
+		_render_object(cell, int(object_map[cell]))
+
+func _render_object(cell: Vector2i, object_type: int) -> void:
+	var center = cell_to_world(cell)
+	var h = get_cell_height(cell)
+	var s: float = 13.0  # base half-size in pixels
+
+	var node := Node2D.new()
+	node.position = center
+	node.z_as_relative = false
+	node.z_index = GridDepthScript.object(cell, h)
+
+	var shape := Polygon2D.new()
+	match object_type:
+		0:  # Tree — green triangle
+			shape.polygon = PackedVector2Array([
+				Vector2(0.0, -s * 2.0),
+				Vector2(s * 1.1, s * 0.6),
+				Vector2(-s * 1.1, s * 0.6),
+			])
+			shape.color = Color(0.14, 0.52, 0.18, 0.95)
+		1:  # Rock — gray pentagon
+			shape.polygon = PackedVector2Array([
+				Vector2(0.0, -s * 1.0),
+				Vector2(s * 0.9, -s * 0.2),
+				Vector2(s * 0.55, s * 0.8),
+				Vector2(-s * 0.55, s * 0.8),
+				Vector2(-s * 0.9, -s * 0.2),
+			])
+			shape.color = Color(0.52, 0.54, 0.58, 0.95)
+		2:  # Building — warm-brown house silhouette
+			shape.polygon = PackedVector2Array([
+				Vector2(0.0, -s * 1.8),
+				Vector2(s * 0.9, -s * 0.9),
+				Vector2(s * 0.9, s * 0.7),
+				Vector2(-s * 0.9, s * 0.7),
+				Vector2(-s * 0.9, -s * 0.9),
+			])
+			shape.color = Color(0.52, 0.35, 0.20, 0.95)
+		_:  # Fallback
+			shape.polygon = PackedVector2Array([
+				Vector2(0.0, -s), Vector2(s, s * 0.5), Vector2(-s, s * 0.5)
+			])
+			shape.color = Color(0.8, 0.5, 0.1, 0.9)
+
+	node.add_child(shape)
+
+	# Thin outline for readability.
+	var outline := Line2D.new()
+	outline.points = shape.polygon
+	outline.closed = true
+	outline.width = 1.2
+	outline.default_color = Color(0.0, 0.0, 0.0, 0.6)
+	node.add_child(outline)
+
+	obstacle_layer.add_child(node)
 
 
 func _get_ramp_polygon(cell: Vector2i, dir: Vector2i) -> PackedVector2Array:

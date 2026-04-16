@@ -271,6 +271,7 @@ func get_tower_nodes() -> Array[Dictionary]:
 	var completed := _completed_lookup()
 	var accessible := _accessible_lookup()
 	var selected_id := String(_run_state.get("selected_node_id", ""))
+	var max_completed_floor := _max_completed_floor(completed)
 	var rows: Array[Dictionary] = []
 	for raw_node in _mode_data.get("nodes", []):
 		if typeof(raw_node) != TYPE_DICTIONARY:
@@ -279,16 +280,25 @@ func get_tower_nodes() -> Array[Dictionary]:
 		var node_id := String(node.get("id", "")).strip_edges()
 		if node_id == String(_mode_data.get("entry_node", "entry")):
 			continue
+		var floor := int(node.get("floor", 0))
+		var node_type := String(node.get("type", "battle"))
+		var detail_visible := _is_node_detail_visible(floor, max_completed_floor)
+		var title := GameText.text(String(node.get("title_key", "")), node_id)
+		var description := GameText.text(String(node.get("desc_key", "")), "")
+		if not detail_visible:
+			title = _build_obscured_node_title(node)
+			description = _build_obscured_node_description(node, node_type)
 		rows.append({
 			"id": node_id,
-			"type": String(node.get("type", "battle")),
-			"title": GameText.text(String(node.get("title_key", "")), node_id),
-			"description": GameText.text(String(node.get("desc_key", "")), ""),
+			"type": node_type,
+			"title": title,
+			"description": description,
 			"x": int(node.get("x", 0)),
 			"y": int(node.get("y", 0)),
-			"floor": int(node.get("floor", 0)),
+			"floor": floor,
 			"status": _node_status_for_ui(node_id, completed, accessible),
 			"selected": node_id == selected_id,
+			"detail_visible": detail_visible,
 		})
 	return rows
 
@@ -323,11 +333,23 @@ func get_selected_tower_node() -> Dictionary:
 	var node := _find_node(selected_id)
 	if node.is_empty():
 		return {}
+	var completed := _completed_lookup()
+	var max_completed_floor := _max_completed_floor(completed)
+	var floor := int(node.get("floor", 0))
+	var node_type := String(node.get("type", "battle"))
+	var detail_visible := _is_node_detail_visible(floor, max_completed_floor)
+	var title := GameText.text(String(node.get("title_key", "")), selected_id)
+	var description := GameText.text(String(node.get("desc_key", "")), "")
+	if not detail_visible:
+		title = _build_obscured_node_title(node)
+		description = _build_obscured_node_description(node, node_type)
 	return {
 		"id": selected_id,
-		"title": GameText.text(String(node.get("title_key", "")), selected_id),
-		"description": GameText.text(String(node.get("desc_key", "")), ""),
-		"type": String(node.get("type", "battle")),
+		"title": title,
+		"description": description,
+		"type": node_type,
+		"floor": floor,
+		"detail_visible": detail_visible,
 	}
 
 func enter_selected_node() -> Dictionary:
@@ -464,6 +486,7 @@ func _build_battle_payload(node: Dictionary) -> Dictionary:
 		"battle_return_button": return_button,
 		"battle_defeat_return_scene": TOWN_SCENE,
 		"battle_defeat_button": GameText.text("roguelite.battle.return_town", "Return to Town"),
+		"debug_force_result_buttons": OS.is_debug_build(),
 		"note": GameText.text(String(profile.get("note_key", "")), ""),
 	}
 	var random_map_payload := _build_random_map_payload(node, profile)
@@ -984,6 +1007,47 @@ func _node_status_for_ui(node_id: String, completed: Dictionary, accessible: Dic
 	if accessible.has(node_id):
 		return "available"
 	return "locked"
+
+func _max_completed_floor(completed: Dictionary) -> int:
+	var max_floor := 0
+	for raw_node in _mode_data.get("nodes", []):
+		if typeof(raw_node) != TYPE_DICTIONARY:
+			continue
+		var node: Dictionary = raw_node
+		if not completed.has(String(node.get("id", ""))):
+			continue
+		max_floor = maxi(max_floor, int(node.get("floor", 0)))
+	return max_floor
+
+func _is_node_detail_visible(node_floor: int, max_completed_floor: int) -> bool:
+	var current_floor := max_completed_floor + 1
+	var next_floor := current_floor + 1
+	return node_floor <= next_floor
+
+func _build_obscured_node_title(node: Dictionary) -> String:
+	var floor := int(node.get("floor", 0))
+	var incoming := (node.get("prev", []) as Array).size()
+	var outgoing := (node.get("next", []) as Array).size()
+	return "%s%d  %s %d/%d" % [
+		GameText.text("roguelite.tower.floor_short", "F"),
+		floor,
+		GameText.text("roguelite.tower.branch_short", "Branches"),
+		incoming,
+		outgoing,
+	]
+
+func _build_obscured_node_description(node: Dictionary, node_type: String) -> String:
+	var incoming := (node.get("prev", []) as Array).size()
+	var outgoing := (node.get("next", []) as Array).size()
+	return "%s\n%s: %s\n%s: %d  |  %s: %d" % [
+		GameText.text("roguelite.tower.obscured_desc", "Only rough intel is available for this floor."),
+		GameText.text("roguelite.tower.node_type", "Node Type"),
+		GameText.text("roguelite.node.type.%s" % node_type, node_type.capitalize()),
+		GameText.text("roguelite.tower.branch_in", "Inbound"),
+		incoming,
+		GameText.text("roguelite.tower.branch_out", "Outbound"),
+		outgoing,
+	]
 
 func _find_node(node_id: String) -> Dictionary:
 	for raw_node in _mode_data.get("nodes", []):

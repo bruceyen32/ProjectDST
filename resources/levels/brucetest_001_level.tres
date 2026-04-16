@@ -1,0 +1,628 @@
+[gd_resource type="Resource" script_class="LevelConfigData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/LevelSpawnData.gd" id="1_5l4rx"]
+[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="2_vn61f"]
+[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="3_5hgis"]
+
+[sub_resource type="Resource" id="Resource_5l4rx"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(13, 5)
+unit_id = "enemy_warrior"
+
+[sub_resource type="Resource" id="Resource_vn61f"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(1, 3)
+unit_id = "enemy_warrior"
+
+[sub_resource type="Resource" id="Resource_5hgis"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(1, 8)
+unit_id = "enemy_goblin_beast_tamer"
+
+[sub_resource type="Resource" id="Resource_0gjql"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(11, 1)
+unit_id = "enemy_goblin_berserker"
+
+[sub_resource type="Resource" id="Resource_1v1dp"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(9, 9)
+unit_id = "enemy_goblin_slinger"
+
+[sub_resource type="Resource" id="Resource_i4weg"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(0, 8)
+unit_id = "enemy_goblin_bomber"
+
+[sub_resource type="Resource" id="Resource_dsqdn"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(12, 12)
+unit_id = "player_eir"
+
+[sub_resource type="Resource" id="Resource_651jq"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(13, 12)
+unit_id = "player_lena"
+
+[sub_resource type="Resource" id="Resource_8ljx0"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(14, 13)
+unit_id = "player_sister_lyra"
+
+[sub_resource type="Resource" id="Resource_7ixu2"]
+script = ExtResource("1_5l4rx")
+cell = Vector2i(12, 13)
+unit_id = "player_kade"
+
+[sub_resource type="Resource" id="Resource_0365w"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(0, 7)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_f3meh"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(0, 10)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_w5rky"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(0, 11)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_kxe14"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 7)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_foocy"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 8)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_lklbu"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 10)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_ummva"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 11)
+height = 1
+
+[sub_resource type="Resource" id="Resource_62nf2"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 12)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_gxdvy"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 13)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_e1qg2"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(1, 14)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_jsh8v"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 6)
+height = 1
+
+[sub_resource type="Resource" id="Resource_1h3ho"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 7)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_wbn6g"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 8)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_njybq"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 10)
+tile_type = 2
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_500mu"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 11)
+height = 1
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_rijcs"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 12)
+height = 1
+
+[sub_resource type="Resource" id="Resource_7tyry"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(2, 13)
+tile_type = 2
+surface_id = "water"
+ramp_uphill_dir = Vector2i(0, -1)
+
+[sub_resource type="Resource" id="Resource_8apcm"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 6)
+height = 2
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_0ifi5"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 7)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_nrnar"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 8)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_gxeve"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 9)
+height = 2
+
+[sub_resource type="Resource" id="Resource_vyaty"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 10)
+height = 3
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_icssg"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 11)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_hhtr1"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 12)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_rxt8p"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(3, 13)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_36px5"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 0)
+height = 1
+
+[sub_resource type="Resource" id="Resource_ckr5n"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 4)
+height = 1
+
+[sub_resource type="Resource" id="Resource_msuyd"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 5)
+height = 2
+
+[sub_resource type="Resource" id="Resource_h5swu"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 6)
+height = 3
+
+[sub_resource type="Resource" id="Resource_axld5"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 7)
+height = 2
+
+[sub_resource type="Resource" id="Resource_yclr7"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 8)
+height = 1
+
+[sub_resource type="Resource" id="Resource_5a3n8"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 9)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_1uj46"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 10)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_n0csm"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 11)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_h8ggb"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 12)
+height = 3
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_ylekm"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 13)
+height = 2
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_qbm2t"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(4, 14)
+height = 1
+
+[sub_resource type="Resource" id="Resource_p2rxc"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 1)
+height = 1
+
+[sub_resource type="Resource" id="Resource_t1s3o"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 2)
+tile_type = 2
+
+[sub_resource type="Resource" id="Resource_u6p7d"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 5)
+height = 1
+
+[sub_resource type="Resource" id="Resource_bnohy"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 6)
+height = 2
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_1lmii"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 7)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_o8ste"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 8)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_s538h"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_d50gg"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 10)
+height = 1
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_old2y"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 11)
+height = 1
+
+[sub_resource type="Resource" id="Resource_kpt7q"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 12)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_nwkcs"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(5, 13)
+height = 1
+
+[sub_resource type="Resource" id="Resource_ma8xm"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 1)
+height = 2
+
+[sub_resource type="Resource" id="Resource_sqhpg"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 2)
+height = 1
+
+[sub_resource type="Resource" id="Resource_edp0h"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 6)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_yif4a"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 7)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_rf7yn"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 8)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_h076e"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 9)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_1n58j"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 10)
+height = 1
+
+[sub_resource type="Resource" id="Resource_ffee8"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 11)
+height = 1
+
+[sub_resource type="Resource" id="Resource_o04vb"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 12)
+height = 2
+
+[sub_resource type="Resource" id="Resource_2h2a4"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(6, 13)
+height = 1
+
+[sub_resource type="Resource" id="Resource_3es8j"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 0)
+height = 2
+
+[sub_resource type="Resource" id="Resource_vuqsa"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 1)
+height = 1
+
+[sub_resource type="Resource" id="Resource_mnkev"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 2)
+height = 1
+
+[sub_resource type="Resource" id="Resource_skpxu"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 7)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_4dft3"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 8)
+tile_type = 2
+surface_id = "water"
+ramp_uphill_dir = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="Resource_e27ee"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_g6qv5"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 10)
+height = 1
+
+[sub_resource type="Resource" id="Resource_eom8g"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 11)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_qc17j"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 12)
+height = 3
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_i00vk"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 13)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_ecy44"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(7, 14)
+height = 1
+
+[sub_resource type="Resource" id="Resource_jaldh"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 4)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_33nak"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 7)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_xtgfc"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 8)
+height = 1
+
+[sub_resource type="Resource" id="Resource_kis82"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 9)
+height = 2
+
+[sub_resource type="Resource" id="Resource_pbpa8"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 10)
+height = 1
+
+[sub_resource type="Resource" id="Resource_blpsj"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 11)
+height = 1
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_it6ng"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 12)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_ak7gp"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 13)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_4wxlf"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(8, 14)
+height = 1
+
+[sub_resource type="Resource" id="Resource_unngn"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 4)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_pnnsr"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_owwna"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 10)
+height = 1
+
+[sub_resource type="Resource" id="Resource_68bva"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 11)
+height = 1
+
+[sub_resource type="Resource" id="Resource_o1fwj"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 12)
+height = 2
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_bjdte"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 13)
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_vlqq5"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(9, 14)
+height = 2
+
+[sub_resource type="Resource" id="Resource_qlbl6"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 4)
+height = 1
+
+[sub_resource type="Resource" id="Resource_bkhpj"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_rtslo"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 10)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_l7jxy"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 11)
+height = 1
+
+[sub_resource type="Resource" id="Resource_fcyvq"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 12)
+height = 1
+surface_id = "oil"
+
+[sub_resource type="Resource" id="Resource_i8b07"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 13)
+height = 2
+
+[sub_resource type="Resource" id="Resource_s3lda"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(10, 14)
+height = 1
+
+[sub_resource type="Resource" id="Resource_pp0cu"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 2)
+height = 1
+
+[sub_resource type="Resource" id="Resource_o1sgn"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 5)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_gnhkc"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 8)
+height = 1
+
+[sub_resource type="Resource" id="Resource_83q5a"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 9)
+height = 2
+
+[sub_resource type="Resource" id="Resource_i2vm5"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 10)
+height = 1
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_i6n0x"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 11)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_cq8du"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(11, 13)
+height = 1
+
+[sub_resource type="Resource" id="Resource_s835g"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(12, 9)
+height = 1
+
+[sub_resource type="Resource" id="Resource_dy85n"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(12, 10)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_3au3f"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(12, 11)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_h3x8x"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(12, 12)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_vh3dk"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(13, 2)
+height = 1
+
+[sub_resource type="Resource" id="Resource_l2o55"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(13, 11)
+surface_id = "water"
+
+[sub_resource type="Resource" id="Resource_ukuaf"]
+script = ExtResource("3_5hgis")
+cell = Vector2i(14, 0)
+height = 1
+
+[resource]
+script = ExtResource("2_vn61f")
+map_size = Vector2i(15, 15)
+tiles = Array[ExtResource("3_5hgis")]([SubResource("Resource_0365w"), SubResource("Resource_f3meh"), SubResource("Resource_w5rky"), SubResource("Resource_kxe14"), SubResource("Resource_foocy"), SubResource("Resource_lklbu"), SubResource("Resource_ummva"), SubResource("Resource_62nf2"), SubResource("Resource_gxdvy"), SubResource("Resource_e1qg2"), SubResource("Resource_jsh8v"), SubResource("Resource_1h3ho"), SubResource("Resource_wbn6g"), SubResource("Resource_njybq"), SubResource("Resource_500mu"), SubResource("Resource_rijcs"), SubResource("Resource_7tyry"), SubResource("Resource_8apcm"), SubResource("Resource_0ifi5"), SubResource("Resource_nrnar"), SubResource("Resource_gxeve"), SubResource("Resource_vyaty"), SubResource("Resource_icssg"), SubResource("Resource_hhtr1"), SubResource("Resource_rxt8p"), SubResource("Resource_36px5"), SubResource("Resource_ckr5n"), SubResource("Resource_msuyd"), SubResource("Resource_h5swu"), SubResource("Resource_axld5"), SubResource("Resource_yclr7"), SubResource("Resource_5a3n8"), SubResource("Resource_1uj46"), SubResource("Resource_n0csm"), SubResource("Resource_h8ggb"), SubResource("Resource_ylekm"), SubResource("Resource_qbm2t"), SubResource("Resource_p2rxc"), SubResource("Resource_t1s3o"), SubResource("Resource_u6p7d"), SubResource("Resource_bnohy"), SubResource("Resource_1lmii"), SubResource("Resource_o8ste"), SubResource("Resource_s538h"), SubResource("Resource_d50gg"), SubResource("Resource_old2y"), SubResource("Resource_kpt7q"), SubResource("Resource_nwkcs"), SubResource("Resource_ma8xm"), SubResource("Resource_sqhpg"), SubResource("Resource_edp0h"), SubResource("Resource_yif4a"), SubResource("Resource_rf7yn"), SubResource("Resource_h076e"), SubResource("Resource_1n58j"), SubResource("Resource_ffee8"), SubResource("Resource_o04vb"), SubResource("Resource_2h2a4"), SubResource("Resource_3es8j"), SubResource("Resource_vuqsa"), SubResource("Resource_mnkev"), SubResource("Resource_skpxu"), SubResource("Resource_4dft3"), SubResource("Resource_e27ee"), SubResource("Resource_g6qv5"), SubResource("Resource_eom8g"), SubResource("Resource_qc17j"), SubResource("Resource_i00vk"), SubResource("Resource_ecy44"), SubResource("Resource_jaldh"), SubResource("Resource_33nak"), SubResource("Resource_xtgfc"), SubResource("Resource_kis82"), SubResource("Resource_pbpa8"), SubResource("Resource_blpsj"), SubResource("Resource_it6ng"), SubResource("Resource_ak7gp"), SubResource("Resource_4wxlf"), SubResource("Resource_unngn"), SubResource("Resource_pnnsr"), SubResource("Resource_owwna"), SubResource("Resource_68bva"), SubResource("Resource_o1fwj"), SubResource("Resource_bjdte"), SubResource("Resource_vlqq5"), SubResource("Resource_qlbl6"), SubResource("Resource_bkhpj"), SubResource("Resource_rtslo"), SubResource("Resource_l7jxy"), SubResource("Resource_fcyvq"), SubResource("Resource_i8b07"), SubResource("Resource_s3lda"), SubResource("Resource_pp0cu"), SubResource("Resource_o1sgn"), SubResource("Resource_gnhkc"), SubResource("Resource_83q5a"), SubResource("Resource_i2vm5"), SubResource("Resource_i6n0x"), SubResource("Resource_cq8du"), SubResource("Resource_s835g"), SubResource("Resource_dy85n"), SubResource("Resource_3au3f"), SubResource("Resource_h3x8x"), SubResource("Resource_vh3dk"), SubResource("Resource_l2o55"), SubResource("Resource_ukuaf")])
+player_spawns = Array[ExtResource("1_5l4rx")]([SubResource("Resource_dsqdn"), SubResource("Resource_651jq"), SubResource("Resource_8ljx0"), SubResource("Resource_7ixu2")])
+enemy_spawns = Array[ExtResource("1_5l4rx")]([SubResource("Resource_5l4rx"), SubResource("Resource_vn61f"), SubResource("Resource_5hgis"), SubResource("Resource_0gjql"), SubResource("Resource_1v1dp"), SubResource("Resource_i4weg")])

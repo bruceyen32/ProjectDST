@@ -25,3 +25,7 @@ static func invalid_ramp_overlay(cell: Vector2i, height: int) -> int:
 
 static func spawn_marker(cell: Vector2i) -> int:
 	return (cell.x + cell.y) * 4 + 24
+
+static func object(cell: Vector2i, height: int) -> int:
+	# Above tile/highlight, below units — props render behind characters.
+	return (cell.x + cell.y) * 4 + height * 2

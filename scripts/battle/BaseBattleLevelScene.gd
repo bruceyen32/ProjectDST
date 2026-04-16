@@ -19,6 +19,9 @@ const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerator.gd")
+const RuntimePayloadApplierScript = preload("res://scripts/battle/runtime/BattleRuntimePayloadApplier.gd")
+const RandomGenLogicScript = preload("res://scripts/battle/editor/LevelEditorRandomGeneratorLogic.gd")
+const RandomGenSectionScript = preload("res://scripts/battle/editor/LevelEditorRandomGeneratorSection.gd")
 
 @export var level_config: LevelConfigData
 @export var enable_level_edit_mode: bool = false
@@ -29,6 +32,8 @@ const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerato
 @export var brush_height: int = 0
 @export var brush_ramp_uphill_dir: Vector2i = Vector2i(1, 0)
 @export var brush_unit_id: String = ""
+@export_enum("tree", "rock", "building") var brush_object_type: int = 0
+@export var brush_prefab_path: String = ""
 
 var _unit_data_by_id: Dictionary = {}
 var _runtime_combat_init_payload: Dictionary = {}
@@ -42,6 +47,13 @@ var _editor_terrain_variant_option: OptionButton
 var _editor_ramp_dir_option: OptionButton
 var _editor_unit_row: Control
 var _editor_surface_row: Control
+var _editor_object_row: Control
+var _editor_object_type_option: OptionButton
+var _editor_prefab_row: Control
+var _editor_prefab_option: OptionButton
+var _editor_prefab_dir_input: LineEdit
+var _scanned_prefab_files: Array = []
+var _placed_prefab_records: Array = []  # Array of {path: String, center_cell: Vector2i}
 var _editor_height_row: Control
 var _editor_tile_type_row: Control
 var _editor_terrain_variant_row: Control
@@ -54,6 +66,7 @@ var _editor_test_exit_quick_btn: Button
 var _editor_is_playtesting: bool = false
 
 # Random-map-generator UI widgets (only created in edit mode).
+var _rng_base_height_input: SpinBox
 var _rng_width_input: SpinBox
 var _rng_height_input: SpinBox
 var _rng_max_elev_input: SpinBox
@@ -64,8 +77,11 @@ var _rng_surface_checks: Dictionary = {}
 
 var _rng_cluster_input: SpinBox
 var _rng_hill_density_input: SpinBox
+var _rng_valley_density_input: SpinBox
+var _rng_cliffiness_input: SpinBox
 var _rng_extra_ramp_input: SpinBox
 var _rng_attack_dir_option: OptionButton
+var _rng_keep_prefabs_check: CheckBox
 var _rng_difficulty_defs: Array[Dictionary] = []
 var _rng_default_difficulty_idx: int = 1
 
@@ -86,6 +102,14 @@ const ENEMY_SPAWN_MARKER_COLOR := Color(1.0, 0.35, 0.22, 0.9)
 const CONNECTIVITY_COLOR := Color(0.3, 1.0, 0.45, 0.3)
 
 func _ready() -> void:
+	# Check for pending level config from LevelSelectEditorScene
+	if get_tree().root.has_meta("pending_level_config"):
+		var pending_config = get_tree().root.get_meta("pending_level_config")
+		if pending_config != null:
+			level_config = pending_config
+			enable_level_edit_mode = true
+		get_tree().root.remove_meta("pending_level_config")
+	
 	if level_config == null:
 		level_config = _get_default_level_config()
 	if level_config == null:
@@ -125,272 +149,43 @@ func _ready() -> void:
 	battle_manager.start_battle()
 
 func _consume_runtime_combat_init_payload() -> void:
-	_runtime_combat_init_payload.clear()
-	if EventBus == null or not EventBus.has_method("consume_pending_combat_init_payload"):
-		return
-	var payload: Variant = EventBus.consume_pending_combat_init_payload()
-	if typeof(payload) != TYPE_DICTIONARY:
-		return
-	_runtime_combat_init_payload = payload
+	RuntimePayloadApplierScript.consume_runtime_combat_init_payload(self)
 
 func _apply_runtime_party_unit_states(raw_states: Variant) -> void:
-	if typeof(raw_states) != TYPE_DICTIONARY:
-		return
-	for unit_id_variant in raw_states.keys():
-		var unit_id := String(unit_id_variant).strip_edges().to_lower()
-		if unit_id.is_empty() or not _unit_data_by_id.has(unit_id):
-			continue
-		var state_raw: Variant = raw_states[unit_id_variant]
-		if typeof(state_raw) != TYPE_DICTIONARY:
-			continue
-		var original: UnitData = _unit_data_by_id[unit_id]
-		if original == null:
-			continue
-		var copy: UnitData = original.duplicate(true)
-		var state: Dictionary = state_raw
-		var stat_bonus: Dictionary = state.get("stat_bonus", {})
-		copy.max_hp += int(stat_bonus.get("max_hp", 0))
-		copy.attack += int(stat_bonus.get("attack", 0))
-		copy.defense += int(stat_bonus.get("defense", 0))
-		copy.move_range += int(stat_bonus.get("move_range", 0))
-		copy.speed += int(stat_bonus.get("speed", 0))
-		copy.str_stat += int(stat_bonus.get("str", 0))
-		copy.dex_stat += int(stat_bonus.get("dex", 0))
-		copy.con_stat += int(stat_bonus.get("con", 0))
-		copy.int_stat += int(stat_bonus.get("int", 0))
-		copy.wis_stat += int(stat_bonus.get("wis", 0))
-		copy.cha_stat += int(stat_bonus.get("cha", 0))
-		var bonus_skill_ids: Variant = state.get("bonus_skill_ids", [])
-		if typeof(bonus_skill_ids) == TYPE_ARRAY:
-			for raw_skill_id in bonus_skill_ids:
-				var skill_id := String(raw_skill_id).strip_edges().to_lower()
-				if skill_id == "":
-					continue
-				var skill = SkillDataCsvLoader.load_skill(skill_id)
-				if skill != null:
-					copy.equipment_skills.append(skill)
-		_unit_data_by_id[unit_id] = copy
+	RuntimePayloadApplierScript.apply_runtime_party_unit_states(self, raw_states)
 
 func _inject_runtime_unit_data(raw_units: Variant) -> void:
-	if typeof(raw_units) != TYPE_DICTIONARY:
-		return
-	for unit_id_variant in raw_units.keys():
-		var unit_id := String(unit_id_variant).strip_edges().to_lower()
-		if unit_id == "":
-			continue
-		var raw_data: Variant = raw_units[unit_id_variant]
-		if typeof(raw_data) != TYPE_DICTIONARY:
-			continue
-		var unit_data: UnitData = _deserialize_runtime_unit_data(raw_data as Dictionary)
-		if unit_data != null:
-			_unit_data_by_id[unit_id] = unit_data
+	RuntimePayloadApplierScript.inject_runtime_unit_data(self, raw_units)
 
 func _deserialize_runtime_unit_data(raw: Dictionary):
-	var unit_data := UnitData.new()
-	unit_data.unit_name = String(raw.get("unit_name", "Recruit"))
-	unit_data.unit_name_key = ""
-	unit_data.class_id = String(raw.get("class_id", ""))
-	unit_data.team = int(raw.get("team", 0))
-	unit_data.max_hp = int(raw.get("max_hp", 72))
-	unit_data.attack = int(raw.get("attack", 12))
-	unit_data.defense = int(raw.get("defense", 3))
-	unit_data.move_range = int(raw.get("move_range", 4))
-	unit_data.attack_range = int(raw.get("attack_range", 1))
-	unit_data.jump_height = int(raw.get("jump_height", 2))
-	unit_data.max_ap = int(raw.get("max_ap", 6))
-	unit_data.ap_per_turn = int(raw.get("ap_per_turn", 4))
-	unit_data.move_ap_cost = int(raw.get("move_ap_cost", 1))
-	unit_data.move_rate = int(raw.get("move_rate", 1))
-	unit_data.speed = int(raw.get("speed", 10))
-	unit_data.str_stat = int(raw.get("str", 8))
-	unit_data.dex_stat = int(raw.get("dex", 8))
-	unit_data.con_stat = int(raw.get("con", 8))
-	unit_data.int_stat = int(raw.get("int", 8))
-	unit_data.wis_stat = int(raw.get("wis", 8))
-	unit_data.cha_stat = int(raw.get("cha", 8))
-	var raw_skill_ids: Variant = raw.get("skill_ids", [])
-	if typeof(raw_skill_ids) == TYPE_ARRAY:
-		for raw_skill_id in raw_skill_ids:
-			var skill_id := String(raw_skill_id).strip_edges().to_lower()
-			if skill_id == "":
-				continue
-			var skill = SkillDataCsvLoader.load_skill(skill_id)
-			if skill != null:
-				unit_data.skills.append(skill)
-	var inventory := Inventory.new()
-	var raw_items: Variant = raw.get("inventory_items", [])
-	if typeof(raw_items) == TYPE_ARRAY:
-		for raw_item in raw_items:
-			var item_id := String(raw_item).strip_edges().to_lower()
-			if item_id != "":
-				inventory.add_item(item_id)
-	var raw_slots: Variant = raw.get("equipped_slots", {})
-	if typeof(raw_slots) == TYPE_DICTIONARY:
-		inventory.equipped_slots = (raw_slots as Dictionary).duplicate(true)
-	unit_data.inventory = inventory
-	return unit_data
+	return RuntimePayloadApplierScript.deserialize_runtime_unit_data(self, raw)
 
 func _apply_runtime_combat_init_payload() -> void:
-	if _runtime_combat_init_payload.is_empty():
-		return
-	_apply_runtime_surfaces(_runtime_combat_init_payload.get("preplaced_surfaces", []))
-	_apply_runtime_unit_modifiers(_runtime_combat_init_payload.get("initial_unit_modifiers", []))
-	_apply_runtime_player_ap_bonus(int(_runtime_combat_init_payload.get("player_ap_bonus", 0)))
-	var note := String(_runtime_combat_init_payload.get("note", "")).strip_edges()
-	if not note.is_empty():
-		print("[CombatInit] %s" % note)
+	RuntimePayloadApplierScript.apply_runtime_combat_init_payload(self)
 
 func _apply_runtime_surfaces(raw_surfaces: Variant) -> void:
-	if typeof(raw_surfaces) != TYPE_ARRAY:
-		return
-	var applied := 0
-	for placement_raw in raw_surfaces:
-		if typeof(placement_raw) != TYPE_DICTIONARY:
-			continue
-		var placement: Dictionary = placement_raw
-		var surface_id := String(placement.get("surface_id", "")).strip_edges()
-		if surface_id.is_empty():
-			continue
-		var cell := _parse_payload_cell(placement.get("cell", null))
-		if not iso_grid.is_valid_cell(cell):
-			continue
-		var duration_rounds := int(placement.get("duration_rounds", -1))
-		iso_grid.set_cell_surface(cell, surface_id, true, duration_rounds)
-		applied += 1
-	if applied > 0:
-		iso_grid.draw_base_map()
-		print("[CombatInit] Applied %d preplaced surfaces" % applied)
+	RuntimePayloadApplierScript.apply_runtime_surfaces(self, raw_surfaces)
 
 func _apply_runtime_unit_modifiers(raw_modifiers: Variant) -> void:
-	if typeof(raw_modifiers) != TYPE_ARRAY:
-		return
-	for modifier_raw in raw_modifiers:
-		if typeof(modifier_raw) != TYPE_DICTIONARY:
-			continue
-		_apply_runtime_unit_modifier(modifier_raw)
+	RuntimePayloadApplierScript.apply_runtime_unit_modifiers(self, raw_modifiers)
 
 func _apply_runtime_unit_modifier(modifier: Dictionary) -> void:
-	var team := int(modifier.get("team", 1))
-	var max_targets := int(modifier.get("max_targets", -1))
-	var hp_delta := int(modifier.get("hp_delta", 0))
-	var ap_delta := int(modifier.get("ap_delta", 0))
-	var wet_rounds := int(modifier.get("wet_rounds", 0))
-	var status_text := String(modifier.get("status_text", "")).strip_edges()
-
-	var candidates: Array = []
-	for child in units_layer.get_children():
-		if child == null or not is_instance_valid(child):
-			continue
-		if not child.is_alive:
-			continue
-		if child.data == null or int(child.data.team) != team:
-			continue
-		candidates.append(child)
-
-	if candidates.is_empty():
-		return
-
-	var affected := 0
-	for unit in candidates:
-		if max_targets >= 0 and affected >= max_targets:
-			break
-		_apply_unit_runtime_delta(unit, hp_delta, ap_delta, wet_rounds, status_text)
-		affected += 1
+	RuntimePayloadApplierScript.apply_runtime_unit_modifier(self, modifier)
 
 func _apply_unit_runtime_delta(unit, hp_delta: int, ap_delta: int, wet_rounds: int, status_text: String) -> void:
-	if hp_delta < 0:
-		unit.take_damage(abs(hp_delta), false)
-	elif hp_delta > 0:
-		unit.heal(hp_delta)
-
-	if ap_delta != 0:
-		var old_ap: int = unit.current_ap
-		unit.current_ap = clampi(unit.current_ap + ap_delta, 0, int(unit.data.max_ap))
-		EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
-		if unit.has_method("_update_ap_label"):
-			unit._update_ap_label()
-
-	if wet_rounds > 0:
-		unit.wet_rounds = maxi(unit.wet_rounds, wet_rounds)
-		if unit.has_method("_update_status_icons"):
-			unit._update_status_icons()
-
-	if not status_text.is_empty() and unit.has_method("show_status_text"):
-		unit.show_status_text(status_text)
+	RuntimePayloadApplierScript.apply_unit_runtime_delta(self, unit, hp_delta, ap_delta, wet_rounds, status_text)
 
 func _apply_runtime_player_ap_bonus(ap_bonus: int) -> void:
-	if ap_bonus <= 0:
-		return
-	var granted := 0
-	for child in units_layer.get_children():
-		if child == null or not is_instance_valid(child):
-			continue
-		if child.data == null or int(child.data.team) != 0:
-			continue
-		var old_ap: int = child.current_ap
-		child.current_ap = clampi(child.current_ap + ap_bonus, 0, int(child.data.max_ap))
-		EventBus.unit_ap_changed.emit(child, old_ap, child.current_ap)
-		if child.has_method("_update_ap_label"):
-			child._update_ap_label()
-		granted += 1
-	if granted > 0:
-		print("[CombatInit] Granted +%d AP to %d player units" % [ap_bonus, granted])
+	RuntimePayloadApplierScript.apply_runtime_player_ap_bonus(self, ap_bonus)
 
 func _parse_payload_cell(raw_cell: Variant) -> Vector2i:
-	if typeof(raw_cell) == TYPE_VECTOR2I:
-		return raw_cell
-	if typeof(raw_cell) == TYPE_ARRAY:
-		var arr: Array = raw_cell
-		if arr.size() >= 2:
-			return Vector2i(int(arr[0]), int(arr[1]))
-	if typeof(raw_cell) == TYPE_DICTIONARY:
-		var dict: Dictionary = raw_cell
-		return Vector2i(int(dict.get("x", 0)), int(dict.get("y", 0)))
-	return Vector2i(-9999, -9999)
+	return RuntimePayloadApplierScript.parse_payload_cell(raw_cell)
 
 func _load_rng_settings() -> void:
-	# Fallback defaults if config file is missing or malformed.
-	var labels: Array = ["Easy", "Normal", "Hard", "V.Hard"]
-	var counts: Array = [2, 3, 4, 5]
-	var default_idx: int = 1
-
-	var cfg := ConfigFile.new()
-	var err: int = cfg.load(RNG_SETTINGS_CFG)
-	if err == OK:
-		var cfg_labels: Array = cfg.get_value("difficulty", "labels", labels)
-		var cfg_counts: Array = cfg.get_value("difficulty", "enemy_counts", counts)
-		default_idx = int(cfg.get_value("difficulty", "default_index", default_idx))
-		if cfg_labels.size() == cfg_counts.size() and not cfg_labels.is_empty():
-			labels = cfg_labels
-			counts = cfg_counts
-	else:
-		push_warning("[RNG] Could not load settings file: %s" % RNG_SETTINGS_CFG)
-
-	_rng_difficulty_defs.clear()
-	for i in range(mini(labels.size(), counts.size())):
-		var label: String = String(labels[i]).strip_edges()
-		var count: int = maxi(0, int(counts[i]))
-		if label.is_empty():
-			continue
-		_rng_difficulty_defs.append({"label": label, "count": count})
-
-	if _rng_difficulty_defs.is_empty():
-		_rng_difficulty_defs = [
-			{"label": "Easy", "count": 2},
-			{"label": "Normal", "count": 3},
-			{"label": "Hard", "count": 4},
-			{"label": "V.Hard", "count": 5},
-		]
-
-	_rng_default_difficulty_idx = clampi(default_idx, 0, _rng_difficulty_defs.size() - 1)
+	RandomGenLogicScript.load_rng_settings(self)
 
 func _get_selected_enemy_count() -> int:
-	if _rng_difficulty_defs.is_empty():
-		return 3
-	if _rng_difficulty_option == null:
-		return int(_rng_difficulty_defs[_rng_default_difficulty_idx]["count"])
-	var idx: int = clampi(_rng_difficulty_option.get_selected(), 0, _rng_difficulty_defs.size() - 1)
-	return int(_rng_difficulty_defs[idx]["count"])
+	return RandomGenLogicScript.get_selected_enemy_count(self)
 
 func _get_default_level_config() -> LevelConfigData:
 	return null
@@ -458,6 +253,16 @@ func _apply_editor_action(cell: Vector2i) -> void:
 		_apply_level_and_redraw()
 		return
 
+	if editor_mode == 4:
+		_paint_object(cell)
+		_apply_level_and_redraw()
+		return
+
+	if editor_mode == 5:
+		_paint_prefab(cell)
+		_apply_level_and_redraw()
+		return
+
 	if brush_unit_id.is_empty():
 		push_warning("Select a unit_id before placing spawn")
 		return
@@ -470,15 +275,24 @@ func _apply_editor_action(cell: Vector2i) -> void:
 
 func _erase_editor_action(cell: Vector2i) -> void:
 	if editor_mode == 0:
-		# Erasing in tile mode now means hard reset to neutral baseline.
-		# This avoids revealing legacy region defaults (e.g. mud/oil strips).
-		_set_tile_override(cell, LevelTileData.TileType.NORMAL, 0, "none", "plains", Vector2i(1, 0))
+		# Erasing in tile mode resets cell to the level's base height.
+		var base_h = level_config.base_height if level_config != null else 0
+		_set_tile_override(cell, LevelTileData.TileType.NORMAL, base_h, "none", "plains", Vector2i(1, 0))
 		_apply_level_and_redraw()
 		return
 
 	if editor_mode == 3:
 		_paint_surface(cell, "none")
 		_apply_level_and_redraw()
+		return
+
+	if editor_mode == 4:
+		_erase_object(cell)
+		_apply_level_and_redraw()
+		return
+
+	if editor_mode == 5:
+		# Right-click in prefab mode does nothing intentionally.
 		return
 
 	if editor_mode == 1:
@@ -495,7 +309,7 @@ func _paint_tile(cell: Vector2i) -> void:
 	_set_tile_override(
 		cell,
 		brush_tile_type,
-		clampi(brush_height, -1, 3),
+		clampi(brush_height, -1, 6),
 		brush_surface_id.strip_edges(),
 		brush_terrain_variant,
 		_normalize_ramp_dir(brush_ramp_uphill_dir)
@@ -511,6 +325,115 @@ func _paint_ramp_tile(cell: Vector2i) -> void:
 		_sync_ramp_dir_selection()
 
 	_set_tile_override(cell, LevelTileData.TileType.RAMP, current_height, brush_surface_id.strip_edges(), brush_terrain_variant, dir)
+
+func _paint_object(cell: Vector2i) -> void:
+	if level_config == null:
+		return
+	for obj in level_config.objects:
+		if obj.cell == cell:
+			obj.object_type = brush_object_type
+			return
+	var obj = LevelObjectData.new()
+	obj.cell = cell
+	obj.object_type = brush_object_type
+	level_config.objects.append(obj)
+
+func _erase_object(cell: Vector2i) -> void:
+	if level_config == null:
+		return
+	for i in range(level_config.objects.size() - 1, -1, -1):
+		if level_config.objects[i].cell == cell:
+			level_config.objects.remove_at(i)
+			return
+
+func _scan_prefab_dir(dir_path: String) -> void:
+	_scanned_prefab_files.clear()
+	if _editor_prefab_option == null:
+		return
+	_editor_prefab_option.clear()
+	var clean_path := dir_path.strip_edges()
+	if not clean_path.ends_with("/"):
+		clean_path += "/"
+	var d := DirAccess.open(clean_path)
+	if d == null:
+		push_warning("[Prefab] Cannot open dir: %s" % clean_path)
+		return
+	d.list_dir_begin()
+	var fname := d.get_next()
+	while fname != "":
+		if fname.ends_with(".tres") and not fname.begins_with("."):
+			_scanned_prefab_files.append(clean_path + fname)
+			_editor_prefab_option.add_item(fname.trim_suffix(".tres"))
+		fname = d.get_next()
+	if not _scanned_prefab_files.is_empty():
+		brush_prefab_path = _scanned_prefab_files[0]
+		_editor_prefab_option.select(0)
+
+func _paint_prefab(center_cell: Vector2i) -> void:
+	if level_config == null or brush_prefab_path.is_empty():
+		push_warning("[Prefab] No prefab selected.")
+		return
+	var prefab: LevelConfigData = load(brush_prefab_path)
+	if prefab == null:
+		push_error("[Prefab] Failed to load: %s" % brush_prefab_path)
+		return
+	# Compute prefab center in prefab-local coordinates.
+	var prefab_center := Vector2i(prefab.map_size.x / 2, prefab.map_size.y / 2)
+	var offset := center_cell - prefab_center
+	# Build a fast lookup of existing tile overrides.
+	var tile_by_cell: Dictionary = {}
+	for t in level_config.tiles:
+		tile_by_cell[t.cell] = t
+	# Stamp each tile from the prefab onto the current config.
+	for pt in prefab.tiles:
+		var target_cell := pt.cell + offset
+		if not iso_grid.is_valid_cell(target_cell):
+			continue
+		var existing: LevelTileData = tile_by_cell.get(target_cell, null)
+		if existing == null:
+			existing = LevelTileData.new()
+			existing.cell = target_cell
+			level_config.tiles.append(existing)
+			tile_by_cell[target_cell] = existing
+		existing.tile_type     = pt.tile_type
+		existing.height        = pt.height
+		existing.surface_id    = pt.surface_id
+		existing.terrain_variant = pt.terrain_variant
+		existing.ramp_uphill_dir = pt.ramp_uphill_dir
+	# Record this placement so "keep prefabs" can re-stamp it after generation.
+	_placed_prefab_records.append({"path": brush_prefab_path, "center_cell": center_cell})
+
+func _paint_prefab_from_record(record: Dictionary) -> void:
+	if level_config == null:
+		return
+	var path: String = String(record.get("path", ""))
+	var center_cell: Vector2i = record.get("center_cell", Vector2i.ZERO)
+	if path.is_empty():
+		return
+	var prefab: LevelConfigData = load(path)
+	if prefab == null:
+		push_warning("[Prefab] Re-stamp failed, could not load: %s" % path)
+		return
+	var prefab_center := Vector2i(prefab.map_size.x / 2, prefab.map_size.y / 2)
+	var offset := center_cell - prefab_center
+	var tile_by_cell: Dictionary = {}
+	for t in level_config.tiles:
+		tile_by_cell[t.cell] = t
+	for pt in prefab.tiles:
+		var target_cell := pt.cell + offset
+		if not iso_grid.is_valid_cell(target_cell):
+			continue
+		var existing: LevelTileData = tile_by_cell.get(target_cell, null)
+		if existing == null:
+			existing = LevelTileData.new()
+			existing.cell = target_cell
+			level_config.tiles.append(existing)
+			tile_by_cell[target_cell] = existing
+		existing.tile_type       = pt.tile_type
+		existing.height          = pt.height
+		existing.surface_id      = pt.surface_id
+		existing.terrain_variant = pt.terrain_variant
+		existing.ramp_uphill_dir = pt.ramp_uphill_dir
 
 func _paint_surface(cell: Vector2i, surface_id: String) -> void:
 	var normalized_surface = surface_id.strip_edges()
@@ -537,10 +460,10 @@ func _paint_surface(cell: Vector2i, surface_id: String) -> void:
 func _get_effective_cell_height(cell: Vector2i) -> int:
 	var tile = _find_tile_override(cell)
 	if tile != null:
-		return clampi(tile.height, -1, 3)
+		return clampi(tile.height, -1, 6)
 	if iso_grid != null and iso_grid.is_valid_cell(cell):
-		return clampi(iso_grid.get_cell_height(cell), -1, 3)
-	return clampi(brush_height, -1, 3)
+		return clampi(iso_grid.get_cell_height(cell), -1, 6)
+	return clampi(brush_height, -1, 6)
 
 func _get_effective_tile_type(cell: Vector2i) -> int:
 	var tile = _find_tile_override(cell)
@@ -588,7 +511,7 @@ func _set_tile_override(cell: Vector2i, tile_type: int, height: int, surface_id:
 		tile.cell = cell
 		level_config.tiles.append(tile)
 	var normalized_terrain_variant = terrain_variant.strip_edges() if not terrain_variant.strip_edges().is_empty() else "plains"
-	var resolved_height = clampi(height, -1, 3)
+	var resolved_height = clampi(height, -1, 6)
 	tile.tile_type = tile_type
 	tile.height = resolved_height
 	tile.surface_id = "none" if surface_id.is_empty() else surface_id
@@ -952,6 +875,8 @@ func _setup_level_editor_ui() -> void:
 	_editor_mode_option.add_item("Player Spawn")
 	_editor_mode_option.add_item("Enemy Spawn")
 	_editor_mode_option.add_item("Surface")
+	_editor_mode_option.add_item("Object")
+	_editor_mode_option.add_item("Prefab")
 	_editor_mode_option.select(editor_mode)
 	_editor_mode_option.item_selected.connect(_on_editor_mode_selected)
 	mode_row.add_child(_editor_mode_option)
@@ -977,6 +902,51 @@ func _setup_level_editor_ui() -> void:
 		_editor_unit_option.select(maxi(0, selected))
 	_editor_unit_option.item_selected.connect(func(index: int): brush_unit_id = _editor_unit_option.get_item_text(index))
 	unit_row.add_child(_editor_unit_option)
+
+	var object_row = HBoxContainer.new()
+	_editor_object_row = object_row
+	root.add_child(object_row)
+	var object_label = Label.new()
+	object_label.text = "Object"
+	object_row.add_child(object_label)
+	_editor_object_type_option = OptionButton.new()
+	_editor_object_type_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_editor_object_type_option.add_item("tree")
+	_editor_object_type_option.add_item("rock")
+	_editor_object_type_option.add_item("building")
+	_editor_object_type_option.select(brush_object_type)
+	_editor_object_type_option.item_selected.connect(func(index: int): brush_object_type = index)
+	object_row.add_child(_editor_object_type_option)
+
+	# ── Prefab row ────────────────────────────────────────────
+	var prefab_vbox = VBoxContainer.new()
+	prefab_vbox.add_theme_constant_override("separation", 4)
+	_editor_prefab_row = prefab_vbox
+	root.add_child(prefab_vbox)
+
+	var prefab_dir_row = HBoxContainer.new()
+	prefab_vbox.add_child(prefab_dir_row)
+	var prefab_dir_lbl = Label.new()
+	prefab_dir_lbl.text = "Prefab Dir"
+	prefab_dir_row.add_child(prefab_dir_lbl)
+	_editor_prefab_dir_input = LineEdit.new()
+	_editor_prefab_dir_input.text = "res://resources/levels/"
+	_editor_prefab_dir_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_editor_prefab_dir_input.placeholder_text = "res://resources/levels/"
+	prefab_dir_row.add_child(_editor_prefab_dir_input)
+	var prefab_scan_btn = Button.new()
+	prefab_scan_btn.text = "Scan"
+	prefab_scan_btn.pressed.connect(func(): _scan_prefab_dir(_editor_prefab_dir_input.text))
+	prefab_dir_row.add_child(prefab_scan_btn)
+
+	_editor_prefab_option = OptionButton.new()
+	_editor_prefab_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_editor_prefab_option.item_selected.connect(func(i: int):
+		if i >= 0 and i < _scanned_prefab_files.size():
+			brush_prefab_path = _scanned_prefab_files[i]
+	)
+	prefab_vbox.add_child(_editor_prefab_option)
+	_scan_prefab_dir(_editor_prefab_dir_input.text)
 
 	var surface_row = HBoxContainer.new()
 	_editor_surface_row = surface_row
@@ -1004,7 +974,7 @@ func _setup_level_editor_ui() -> void:
 	height_row.add_child(height_label)
 	_editor_height_input = SpinBox.new()
 	_editor_height_input.min_value = -1
-	_editor_height_input.max_value = 3
+	_editor_height_input.max_value = 6
 	_editor_height_input.step = 1
 	_editor_height_input.value = brush_height
 	_editor_height_input.value_changed.connect(func(v: float): brush_height = int(v))
@@ -1163,9 +1133,13 @@ func _update_editor_ui_visibility() -> void:
 	var is_player_spawn_mode = editor_mode == 1
 	var is_enemy_spawn_mode = editor_mode == 2
 	var is_surface_mode = editor_mode == 3
+	var is_object_mode = editor_mode == 4
+	var is_prefab_mode = editor_mode == 5
 	var is_spawn_mode = is_player_spawn_mode or is_enemy_spawn_mode
 
 	_editor_unit_row.visible = is_spawn_mode
+	_editor_object_row.visible = is_object_mode
+	_editor_prefab_row.visible = is_prefab_mode
 	_editor_surface_row.visible = is_tile_mode or is_surface_mode
 	_editor_height_row.visible = is_tile_mode
 	_editor_tile_type_row.visible = is_tile_mode
@@ -1179,6 +1153,10 @@ func _update_editor_ui_visibility() -> void:
 			_editor_help_label.text = "Surface Mode: Left Click paint surface | Right Click clear surface"
 		elif is_player_spawn_mode:
 			_editor_help_label.text = "Player Spawn Mode: Left Click place/move | Right Click remove"
+		elif is_object_mode:
+			_editor_help_label.text = "Object Mode: Left Click place object | Right Click remove object"
+		elif is_prefab_mode:
+			_editor_help_label.text = "Prefab Mode: Scan dir, select prefab, Left Click to stamp at cell (centered)"
 		else:
 			_editor_help_label.text = "Enemy Spawn Mode: Left Click place/move | Right Click remove"
 
@@ -1271,219 +1249,7 @@ func _toggle_editor_panel_collapse() -> void:
 # ── Random Map Generator UI ───────────────────────────────────────────────────
 
 func _build_random_gen_section(root: VBoxContainer) -> void:
-	var sep = HSeparator.new()
-	root.add_child(sep)
-
-	var title = Label.new()
-	title.text = "Random Map Generator"
-	title.add_theme_font_size_override("font_size", 14)
-	root.add_child(title)
-
-	# Map size row.
-	var size_row = HBoxContainer.new()
-	root.add_child(size_row)
-	var w_label = Label.new()
-	w_label.text = "W"
-	size_row.add_child(w_label)
-	_rng_width_input = SpinBox.new()
-	_rng_width_input.min_value = 5
-	_rng_width_input.max_value = 60
-	_rng_width_input.step = 1
-	_rng_width_input.value = 15
-	_rng_width_input.custom_minimum_size = Vector2(64, 0)
-	size_row.add_child(_rng_width_input)
-	var h_label = Label.new()
-	h_label.text = " H"
-	size_row.add_child(h_label)
-	_rng_height_input = SpinBox.new()
-	_rng_height_input.min_value = 5
-	_rng_height_input.max_value = 60
-	_rng_height_input.step = 1
-	_rng_height_input.value = 15
-	_rng_height_input.custom_minimum_size = Vector2(64, 0)
-	size_row.add_child(_rng_height_input)
-	var elev_label2 = Label.new()
-	elev_label2.text = " MaxElev"
-	size_row.add_child(elev_label2)
-	_rng_max_elev_input = SpinBox.new()
-	_rng_max_elev_input.min_value = 0
-	_rng_max_elev_input.max_value = 3
-	_rng_max_elev_input.step = 1
-	_rng_max_elev_input.value = 3
-	_rng_max_elev_input.custom_minimum_size = Vector2(52, 0)
-	size_row.add_child(_rng_max_elev_input)
-
-	# Obstacle row.
-	var obs_row = HBoxContainer.new()
-	root.add_child(obs_row)
-	_rng_allow_obstacle_check = CheckBox.new()
-	_rng_allow_obstacle_check.text = "Obstacles"
-	_rng_allow_obstacle_check.button_pressed = false
-	_rng_allow_obstacle_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	obs_row.add_child(_rng_allow_obstacle_check)
-	var obs_pct_label = Label.new()
-	obs_pct_label.text = "Density%"
-	obs_row.add_child(obs_pct_label)
-	_rng_obstacle_density_input = SpinBox.new()
-	_rng_obstacle_density_input.min_value = 0
-	_rng_obstacle_density_input.max_value = 50
-	_rng_obstacle_density_input.step = 5
-	_rng_obstacle_density_input.value = 12
-	_rng_obstacle_density_input.custom_minimum_size = Vector2(68, 0)
-	obs_row.add_child(_rng_obstacle_density_input)
-
-	# Highland density row.
-	var hill_row = HBoxContainer.new()
-	root.add_child(hill_row)
-	var hill_label = Label.new()
-	hill_label.text = "Highland%"
-	hill_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hill_row.add_child(hill_label)
-	_rng_hill_density_input = SpinBox.new()
-	_rng_hill_density_input.min_value = 10
-	_rng_hill_density_input.max_value = 200
-	_rng_hill_density_input.step = 10
-	_rng_hill_density_input.value = 150
-	_rng_hill_density_input.custom_minimum_size = Vector2(68, 0)
-	hill_row.add_child(_rng_hill_density_input)
-
-	# Extra ramps row.
-	var extra_ramp_row = HBoxContainer.new()
-	root.add_child(extra_ramp_row)
-	var extra_ramp_label = Label.new()
-	extra_ramp_label.text = "Ramp Density%"
-	extra_ramp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	extra_ramp_row.add_child(extra_ramp_label)
-	_rng_extra_ramp_input = SpinBox.new()
-	_rng_extra_ramp_input.min_value = 0
-	_rng_extra_ramp_input.max_value = 100
-	_rng_extra_ramp_input.step = 10
-	_rng_extra_ramp_input.value = 60
-	_rng_extra_ramp_input.custom_minimum_size = Vector2(68, 0)
-	extra_ramp_row.add_child(_rng_extra_ramp_input)
-
-	# Surface coverage row.
-	var surf_cov_row = HBoxContainer.new()
-	root.add_child(surf_cov_row)
-	var surf_cov_label = Label.new()
-	surf_cov_label.text = "Surface Coverage%"
-	surf_cov_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	surf_cov_row.add_child(surf_cov_label)
-	_rng_surface_coverage_input = SpinBox.new()
-	_rng_surface_coverage_input.min_value = 0
-	_rng_surface_coverage_input.max_value = 100
-	_rng_surface_coverage_input.step = 5
-	_rng_surface_coverage_input.value = 25
-	_rng_surface_coverage_input.custom_minimum_size = Vector2(68, 0)
-	surf_cov_row.add_child(_rng_surface_coverage_input)
-
-	# Cluster strength row.
-	var cluster_row = HBoxContainer.new()
-	root.add_child(cluster_row)
-	var cluster_label = Label.new()
-	cluster_label.text = "Cluster Strength%"
-	cluster_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cluster_row.add_child(cluster_label)
-	_rng_cluster_input = SpinBox.new()
-	_rng_cluster_input.min_value = 0
-	_rng_cluster_input.max_value = 100
-	_rng_cluster_input.step = 5
-	_rng_cluster_input.value = 80
-	_rng_cluster_input.custom_minimum_size = Vector2(68, 0)
-	cluster_row.add_child(_rng_cluster_input)
-
-	# Attack direction row.
-	var dir_row = HBoxContainer.new()
-	root.add_child(dir_row)
-	var dir_label = Label.new()
-	dir_label.text = "Attack Dir"
-	dir_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dir_row.add_child(dir_label)
-	_rng_attack_dir_option = OptionButton.new()
-	_rng_attack_dir_option.add_item("S → N",  0)
-	_rng_attack_dir_option.add_item("N → S",  1)
-	_rng_attack_dir_option.add_item("W → E",  2)
-	_rng_attack_dir_option.add_item("E → W",  3)
-	_rng_attack_dir_option.add_item("SW → NE", 4)
-	_rng_attack_dir_option.add_item("NE → SW", 5)
-	_rng_attack_dir_option.add_item("SE → NW", 6)
-	_rng_attack_dir_option.add_item("NW → SE", 7)
-	_rng_attack_dir_option.add_item("Random",  8)
-	_rng_attack_dir_option.select(8)
-	_rng_attack_dir_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dir_row.add_child(_rng_attack_dir_option)
-
-	# Surface type checkboxes.
-	var surf_title = Label.new()
-	surf_title.text = "Allowed Surfaces:"
-	root.add_child(surf_title)
-	var surf_grid = GridContainer.new()
-	surf_grid.columns = 3
-	root.add_child(surf_grid)
-	_rng_surface_checks = {}
-	var available_surfs = _get_available_surface_ids()
-	for surface_id in available_surfs:
-		if surface_id == "none":
-			continue
-		var cb = CheckBox.new()
-		cb.text = surface_id
-		cb.button_pressed = surface_id == "oil" or surface_id == "water"
-		surf_grid.add_child(cb)
-		_rng_surface_checks[surface_id] = cb
-
-	# Difficulty row.
-	var diff_row = HBoxContainer.new()
-	root.add_child(diff_row)
-	var diff_label = Label.new()
-	diff_label.text = "Difficulty"
-	diff_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	diff_row.add_child(diff_label)
-	_rng_difficulty_option = OptionButton.new()
-	for i in range(_rng_difficulty_defs.size()):
-		var d: Dictionary = _rng_difficulty_defs[i]
-		_rng_difficulty_option.add_item("%s (%d)" % [String(d["label"]), int(d["count"])], i)
-	_rng_difficulty_option.select(_rng_default_difficulty_idx)
-	_rng_difficulty_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	diff_row.add_child(_rng_difficulty_option)
-
-	root.add_child(HSeparator.new())
-
-	# ── Action buttons ────────────────────────────────────────────────────────
-	var row1 = HBoxContainer.new()
-	root.add_child(row1)
-
-	var terrain_btn = Button.new()
-	terrain_btn.text = "Gen Terrain"
-	terrain_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	terrain_btn.pressed.connect(_generate_terrain_only)
-	row1.add_child(terrain_btn)
-
-	var surface_btn = Button.new()
-	surface_btn.text = "Rand Surfaces"
-	surface_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	surface_btn.pressed.connect(_randomize_surfaces_only)
-	row1.add_child(surface_btn)
-
-	var ramp_btn = Button.new()
-	ramp_btn.text = "Place Ramps"
-	ramp_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ramp_btn.pressed.connect(_place_ramps_only)
-	row1.add_child(ramp_btn)
-
-	var gen_all_btn = Button.new()
-	gen_all_btn.text = "▶ Generate All"
-	gen_all_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gen_all_btn.pressed.connect(_generate_and_apply_random_map)
-	root.add_child(gen_all_btn)
-
-	root.add_child(HSeparator.new())
-
-	_show_connectivity_btn = CheckButton.new()
-	_show_connectivity_btn.text = "Show Connectivity"
-	_show_connectivity_btn.button_pressed = false
-	_show_connectivity_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_show_connectivity_btn.toggled.connect(func(_v: bool) -> void: _update_connectivity_overlay())
-	root.add_child(_show_connectivity_btn)
+	RandomGenSectionScript.build_random_gen_section(self, root)
 
 # ── Shared generator configurator ─────────────────────────────────────────────
 # ── Enemy ID builder ──────────────────────────────────────────────────────────
@@ -1491,158 +1257,32 @@ func _build_random_gen_section(root: VBoxContainer) -> void:
 ## Build a randomised list of enemy unit IDs of `count` length, allowing repeats.
 ## Pool is all units with team == 1 found in _unit_data_by_id.
 func _build_random_enemy_ids(count: int) -> Array[String]:
-	var frontline: Array[String] = _filter_existing_unit_ids([
-		"enemy_warrior",
-		"enemy_goblin_shieldbearer",
-	])
-	var skirmish: Array[String] = _filter_existing_unit_ids([
-		"enemy_goblin_raider",
-		"enemy_goblin_berserker",
-		"enemy_goblin_beast_tamer",
-	])
-	var ranged: Array[String] = _filter_existing_unit_ids([
-		"enemy_archer_fast",
-		"enemy_archer_scout",
-		"enemy_goblin_slinger",
-	])
-	var artillery: Array[String] = _filter_existing_unit_ids([
-		"enemy_goblin_bomber",
-	])
-	var all_regulars: Array[String] = []
-	all_regulars.append_array(frontline)
-	all_regulars.append_array(skirmish)
-	all_regulars.append_array(ranged)
-	all_regulars.append_array(artillery)
-	if all_regulars.is_empty():
-		return []
-
-	var difficulty_idx: int = _get_selected_difficulty_index()
-	var result: Array[String] = []
-
-	match difficulty_idx:
-		0:
-			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "skirmish", "ranged", "artillery"], count))
-		1:
-			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "frontline", "skirmish", "skirmish", "ranged", "artillery"], count))
-		2:
-			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "frontline", "skirmish", "skirmish", "ranged", "ranged", "artillery", "artillery"], count))
-		_:
-			result.append_array(_build_enemy_template(frontline, skirmish, ranged, artillery, ["frontline", "frontline", "skirmish", "skirmish", "skirmish", "ranged", "ranged", "artillery", "artillery"], count))
-
-	while result.size() < count:
-		result.append(all_regulars[randi() % all_regulars.size()])
-	return result
+	return RandomGenLogicScript.build_random_enemy_ids(self, count)
 
 func _get_selected_difficulty_index() -> int:
-	if _rng_difficulty_defs.is_empty():
-		return 1
-	if _rng_difficulty_option == null:
-		return _rng_default_difficulty_idx
-	return clampi(_rng_difficulty_option.get_selected(), 0, _rng_difficulty_defs.size() - 1)
+	return RandomGenLogicScript.get_selected_difficulty_index(self)
 
 func _filter_existing_unit_ids(ids: Array[String]) -> Array[String]:
-	var result: Array[String] = []
-	for unit_id in ids:
-		if _unit_data_by_id.has(unit_id):
-			result.append(unit_id)
-	return result
+	return RandomGenLogicScript.filter_existing_unit_ids(self, ids)
 
 func _build_enemy_template(frontline: Array[String], skirmish: Array[String], ranged: Array[String], artillery: Array[String], roles: Array[String], count: int) -> Array[String]:
-	var result: Array[String] = []
-	for role in roles:
-		if result.size() >= count:
-			break
-		var pool: Array[String] = []
-		match role:
-			"frontline":
-				pool = frontline
-			"skirmish":
-				pool = skirmish
-			"ranged":
-				pool = ranged
-			"artillery":
-				pool = artillery
-		if pool.is_empty():
-			continue
-		result.append(pool[randi() % pool.size()])
-	return result
+	return RandomGenLogicScript.build_enemy_template(frontline, skirmish, ranged, artillery, roles, count)
 
 # ── Shared generator configurator ─────────────────────────────────────────────
 
 func _configure_generator(gen) -> void:
-	gen.map_width        = int(_rng_width_input.value)
-	gen.map_height       = int(_rng_height_input.value)
-	gen.max_elevation    = int(_rng_max_elev_input.value)
-	gen.hill_density     = _rng_hill_density_input.value / 100.0
-	gen.allow_obstacles  = _rng_allow_obstacle_check.button_pressed
-	gen.obstacle_density = _rng_obstacle_density_input.value / 100.0
-	gen.ramp_density     = _rng_extra_ramp_input.value / 100.0
-	gen.surface_coverage = _rng_surface_coverage_input.value / 100.0
-	gen.cluster_strength = _rng_cluster_input.value / 100.0
-	gen.attack_direction = _rng_attack_dir_option.get_selected_id()
-	var surfaces: Array[String] = []
-	for surface_id in _rng_surface_checks.keys():
-		if _rng_surface_checks[surface_id].button_pressed:
-			surfaces.append(surface_id)
-	gen.allowed_surfaces = surfaces
+	RandomGenLogicScript.configure_generator(self, gen)
 
 # ── Action implementations ────────────────────────────────────────────────────
 
 func _generate_terrain_only() -> void:
-	var gen = RandomMapGeneratorScript.new()
-	_configure_generator(gen)
-	# Four base classes
-	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
-	var enemy_count: int = _get_selected_enemy_count()
-	var enemy_ids: Array[String] = _build_random_enemy_ids(enemy_count)
-	gen.player_unit_ids = player_ids
-	gen.enemy_unit_ids  = enemy_ids
-	var original_path: String = level_config.resource_path if level_config != null else ""
-	if level_config == null:
-		level_config = LevelConfigData.new()
-	gen.apply_new_terrain(level_config)
-	if not original_path.is_empty() and level_config.resource_path.is_empty():
-		level_config.take_over_path(original_path)
-	_apply_level_and_redraw()
-	_center_camera_to_map()
-	_refresh_spawn_preview_units()
-	print("[RNG] Terrain generated %dx%d." % [gen.map_width, gen.map_height])
+	RandomGenLogicScript.generate_terrain_only(self)
 
 func _randomize_surfaces_only() -> void:
-	if level_config == null:
-		push_warning("[RNG] No level_config to apply surfaces to.")
-		return
-	var gen = RandomMapGeneratorScript.new()
-	_configure_generator(gen)
-	gen.apply_new_surfaces(level_config)
-	_apply_level_and_redraw()
-	print("[RNG] Surfaces randomized.")
+	RandomGenLogicScript.randomize_surfaces_only(self)
 
 func _place_ramps_only() -> void:
-	if level_config == null:
-		push_warning("[RNG] No level_config to place ramps on.")
-		return
-	var gen = RandomMapGeneratorScript.new()
-	_configure_generator(gen)
-	gen.apply_new_ramps(level_config)
-	_apply_level_and_redraw()
-	print("[RNG] Ramps placed.")
+	RandomGenLogicScript.place_ramps_only(self)
 
 func _generate_and_apply_random_map() -> void:
-	var gen = RandomMapGeneratorScript.new()
-	_configure_generator(gen)
-	# Four base classes
-	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
-	var enemy_count: int = _get_selected_enemy_count()
-	var enemy_ids: Array[String] = _build_random_enemy_ids(enemy_count)
-	gen.player_unit_ids = player_ids
-	gen.enemy_unit_ids  = enemy_ids
-	var original_path: String = level_config.resource_path if level_config != null else ""
-	var new_config: LevelConfigData = gen.generate()
-	if not original_path.is_empty():
-		new_config.take_over_path(original_path)
-	level_config = new_config
-	_apply_level_and_redraw()
-	_center_camera_to_map()
-	_refresh_spawn_preview_units()
-	print("[RNG] Full map generated %dx%d." % [gen.map_width, gen.map_height])
+	RandomGenLogicScript.generate_and_apply_random_map(self)

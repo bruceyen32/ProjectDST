@@ -51,6 +51,8 @@ var _victory_return_button_text: String = "返回選單"
 var _defeat_return_scene_path: String = ""
 var _defeat_return_button_text: String = "返回選單"
 var _btn_loadout: Button = null
+var _btn_debug_force_victory: Button = null
+var _btn_debug_force_defeat: Button = null
 var _active_loadout_overlay: PartyLoadoutOverlay = null
 var _skill_tooltip_panel: PanelContainer = null
 var _skill_tooltip_label: RichTextLabel = null
@@ -102,6 +104,7 @@ func _ready() -> void:
 	_setup_ap_dots()
 	btn_restart.pressed.connect(_on_btn_restart)
 	_ensure_loadout_button()
+	_ensure_debug_force_result_buttons()
 
 	# EventBus 訊號
 	EventBus.turn_started.connect(_on_turn_started)
@@ -305,6 +308,56 @@ func _collect_party_unit_data_for_overlay() -> Dictionary:
 
 	return by_id
 
+func _ensure_debug_force_result_buttons() -> void:
+	if _btn_debug_force_victory != null and _btn_debug_force_defeat != null:
+		return
+
+	_btn_debug_force_victory = Button.new()
+	_btn_debug_force_victory.text = "[測試] 立即勝利"
+	_btn_debug_force_victory.custom_minimum_size = Vector2(120, 34)
+	_btn_debug_force_victory.anchor_left = 1.0
+	_btn_debug_force_victory.anchor_top = 0.0
+	_btn_debug_force_victory.anchor_right = 1.0
+	_btn_debug_force_victory.anchor_bottom = 0.0
+	_btn_debug_force_victory.offset_left = -240
+	_btn_debug_force_victory.offset_top = 10
+	_btn_debug_force_victory.offset_right = -114
+	_btn_debug_force_victory.offset_bottom = 44
+	_btn_debug_force_victory.visible = false
+	_btn_debug_force_victory.pressed.connect(_on_btn_debug_force_victory)
+	main_hud.add_child(_btn_debug_force_victory)
+
+	_btn_debug_force_defeat = Button.new()
+	_btn_debug_force_defeat.text = "[測試] 立即敗北"
+	_btn_debug_force_defeat.custom_minimum_size = Vector2(120, 34)
+	_btn_debug_force_defeat.anchor_left = 1.0
+	_btn_debug_force_defeat.anchor_top = 0.0
+	_btn_debug_force_defeat.anchor_right = 1.0
+	_btn_debug_force_defeat.anchor_bottom = 0.0
+	_btn_debug_force_defeat.offset_left = -240
+	_btn_debug_force_defeat.offset_top = 48
+	_btn_debug_force_defeat.offset_right = -114
+	_btn_debug_force_defeat.offset_bottom = 82
+	_btn_debug_force_defeat.visible = false
+	_btn_debug_force_defeat.pressed.connect(_on_btn_debug_force_defeat)
+	main_hud.add_child(_btn_debug_force_defeat)
+
+func _on_btn_debug_force_victory() -> void:
+	if result_overlay.visible:
+		return
+	if battle_manager != null and battle_manager.has_method("force_end_battle"):
+		battle_manager.force_end_battle("player")
+		return
+	EventBus.battle_ended.emit("player")
+
+func _on_btn_debug_force_defeat() -> void:
+	if result_overlay.visible:
+		return
+	if battle_manager != null and battle_manager.has_method("force_end_battle"):
+		battle_manager.force_end_battle("enemy")
+		return
+	EventBus.battle_ended.emit("enemy")
+
 # ═══════════════════════════════════════════════════════════════
 #  技能按鈕動態生成
 # ═══════════════════════════════════════════════════════════════
@@ -468,6 +521,13 @@ func set_victory_return(scene_path: String, button_text: String = "返回選單"
 func set_defeat_return(scene_path: String, button_text: String = "返回選單") -> void:
 	_defeat_return_scene_path = scene_path
 	_defeat_return_button_text = button_text
+
+func set_debug_force_result_buttons(enabled: bool) -> void:
+	_ensure_debug_force_result_buttons()
+	if _btn_debug_force_victory != null:
+		_btn_debug_force_victory.visible = enabled
+	if _btn_debug_force_defeat != null:
+		_btn_debug_force_defeat.visible = enabled
 
 func _on_battle_ended(winner: String) -> void:
 	_last_battle_winner = winner

@@ -12,6 +12,13 @@ static func apply_to_grid(iso_grid, level_config: LevelConfigData) -> void:
 	iso_grid.map_width = maxi(1, level_config.map_size.x)
 	iso_grid.map_height = maxi(1, level_config.map_size.y)
 
+	# Apply base_height as the starting height for all cells before tile overrides.
+	var base_h: int = clampi(level_config.base_height, -1, 6)
+	if base_h != 0:
+		for x in range(iso_grid.map_width):
+			for y in range(iso_grid.map_height):
+				iso_grid.set_cell_height(Vector2i(x, y), base_h)
+
 	var resolved := _resolve_tiles(level_config)
 	var tiles_by_cell: Dictionary = resolved.get("tiles_by_cell", {})
 	var ordered_cells: Array[Vector2i] = resolved.get("ordered_cells", [])
@@ -38,13 +45,18 @@ static func apply_to_grid(iso_grid, level_config: LevelConfigData) -> void:
 	for tile in ramp_tiles:
 		_apply_ramp_only(iso_grid, tile)
 
+	# Pass 4: apply prop objects onto the grid.
+	for obj in level_config.objects:
+		if obj != null and iso_grid.is_valid_cell(obj.cell):
+			iso_grid.set_cell_object(obj.cell, obj.object_type)
+
 static func _apply_tile_base(iso_grid, tile: LevelTileData) -> void:
 	if tile == null:
 		return
 	if not iso_grid.is_valid_cell(tile.cell):
 		return
 
-	var clamped_height = clampi(tile.height, -1, 3)
+	var clamped_height = clampi(tile.height, -1, 6)
 	iso_grid.set_cell_height(tile.cell, clamped_height)
 	var terrain_variant = tile.terrain_variant
 	if terrain_variant.is_empty():

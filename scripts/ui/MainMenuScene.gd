@@ -5,6 +5,7 @@ extends Control
 const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
 const WORLD_NODE_MAP_TEST_SCENE := "res://scenes/world/TownScene.tscn"
 const ROGUELITE_MODE_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
+const LEVEL_EDITOR_SCENE := "res://scenes/ui/LevelSelectEditorScene.tscn"
 
 func _ready() -> void:
 	_build_ui()
@@ -18,15 +19,14 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("margin_bottom", 36)
 	add_child(root)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
-
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(520, 0)
-	center.add_child(panel)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(panel)
 
 	var content := VBoxContainer.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)
 
@@ -44,16 +44,30 @@ func _build_ui() -> void:
 
 	content.add_child(HSeparator.new())
 
-	content.add_child(_make_menu_button("New Game", false, "Campaign flow not implemented yet."))
-	content.add_child(_make_menu_button("Load Game", false, "Save/load flow not implemented yet."))
-	content.add_child(_make_menu_button("Settings", false, "Settings menu not implemented yet."))
-	content.add_child(_make_menu_button(GameText.text("menu.roguelite.title", "Roguelite Expedition"), true, GameText.text("menu.roguelite.desc", "Prepare in the mad wizard's magical staging space, then challenge branching tower routes with post-battle draft and wipe rerolls."), _open_roguelite_mode))
-	content.add_child(_make_menu_button("World Narrative Test", true, "Enter town, then depart to world node-map exploration flow.", _open_world_narrative_test))
-	content.add_child(_make_menu_button("Test Levels", true, "Tutorials and random battle mode.", _open_test_levels))
-	content.add_child(_make_menu_button("Credits", false, "Placeholder entry for future menu expansion."))
+	# Scrollable menu items
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+
+	var menu_list := VBoxContainer.new()
+	menu_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_list.add_theme_constant_override("separation", 14)
+	scroll.add_child(menu_list)
+
+	menu_list.add_child(_make_menu_button("New Game", false, "Campaign flow not implemented yet."))
+	menu_list.add_child(_make_menu_button("Load Game", false, "Save/load flow not implemented yet."))
+	menu_list.add_child(_make_menu_button("Settings", false, "Settings menu not implemented yet."))
+	menu_list.add_child(_make_menu_button(GameText.text("menu.roguelite.title", "Roguelite Expedition"), true, GameText.text("menu.roguelite.desc", "Prepare in the mad wizard's magical staging space, then challenge branching tower routes with post-battle draft and wipe rerolls."), _open_roguelite_mode))
+	menu_list.add_child(_make_menu_button("World Narrative Test", true, "Enter town, then depart to world node-map exploration flow.", _open_world_narrative_test))
+	menu_list.add_child(_make_menu_button("Test Levels", true, "Tutorials and random battle mode.", _open_test_levels))
+	menu_list.add_child(_make_menu_button("Map Editor", true, "Create and edit battle Maps with terrain, obstacles, and unit spawns.", _open_map_editor))
+	menu_list.add_child(_make_menu_button("Credits", false, "Placeholder entry for future menu expansion."))
+
+	content.add_child(HSeparator.new())
 
 	var footer := Label.new()
-	footer.text = "World Narrative Test and Test Levels are playable in this prototype build."
+	footer.text = "World Narrative Test, Test Levels, and Map Editor are available in this prototype build."
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.modulate = Color(0.67, 0.72, 0.8, 1.0)
 	content.add_child(footer)
@@ -82,6 +96,11 @@ func _open_test_levels() -> void:
 	var error := get_tree().change_scene_to_file(TEST_LEVEL_MENU_SCENE)
 	if error != OK:
 		push_error("Failed to change scene to %s (error %d)" % [TEST_LEVEL_MENU_SCENE, error])
+
+func _open_map_editor() -> void:
+	var error := get_tree().change_scene_to_file(LEVEL_EDITOR_SCENE)
+	if error != OK:
+		push_error("Failed to change scene to %s (error %d)" % [LEVEL_EDITOR_SCENE, error])
 
 func _open_world_narrative_test() -> void:
 	var error := get_tree().change_scene_to_file(WORLD_NODE_MAP_TEST_SCENE)

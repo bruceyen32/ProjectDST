@@ -27,6 +27,8 @@ func _ready() -> void:
 		var defeat_scene := String(payload.get("battle_defeat_return_scene", "")).strip_edges()
 		var defeat_text := String(payload.get("battle_defeat_button", "返回選單")).strip_edges()
 		battle_ui.set_defeat_return(defeat_scene, defeat_text)
+	if battle_ui != null and battle_ui.has_method("set_debug_force_result_buttons"):
+		battle_ui.set_debug_force_result_buttons(bool(payload.get("debug_force_result_buttons", false)))
 
 func _get_default_level_config() -> LevelConfigData:
 	return load(DEFAULT_LEVEL_PATH) as LevelConfigData
@@ -57,7 +59,7 @@ func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 			tile.cell = _parse_cell(row.get("cell", null))
 			if not _in_bounds(tile.cell, size):
 				continue
-			tile.height = clampi(int(row.get("height", 0)), -1, 3)
+			tile.height = clampi(int(row.get("height", 0)), -1, 6)
 			tile.surface_id = String(row.get("surface_id", "none"))
 			tile.terrain_variant = String(row.get("terrain_variant", "plains"))
 			var tile_type := String(row.get("tile_type", "normal"))

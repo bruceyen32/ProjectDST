@@ -22,6 +22,10 @@ var map_height: int = 10
 ## 0 = fully flat; 1–3 = maximum elevation band used.
 var max_elevation: int = 2
 
+## Baseline height added to every tile before writing. LevelConfigRuntime reads
+## config.base_height so cells without explicit tiles also appear at this height.
+var base_height: int = 0
+
 ## Whether obstacle tiles are allowed at all.
 var allow_obstacles: bool = true
 ## Fraction (0.0–1.0) of eligible mid-map tiles that become obstacles.
@@ -43,6 +47,11 @@ var cluster_strength: float = 0.5
 ## Hill count multiplier relative to default density (1.0 = baseline).
 var hill_density: float = 1.0
 
+## Valley (depression) count multiplier relative to default density.
+## Generates dips that go below the base_height level.
+## 0.0 = no valleys; 1.0 = same seed count as hills.
+var valley_density: float = 0.3
+
 ## Ramp density (0.0–1.0) using UI semantics:
 ## 0.0 = no ramps, 0.5 = default ramps (one per island), 1.0 = maximum ramps.
 var ramp_density: float = 0.5
@@ -56,6 +65,13 @@ var smooth_enclosed_chance: float = 0.70
 ## These allow abrupt height jumps (e.g. 0 adjacent to 3).
 var cliff_edge_density: float = 0.22
 var cliff_edge_chance: float = 0.55
+
+## Controls how abrupt adjacent height differences can be (0.0–1.0).
+## High value: allows steep cliffs; disables smoothing and injects cliff-cuts.
+## Low value:  smooths terrain aggressively and erodes isolated peaks.
+## This parameter overrides smooth_enclosed_chance / cliff_edge_density / cliff_edge_chance
+## at generation time, so those fields act as internal implementation details.
+var cliffiness: float = 0.5
 
 ## Unit IDs (team == 0) to place as player spawns.
 var player_unit_ids: Array[String] = []
@@ -112,6 +128,7 @@ func generate() -> LevelConfigData:
 			break
 
 	_assign_surfaces()
+	config.base_height = base_height
 	_write_tiles_to_config(config)
 	_place_spawns(config)
 	return config
@@ -129,6 +146,7 @@ func apply_new_terrain(config: LevelConfigData) -> void:
 	_init_maps()
 	_generate_height_map()
 	_place_obstacles()
+	config.base_height = base_height
 	_write_tiles_to_config(config)
 	_place_spawns(config)
 
@@ -218,6 +236,34 @@ func _generate_height_map() -> void:
 	# Add abrupt cuts so terrain is not always concentric/cake-like.
 	_inject_cliff_edges()
 
+	# ── Valley / depression pass ─────────────────────────────────────────────
+	# Generates relative-negative dips. After +base_height in _write_tiles_to_config,
+	# these become terrain below the base level (minimum absolute height = -1).
+	if valley_density > 0.0:
+		# Maximum dig depth in relative terms so absolute floor stays at -1.
+		var max_depth: int = base_height + 1  # With base_height=0 → max_depth=1 (pit at -1).
+		var rel_min: int   = -max_depth        # Relative floor: rel_min + base_height = -1.
+		var num_valleys: int = maxi(1, int(baseline * valley_density))
+		for _b in range(num_valleys):
+			var cx: int    = _rng.randi_range(0, map_width - 1)
+			var cy: int    = _rng.randi_range(0, map_height - 1)
+			var radius: int = _rng.randi_range(2, maxi(2, mini(map_width, map_height) / 3))
+			var depth: int  = _rng.randi_range(1, max_depth)
+			for dx in range(-radius, radius + 1):
+				for dy in range(-radius, radius + 1):
+					var nx: int = cx + dx
+					var ny: int = cy + dy
+					if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+						continue
+					var drop: int = maxi(0, depth - (abs(dx) + abs(dy)))
+					if drop == 0:
+						continue
+					var new_h: int = _height_map[nx][ny] - drop
+					_height_map[nx][ny] = maxi(new_h, rel_min)
+
+	# ── Cliffiness post-processing ───────────────────────────────────────
+	_apply_cliffiness(clampf(cliffiness, 0.0, 1.0))
+
 # ── Obstacle placement ────────────────────────────────────────────────────────
 
 ## cluster_strength = 0 → random scatter.
@@ -254,6 +300,102 @@ func _smooth_enclosed_cells() -> void:
 				elif higher_count == 3 and _rng.randf() < smooth_enclosed_chance:
 					# Exactly 3 neighbours higher → probabilistically raise one step.
 					_height_map[x][y] = mini(h + 1, max_elevation)
+
+## Erode isolated height peaks: if a cell is higher than ALL its valid neighbours by 2+,
+## reduce it by one step. Used at low cliffiness to produce gentler slope transitions.
+func _erode_height_peaks() -> void:
+	const EDIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for x in range(map_width):
+		for y in range(map_height):
+			var h: int = _height_map[x][y]
+			if h <= 0:
+				continue  # Only erode above the valley floor.
+			var has_nb: bool = false
+			var all_low: bool = true
+			for dir in EDIRS:
+				var nx: int = x + dir.x
+				var ny: int = y + dir.y
+				if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+					continue
+				has_nb = true
+				if _height_map[nx][ny] >= h - 1:
+					all_low = false
+					break
+			# Reduce only if every neighbour is ≥ 2 steps below this cell.
+			if has_nb and all_low:
+				_height_map[x][y] = h - 1
+
+## Apply cliffiness as a post-processing pass over the fully generated height map.
+## c = 1.0: each connected region of elevated/depressed cells is plateau-ified to its extremum.
+## c = 0.0: isolated single-cell non-baseline cells are guaranteed to be removed.
+func _apply_cliffiness(c: float) -> void:
+	const DIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+	# ── Pass 1: Plateau-ification ─────────────────────────────────────
+	# BFS-flood-fill each connected block of elevated (h>0) or depressed (h<0) cells.
+	# Each block is pulled toward its height extremum proportional to c.
+	if c > 0.0:
+		var visited: Dictionary = {}
+		for x in range(map_width):
+			for y in range(map_height):
+				var start := Vector2i(x, y)
+				if visited.has(start):
+					continue
+				var h: int = _height_map[x][y]
+				if h == 0:
+					visited[start] = true
+					continue
+				var is_high: bool = h > 0
+				var component: Array = []
+				var queue: Array = [start]
+				visited[start] = true
+				while not queue.is_empty():
+					var curr: Vector2i = queue.pop_front()
+					component.append(curr)
+					for dir in DIRS:
+						var nb: Vector2i = curr + dir
+						if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+							continue
+						if visited.has(nb):
+							continue
+						var nh: int = _height_map[nb.x][nb.y]
+						# Only expand into cells of the same polarity (both high or both low).
+						if nh == 0 or (nh > 0) != is_high:
+							continue
+						visited[nb] = true
+						queue.append(nb)
+				# Find extremum of this component (peak for high, floor for low).
+				var extremum: int = _height_map[component[0].x][component[0].y]
+				for cc in component:
+					var ch: int = _height_map[cc.x][cc.y]
+					extremum = maxi(extremum, ch) if is_high else mini(extremum, ch)
+				# Each cell independently snaps to the extremum with probability c.
+				# This avoids integer rounding thresholds and gives a true gradient.
+				for cc in component:
+					if _rng.randf() < c:
+						_height_map[cc.x][cc.y] = extremum
+
+	# ── Pass 2: Isolated-cell removal ──────────────────────────────────
+	# A cell is isolated when all its valid neighbours are at h==0.
+	# removal_chance scales from 1.0 (c=0) to 0.0 (c=1).
+	var removal_chance: float = 1.0 - c
+	if removal_chance > 0.0:
+		for x in range(map_width):
+			for y in range(map_height):
+				var h: int = _height_map[x][y]
+				if h == 0:
+					continue
+				var isolated: bool = true
+				for dir in DIRS:
+					var nx: int = x + dir.x
+					var ny: int = y + dir.y
+					if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+						continue
+					if _height_map[nx][ny] != 0:
+						isolated = false
+						break
+				if isolated and _rng.randf() < removal_chance:
+					_height_map[x][y] = 0
 
 ## Carve cliff-like edges by forcing selected side neighbours of highland cells to height 0.
 ## This intentionally allows abrupt discontinuities such as 3-to-0 adjacency.
@@ -292,6 +434,9 @@ func _inject_cliff_edges() -> void:
 			if _height_map[nb.x][nb.y] == 0:
 				continue
 			if _tile_type_map[nb.x][nb.y] == LevelTileDataScript.TileType.OBSTACLE:
+				continue
+			# Do not raise valley cells back to 0.
+			if _height_map[nb.x][nb.y] <= 0:
 				continue
 			_height_map[nb.x][nb.y] = 0
 			cuts_done += 1
@@ -1160,12 +1305,12 @@ func _assign_surfaces() -> void:
 func _write_tiles_to_config(config: LevelConfigData) -> void:
 	for x in range(map_width):
 		for y in range(map_height):
-			var h: int        = _height_map[x][y]
+			var h: int        = _height_map[x][y] + base_height
 			var tt: int       = _tile_type_map[x][y]
 			var surf: String  = _surface_map[x][y]
 			var terrain_variant: String = _terrain_variant_map[x][y]
-			# Skip fully-default tiles to keep the .tres file lean.
-			if h == 0 and tt == LevelTileDataScript.TileType.NORMAL and surf == "none" and terrain_variant == "plains":
+			# Skip tiles that match the baseline defaults so the .tres stays lean.
+			if h == base_height and tt == LevelTileDataScript.TileType.NORMAL and surf == "none" and terrain_variant == "plains":
 				continue
 			var tile := LevelTileDataScript.new()
 			tile.cell            = Vector2i(x, y)
