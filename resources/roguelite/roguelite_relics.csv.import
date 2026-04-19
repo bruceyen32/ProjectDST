@@ -1,19 +1,3 @@
 [remap]
 
-importer="csv_translation"
-type="Translation"
-uid="uid://fpqf3a748n03"
-
-[deps]
-
-files=["res://resources/roguelite/roguelite_relics.title.translation", "res://resources/roguelite/roguelite_relics.desc.translation", "res://resources/roguelite/roguelite_relics.passive.translation", "res://resources/roguelite/roguelite_relics.active.translation", "res://resources/roguelite/roguelite_relics.stat.translation"]
-
-source_file="res://resources/roguelite/roguelite_relics.csv"
-dest_files=["res://resources/roguelite/roguelite_relics.title.translation", "res://resources/roguelite/roguelite_relics.desc.translation", "res://resources/roguelite/roguelite_relics.passive.translation", "res://resources/roguelite/roguelite_relics.active.translation", "res://resources/roguelite/roguelite_relics.stat.translation"]
-
-[params]
-
-compress=1
-delimiter=0
-unescape_keys=false
-unescape_translations=true
+importer="keep"

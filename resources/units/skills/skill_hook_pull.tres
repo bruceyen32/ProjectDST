@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 skill_name = ""
-skill_name_key = "skill.hook_pull.name"
+skill_name_key = "skill.rogue_00_hook_pull.name"
 description = ""
-description_key = "skill.hook_pull.desc"
+description_key = "skill.rogue_00_hook_pull.desc"
 ap_cost = 2
 range = 3
 area_radius = 0

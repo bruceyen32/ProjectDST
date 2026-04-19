@@ -78,7 +78,7 @@
         "wis": 2,
         "cha": 2
       },
-      "skill_pool": ["slash", "push"],
+      "skill_pool": ["warrior_00_slash", "warrior_00_push"],
       "starting_skill_count": [1, 2],
       "equipment": {
         "mandatory_slots": ["right_hand"],
@@ -125,7 +125,7 @@
         "wis": 3,
         "cha": 2
       },
-      "skill_pool": ["fireball", "rainstorm", "thunder_lance", "teleport"],
+      "skill_pool": ["mage_00_fireball", "mage_00_rainstorm", "mage_00_thunder_lance", "mage_00_teleport"],
       "starting_skill_count": [1, 2],
       "equipment": {
         "mandatory_slots": ["right_hand"],
@@ -172,7 +172,7 @@
         "wis": 2,
         "cha": 2
       },
-      "skill_pool": ["shadow_stab", "hook_pull", "push"],
+      "skill_pool": ["rogue_00_shadow_stab", "rogue_00_hook_pull", "warrior_00_push"],
       "starting_skill_count": [1, 2],
       "equipment": {
         "mandatory_slots": ["right_hand"],
@@ -219,7 +219,7 @@
         "wis": 3,
         "cha": 3
       },
-      "skill_pool": ["holy_mend", "sanctify_rain", "teleport"],
+      "skill_pool": ["cleric_00_holy_mend", "cleric_00_sanctify_rain", "mage_00_teleport"],
       "starting_skill_count": [1, 2],
       "equipment": {
         "mandatory_slots": ["right_hand"],

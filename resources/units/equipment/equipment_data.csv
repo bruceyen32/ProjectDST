@@ -14,11 +14,11 @@ field_boots,Field Boots,equip.field_boots.name,equip.field_boots.desc,feet,0,4,4
 kite_shield,Kite Shield,equip.kite_shield.name,equip.kite_shield.desc,left_hand,8,0,8,0,0,0,20,0,7,0,-1,1,0,1,0,0,0,
 spellbook,Spellbook,equip.spellbook.name,equip.spellbook.desc,left_hand,0,0,0,12,10,0,0,3,0,0,0,0,0,0,2,1,0,
 parrying_dagger,Parrying Dagger,equip.parrying_dagger.name,equip.parrying_dagger.desc,left_hand,0,10,0,0,0,0,0,4,0,0,2,0,2,0,0,0,0,
-iron_sword,Iron Sword,equip.iron_sword.name,equip.iron_sword.desc,right_hand,7,0,0,0,0,0,0,10,0,0,0,1,0,0,0,0,0,slash
+iron_sword,Iron Sword,equip.iron_sword.name,equip.iron_sword.desc,right_hand,7,0,0,0,0,0,0,10,0,0,0,1,0,0,0,0,0,warrior_00_slash
 training_blade,Training Blade,equip.training_blade.name,equip.training_blade.desc,right_hand,3,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,
-battle_axe,Battle Axe,equip.battle_axe.name,equip.battle_axe.desc,right_hand,10,0,8,0,0,0,0,18,0,0,-1,2,0,0,0,0,0,push
-storm_bow,Storm Bow,equip.storm_bow.name,equip.storm_bow.desc,right_hand,0,12,0,0,0,0,0,12,0,1,2,0,2,0,0,0,0,rainstorm
-fire_staff,Fire Staff,equip.fire_staff.name,equip.fire_staff.desc,right_hand,0,0,0,12,8,0,0,15,0,0,0,0,0,0,3,1,0,fireball
+battle_axe,Battle Axe,equip.battle_axe.name,equip.battle_axe.desc,right_hand,10,0,8,0,0,0,0,18,0,0,-1,2,0,0,0,0,0,warrior_00_push
+storm_bow,Storm Bow,equip.storm_bow.name,equip.storm_bow.desc,right_hand,0,12,0,0,0,0,0,12,0,1,2,0,2,0,0,0,0,mage_00_rainstorm
+fire_staff,Fire Staff,equip.fire_staff.name,equip.fire_staff.desc,right_hand,0,0,0,12,8,0,0,15,0,0,0,0,0,0,3,1,0,mage_00_fireball
 prayer_beads,Prayer Beads,equip.prayer_beads.name,equip.prayer_beads.desc,necklace,0,0,0,0,12,8,6,0,0,0,0,0,0,0,0,2,2,
 focus_charm,Focus Charm,equip.focus_charm.name,equip.focus_charm.desc,necklace,0,0,0,8,0,0,0,0,0,0,1,0,0,0,2,0,0,
 bronze_ring,Bronze Ring,equip.bronze_ring.name,equip.bronze_ring.desc,ring_1,0,0,0,0,0,0,8,0,1,0,0,1,0,1,0,0,0,

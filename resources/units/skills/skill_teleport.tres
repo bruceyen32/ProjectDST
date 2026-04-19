@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 skill_name = ""
-skill_name_key = "skill.teleport.name"
+skill_name_key = "skill.mage_00_teleport.name"
 description = ""
-description_key = "skill.teleport.desc"
+description_key = "skill.mage_00_teleport.desc"
 ap_cost = 3
 range = 5
 area_radius = 0

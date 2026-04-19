@@ -652,7 +652,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 	var affected_cells: Array = _get_skill_affected_cells(caster, skill, target_cell)
 
-	if skill.skill_name_key == "skill.fireball.name":
+	if skill.skill_name_key == "skill.mage_00_fireball.name":
 		await _play_projectile(
 			iso_grid.cell_to_world(caster.grid_pos),
 			iso_grid.cell_to_world(target_cell),
@@ -678,7 +678,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 		if not oil_blocks_processed.is_empty() or steam_changed:
 			iso_grid.draw_base_map()  # 刷新渲染
 
-	if skill.skill_name_key == "skill.thunder_lance.name":
+	if skill.skill_name_key == "skill.mage_00_thunder_lance.name":
 		var electrified_any = _electrify_connected_waters(affected_cells)
 		if electrified_any:
 			iso_grid.draw_base_map()
@@ -704,7 +704,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 				var dmg = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
 				target.take_damage(dmg, skill.knockback_force != 0)
 				EventBus.unit_attacked.emit(caster, target, dmg)
-				if skill.skill_name_key == "skill.rainstorm.name" and target.has_method("apply_wet"):
+				if skill.skill_name_key == "skill.mage_00_rainstorm.name" and target.has_method("apply_wet"):
 					target.apply_wet(3)
 				# 擊退效果
 				if skill.knockback_force != 0 and is_instance_valid(target) and target.can_be_displaced():
@@ -799,7 +799,7 @@ func _has_skill_target_line_of_sight(caster, skill, target_cell: Vector2i) -> bo
 	return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, target_cell)
 
 func _is_teleport_skill(skill) -> bool:
-	return skill != null and skill.skill_name_key == "skill.teleport.name"
+	return skill != null and skill.skill_name_key == "skill.mage_00_teleport.name"
 
 func _get_teleportable_unit_cells(caster, skill) -> Array:
 	var cells: Array = []
@@ -824,7 +824,7 @@ func _get_skill_affected_cells(caster, skill, target_cell: Vector2i) -> Array:
 		return _get_line_skill_cells(caster.grid_pos, target_cell, skill.range)
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
 		return _get_front_sweep_cells(caster.grid_pos, target_cell)
-	if skill.skill_name_key == "skill.rainstorm.name":
+	if skill.skill_name_key == "skill.mage_00_rainstorm.name":
 		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)
 	if skill.area_radius > 0:
 		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)

@@ -2,16 +2,16 @@
 extends RefCounted
 
 const SKILL_PATHS := {
-	"slash": "res://resources/units/skills/skill_slash.tres",
-	"push": "res://resources/units/skills/skill_push.tres",
-	"fireball": "res://resources/units/skills/skill_fireball.tres",
-	"rainstorm": "res://resources/units/skills/skill_rainstorm.tres",
-	"thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
-	"teleport": "res://resources/units/skills/skill_teleport.tres",
-	"shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
-	"hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
-	"holy_mend": "res://resources/units/skills/skill_holy_mend.tres",
-	"sanctify_rain": "res://resources/units/skills/skill_sanctify_rain.tres",
+	"warrior_00_slash": "res://resources/units/skills/skill_slash.tres",
+	"warrior_00_push": "res://resources/units/skills/skill_push.tres",
+	"mage_00_fireball": "res://resources/units/skills/skill_fireball.tres",
+	"mage_00_rainstorm": "res://resources/units/skills/skill_rainstorm.tres",
+	"mage_00_thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
+	"mage_00_teleport": "res://resources/units/skills/skill_teleport.tres",
+	"rogue_00_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
+	"rogue_00_hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
+	"cleric_00_holy_mend": "res://resources/units/skills/skill_holy_mend.tres",
+	"cleric_00_sanctify_rain": "res://resources/units/skills/skill_sanctify_rain.tres",
 }
 
 const SKILL_DATA_CSV := "res://resources/units/skills/skill_data.csv"
@@ -22,22 +22,37 @@ static func load_skill(skill_id: String) -> SkillData:
 	var key := skill_id.strip_edges().to_lower()
 	if key == "":
 		return null
-	if not SKILL_PATHS.has(key):
-		push_warning("Unknown skill key in CSV: %s" % key)
-		return null
 
 	_ensure_skill_rows_loaded()
 
-	var base_skill = load(SKILL_PATHS[key])
-	if base_skill == null:
-		push_error("Failed to load skill resource: %s" % SKILL_PATHS[key])
+	var skill := _load_base_skill_resource(key)
+	if skill == null:
 		return null
-
-	var skill: SkillData = base_skill.duplicate(true)
 	if _skill_rows.has(key):
 		_apply_row(skill, _skill_rows[key])
 	else:
 		push_warning("Skill CSV row not found, using .tres defaults: %s" % key)
+	return skill
+
+static func _load_base_skill_resource(skill_key: String) -> SkillData:
+	var resource_path := ""
+	if SKILL_PATHS.has(skill_key):
+		resource_path = SKILL_PATHS[skill_key]
+	else:
+		resource_path = "res://resources/units/skills/skill_%s.tres" % skill_key
+
+	if ResourceLoader.exists(resource_path):
+		var base_skill = load(resource_path)
+		if base_skill == null:
+			push_error("Failed to load skill resource: %s" % resource_path)
+			return null
+		return (base_skill as SkillData).duplicate(true)
+
+	# CSV-first fallback: allows introducing new skill IDs before creating dedicated .tres assets.
+	var skill := SkillData.new()
+	skill.skill_name_key = "skill.%s.name" % skill_key
+	skill.description_key = "skill.%s.desc" % skill_key
+	skill.skill_name = skill_key.capitalize()
 	return skill
 
 static func _ensure_skill_rows_loaded() -> void:
@@ -108,6 +123,7 @@ static func _parse_effect_pattern(text: String) -> int:
 
 static func _parse_target_type(text: String) -> SkillData.TargetType:
 	match text.strip_edges().to_lower():
+		"single":          return SkillData.TargetType.SINGLE_ENEMY
 		"single_enemy", "0": return SkillData.TargetType.SINGLE_ENEMY
 		"single_ally",  "1": return SkillData.TargetType.SINGLE_ALLY
 		"area",         "2": return SkillData.TargetType.AREA

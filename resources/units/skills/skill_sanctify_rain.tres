@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 skill_name = ""
-skill_name_key = "skill.sanctify_rain.name"
+skill_name_key = "skill.cleric_00_sanctify_rain.name"
 description = ""
-description_key = "skill.sanctify_rain.desc"
+description_key = "skill.cleric_00_sanctify_rain.desc"
 ap_cost = 3
 range = 4
 area_radius = 1

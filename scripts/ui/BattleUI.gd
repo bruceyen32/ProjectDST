@@ -53,6 +53,9 @@ var _defeat_return_button_text: String = "返回選單"
 var _btn_loadout: Button = null
 var _btn_debug_force_victory: Button = null
 var _btn_debug_force_defeat: Button = null
+var _btn_debug_skill_picker: Button = null
+var _debug_skill_picker = null
+const DebugSkillPickerScript = preload("res://scripts/ui/DebugSkillPicker.gd")
 var _active_loadout_overlay: PartyLoadoutOverlay = null
 var _skill_tooltip_panel: PanelContainer = null
 var _skill_tooltip_label: RichTextLabel = null
@@ -105,6 +108,7 @@ func _ready() -> void:
 	btn_restart.pressed.connect(_on_btn_restart)
 	_ensure_loadout_button()
 	_ensure_debug_force_result_buttons()
+	_ensure_debug_skill_picker()
 
 	# EventBus 訊號
 	EventBus.turn_started.connect(_on_turn_started)
@@ -124,6 +128,13 @@ func _ready() -> void:
 		hover_info_label.text = "[b]角色預覽[/b]\n滑鼠移到角色格可查看資訊"
 	_hide_skill_tooltip()
 	_refresh_player_portrait_list()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F2:
+			if _debug_skill_picker != null:
+				_debug_skill_picker.toggle(_focus_unit, refresh_skill_buttons)
+				get_viewport().set_input_as_handled()
 
 func _configure_non_overlapping_layout() -> void:
 	var cfg = layout_config if layout_config != null else DEFAULT_UI_LAYOUT
@@ -307,6 +318,29 @@ func _collect_party_unit_data_for_overlay() -> Dictionary:
 			by_id[uid] = full_data[uid]
 
 	return by_id
+
+func _ensure_debug_skill_picker() -> void:
+	if _debug_skill_picker != null:
+		return
+	_debug_skill_picker = DebugSkillPickerScript.new()
+	add_child(_debug_skill_picker)
+
+	# 右上角快捷按鈕
+	_btn_debug_skill_picker = Button.new()
+	_btn_debug_skill_picker.text = "[F2] 技能注入"
+	_btn_debug_skill_picker.custom_minimum_size = Vector2(120, 34)
+	_btn_debug_skill_picker.anchor_left = 1.0
+	_btn_debug_skill_picker.anchor_top = 0.0
+	_btn_debug_skill_picker.anchor_right = 1.0
+	_btn_debug_skill_picker.anchor_bottom = 0.0
+	_btn_debug_skill_picker.offset_left = -110
+	_btn_debug_skill_picker.offset_top = 86
+	_btn_debug_skill_picker.offset_right = 10
+	_btn_debug_skill_picker.offset_bottom = 120
+	_btn_debug_skill_picker.pressed.connect(func():
+		_debug_skill_picker.toggle(_focus_unit, refresh_skill_buttons)
+	)
+	main_hud.add_child(_btn_debug_skill_picker)
 
 func _ensure_debug_force_result_buttons() -> void:
 	if _btn_debug_force_victory != null and _btn_debug_force_defeat != null:
