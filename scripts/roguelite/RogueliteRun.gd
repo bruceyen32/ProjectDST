@@ -66,6 +66,7 @@ func start_new_run() -> void:
 	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
 	_run_state["party_unit_states"] = {}
 	_run_state["draft_choices"] = []
+	_run_state["draft_picks_remaining"] = 0
 	_run_state["relic_backpack"] = []
 	_run_state["selected_node_id"] = ""
 	_run_state["current_node_id"] = ""
@@ -363,6 +364,9 @@ func enter_selected_node() -> Dictionary:
 func has_pending_draft() -> bool:
 	return String(_run_state.get("stage", "")) == "draft" and not (_run_state.get("draft_choices", []) as Array).is_empty()
 
+func get_draft_picks_remaining() -> int:
+	return int(_run_state.get("draft_picks_remaining", 0))
+
 func get_draft_choices() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for raw_choice in _run_state.get("draft_choices", []):
@@ -379,17 +383,25 @@ func get_draft_choices() -> Array[Dictionary]:
 
 func apply_draft_choice(choice_id: String) -> Dictionary:
 	var normalized := choice_id.strip_edges()
-	for raw_choice in _run_state.get("draft_choices", []):
-		if typeof(raw_choice) != TYPE_DICTIONARY:
+	var choices: Array = _run_state.get("draft_choices", [])
+	for i in range(choices.size()):
+		if typeof(choices[i]) != TYPE_DICTIONARY:
 			continue
-		var choice: Dictionary = raw_choice
+		var choice: Dictionary = choices[i]
 		if String(choice.get("id", "")) != normalized:
 			continue
 		_apply_draft_effect(choice)
-		_run_state["draft_choices"] = []
-		_run_state["stage"] = "tower"
-		_run_state["selected_node_id"] = ""
-		return {"ok": true, "message": GameText.text("roguelite.draft.applied", "Draft option applied.")}
+		choices.remove_at(i)
+		_run_state["draft_choices"] = choices
+		var remaining := int(_run_state.get("draft_picks_remaining", 1)) - 1
+		_run_state["draft_picks_remaining"] = remaining
+		if remaining <= 0 or choices.is_empty():
+			_run_state["draft_choices"] = []
+			_run_state["draft_picks_remaining"] = 0
+			_run_state["stage"] = "tower"
+			_run_state["selected_node_id"] = ""
+			return {"ok": true, "done": true, "message": GameText.text("roguelite.draft.applied", "Draft option applied.")}
+		return {"ok": true, "done": false, "picks_remaining": remaining, "message": GameText.text("roguelite.draft.applied", "Draft option applied.")}
 	return {"ok": false, "message": GameText.text("roguelite.draft.invalid", "Draft option is no longer available.")}
 
 func abandon_to_menu() -> void:
@@ -660,23 +672,50 @@ func _build_battle_profile_for_node(node: Dictionary) -> Dictionary:
 
 func _generate_draft_choices() -> void:
 	var pool: Array = _mode_data.get("draft_entries", [])
-	var categories := ["growth", "relic", "skill"]
+	var party_ids := get_party_unit_ids()
 	var picks: Array[Dictionary] = []
-	for category in categories:
+	var used_ids: Array[String] = []
+
+	# Cards 1–4: one targeted non-relic card per party member (GDD 13.3.1 定靶卡)
+	for unit_id in party_ids:
 		var eligible: Array[Dictionary] = []
 		for raw_entry in pool:
 			if typeof(raw_entry) != TYPE_DICTIONARY:
 				continue
 			var entry: Dictionary = raw_entry
-			if String(entry.get("category", "")) != category:
+			if String(entry.get("category", "")) == "relic":
+				continue
+			if used_ids.has(String(entry.get("id", ""))):
+				continue
+			if _resolve_effect_target_unit(entry.get("effect", {})) != unit_id:
 				continue
 			if not _entry_is_eligible(entry):
 				continue
 			eligible.append(entry)
 		if eligible.is_empty():
 			continue
-		picks.append((eligible[_rng.randi_range(0, eligible.size() - 1)] as Dictionary).duplicate(true))
+		var chosen := (eligible[_rng.randi_range(0, eligible.size() - 1)] as Dictionary).duplicate(true)
+		picks.append(chosen)
+		used_ids.append(String(chosen.get("id", "")))
+
+	# Card 5: variable non-relic card from full pool, not already picked (GDD 13.3.1 變數卡)
+	var eligible5: Array[Dictionary] = []
+	for raw_entry in pool:
+		if typeof(raw_entry) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = raw_entry
+		if String(entry.get("category", "")) == "relic":
+			continue
+		if used_ids.has(String(entry.get("id", ""))):
+			continue
+		if not _entry_is_eligible(entry):
+			continue
+		eligible5.append(entry)
+	if not eligible5.is_empty():
+		picks.append((eligible5[_rng.randi_range(0, eligible5.size() - 1)] as Dictionary).duplicate(true))
+
 	_run_state["draft_choices"] = picks
+	_run_state["draft_picks_remaining"] = 2
 
 func _entry_is_eligible(entry: Dictionary) -> bool:
 	var effect: Dictionary = entry.get("effect", {})
@@ -859,6 +898,7 @@ func _finish_run(victory: bool) -> void:
 	_run_state["active"] = false
 	_run_state["stage"] = "ended"
 	_run_state["draft_choices"] = []
+	_run_state["draft_picks_remaining"] = 0
 	_run_state["selected_node_id"] = ""
 	_run_state["current_node_id"] = ""
 	if not victory:
@@ -1677,6 +1717,7 @@ static func _make_empty_run_state() -> Dictionary:
 		"party_unit_states": {},
 		"recruit_candidates": [],
 		"draft_choices": [],
+		"draft_picks_remaining": 0,
 		"relic_backpack": [],
 		"selected_node_id": "",
 		"current_node_id": "",

@@ -49,6 +49,29 @@ var _cached_attackable_enemy_cell_set: Dictionary = {}
 var _hover_preview_mode: String = "none"
 var _hover_preview_target_unit_id: int = 0
 
+# Warrior status round trackers.
+var _off_balance_rounds_by_unit: Dictionary = {}
+var _root_rounds_by_unit: Dictionary = {}
+var _bleed_rounds_by_unit: Dictionary = {}
+var _stun_rounds_by_unit: Dictionary = {}
+var _burning_rounds_by_unit: Dictionary = {}
+var _guard_rounds_by_unit: Dictionary = {}
+var _counter_rounds_by_unit: Dictionary = {}
+var _damage_transfer_target_by_guardian: Dictionary = {}
+var _damage_transfer_rounds_by_guardian: Dictionary = {}
+
+const SKILL_WARRIOR_01_BATTERING_DRIVE := "skill.warrior_01_battering_drive.name"
+const SKILL_WARRIOR_02_BULWARK_STEP := "skill.warrior_02_bulwark_step.name"
+const SKILL_WARRIOR_03_IRON_PIN := "skill.warrior_03_iron_pin.name"
+const SKILL_WARRIOR_05_FAULTLINE_CLEAVE := "skill.warrior_05_faultline_cleave.name"
+const SKILL_WARRIOR_06_WALL_SENTENCE := "skill.warrior_06_wall_sentence.name"
+const SKILL_WARRIOR_07_PHALANX_EXCHANGE := "skill.warrior_07_phalanx_exchange.name"
+const SKILL_WARRIOR_08_SEISMIC_GUARD := "skill.warrior_08_seismic_guard.name"
+const SKILL_WARRIOR_10_EMBER_RAM := "skill.warrior_10_ember_ram.name"
+
+const STATUS_DAMAGE_BLEED := 10
+const STATUS_DAMAGE_BURNING := 12
+
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
 	EventBus.cell_clicked.connect(_on_cell_clicked)
@@ -65,6 +88,7 @@ func _ready() -> void:
 func start_battle() -> void:
 	_enter_state(BattleState.ROUND_START)
 	round_number = 0
+	_clear_all_skill_statuses()
 	all_units = []
 	for child in units_layer.get_children():
 		if child.has_method("start_turn"):
@@ -88,6 +112,7 @@ func abort_battle() -> void:
 	_round_started_units.clear()
 	_round_delayed_units.clear()
 	_turn_entry_ap_by_unit.clear()
+	_clear_all_skill_statuses()
 	EventBus.unit_deselected.emit()
 	EventBus.tile_highlight_cleared.emit()
 	if battle_camera and battle_camera.has_method("stop_follow"):
@@ -142,7 +167,14 @@ func _begin_next_turn() -> void:
 		_round_started_units[unit_id] = true
 		unit.start_turn()
 		await _apply_fire_dot_if_needed(unit)
+		var stunned_on_turn_start := _get_status_rounds(_stun_rounds_by_unit, unit) > 0
+		await _apply_turn_start_status_effects(unit)
 		if not is_instance_valid(unit) or not unit.is_alive:
+			_begin_next_turn()
+			return
+		if stunned_on_turn_start:
+			unit.show_status_text(GameText.text("battle.status.stun", "Stun"), Color(1.0, 0.93, 0.52, 1.0))
+			turn_index += 1
 			_begin_next_turn()
 			return
 	_turn_entry_ap_by_unit[unit_id] = unit.current_ap
@@ -533,8 +565,7 @@ func _execute_basic_attack(attacker, target) -> void:
 	if _is_linear_trajectory_basic_attack(attacker):
 		await _play_projectile(iso_grid.cell_to_world(attacker.grid_pos), iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 	var damage = attacker.data.get_effective_attack()
-	target.take_damage(damage)
-	EventBus.unit_attacked.emit(attacker, target, damage)
+	await _apply_combat_damage(attacker, target, damage)
 	await get_tree().create_timer(0.3).timeout
 
 func _handle_move_select(cell: Vector2i) -> void:
@@ -650,6 +681,13 @@ func _handle_skill_select(cell: Vector2i) -> void:
 # ═══════════════════════════════════════════════════════════════
 
 func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
+	if _is_skill_key(skill, SKILL_WARRIOR_07_PHALANX_EXCHANGE):
+		await _execute_warrior_phalanx_exchange(caster, skill, target_cell)
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_08_SEISMIC_GUARD):
+		_apply_status_rounds(_counter_rounds_by_unit, caster, 1)
+		caster.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
+
 	var affected_cells: Array = _get_skill_affected_cells(caster, skill, target_cell)
 
 	if skill.skill_name_key == "skill.mage_00_fireball.name":
@@ -698,23 +736,54 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 			if target.data.team == caster.data.team:
 				var heal_amt = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
 				target.heal(heal_amt)
+				if _is_skill_key(skill, SKILL_WARRIOR_02_BULWARK_STEP):
+					_apply_status_rounds(_guard_rounds_by_unit, target, 1)
+					target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
+					if _can_displace_target(target):
+						await _apply_knockback(target, caster.grid_pos, -1)
 		else:
 			# 攻擊：只對敵方生效
 			if target.data.team != caster.data.team:
+				if _is_skill_key(skill, SKILL_WARRIOR_06_WALL_SENTENCE) and not _is_unit_adjacent_to_wall(target.grid_pos):
+					continue
 				var dmg = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
-				target.take_damage(dmg, skill.knockback_force != 0)
-				EventBus.unit_attacked.emit(caster, target, dmg)
+				var hit_result: Dictionary = await _apply_combat_damage(caster, target, dmg, skill.knockback_force != 0)
+				var displaced_target = hit_result.get("final_target", target)
 				if skill.skill_name_key == "skill.mage_00_rainstorm.name" and target.has_method("apply_wet"):
 					target.apply_wet(3)
+				_apply_warrior_on_hit_status(caster, skill, displaced_target)
 				# 擊退效果
-				if skill.knockback_force != 0 and is_instance_valid(target) and target.can_be_displaced():
-					await _apply_knockback(target, caster.grid_pos, skill.knockback_force)
+				if skill.knockback_force != 0 and is_instance_valid(displaced_target) and _can_displace_target(displaced_target):
+					await _apply_knockback(displaced_target, caster.grid_pos, skill.knockback_force)
 			
 			# 擊中單位後的地表效果
 			if not skill.surface_effect_when_hit.is_empty():
 				_apply_surface_effect(skill, cell, skill.surface_effect_when_hit)
 
 	EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
+	await get_tree().create_timer(0.2).timeout
+
+func _execute_warrior_phalanx_exchange(caster, skill, target_cell: Vector2i) -> void:
+	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
+		return
+	var target = iso_grid.get_unit_on_cell(target_cell)
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return
+	if target.data.team != caster.data.team:
+		return
+	if target == caster:
+		return
+
+	var caster_cell = caster.grid_pos
+	var ally_cell = target.grid_pos
+	iso_grid.set_unit_on_cell(caster_cell, target)
+	iso_grid.set_unit_on_cell(ally_cell, caster)
+	await target.move_to_cell(caster_cell, iso_grid.cell_to_world(caster_cell), iso_grid.get_cell_height(caster_cell))
+	await caster.move_to_cell(ally_cell, iso_grid.cell_to_world(ally_cell), iso_grid.get_cell_height(ally_cell))
+	_damage_transfer_target_by_guardian[caster.get_instance_id()] = target.get_instance_id()
+	_apply_status_rounds(_damage_transfer_rounds_by_guardian, caster, 1)
+	target.show_status_text(GameText.text("battle.status.link", "Linked"), Color(0.75, 0.92, 1.0, 1.0))
+	EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
 	await get_tree().create_timer(0.2).timeout
 
 func _electrify_connected_waters(cells: Array) -> bool:
@@ -954,9 +1023,7 @@ func _ignite_connected_oils(origin_cell: Vector2i, caster = null) -> Array:
 		for oil_cell in connected_oils:
 			var unit = iso_grid.get_unit_on_cell(oil_cell)
 			if unit != null and is_instance_valid(unit) and unit.is_alive:
-				unit.take_damage(explosion_damage, false, explosion_damage_color)
-				if caster != null and is_instance_valid(caster):
-					EventBus.unit_attacked.emit(caster, unit, explosion_damage)
+				await _apply_combat_damage(caster, unit, explosion_damage, false, explosion_damage_color)
 
 	# 短暫爆炸視覺後轉為火海
 	iso_grid.convert_surfaces(connected_oils, "oil", "explosion")
@@ -966,7 +1033,7 @@ func _ignite_connected_oils(origin_cell: Vector2i, caster = null) -> Array:
 
 ## 擊退：沿施法者→目標方向推移 knockback_force 格
 func _apply_knockback(target, source_cell: Vector2i, force: int) -> void:
-	if not is_instance_valid(target) or not target.can_be_displaced():
+	if not is_instance_valid(target) or not _can_displace_target(target):
 		return
 	if iso_grid.is_displacement_blocked(target.grid_pos):
 		return
@@ -986,7 +1053,7 @@ func _apply_knockback(target, source_cell: Vector2i, force: int) -> void:
 	var allow_oil_slide: bool = force > 0
 
 	while true:
-		if not is_instance_valid(target) or not target.can_be_displaced():
+		if not is_instance_valid(target) or not _can_displace_target(target):
 			break
 
 		# 拉近不觸發油汙滑行；僅推遠在油汙上可持續滑行。
@@ -1175,10 +1242,196 @@ func _enemy_try_basic_attack(unit, target) -> bool:
 	if _is_linear_trajectory_basic_attack(unit):
 		await _play_projectile(iso_grid.cell_to_world(unit.grid_pos), iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 	var dmg = unit.data.get_effective_attack()
-	target.take_damage(dmg)
-	EventBus.unit_attacked.emit(unit, target, dmg)
+	await _apply_combat_damage(unit, target, dmg)
 	await get_tree().create_timer(0.3).timeout
 	return true
+
+func _can_displace_target(target) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	if not target.can_be_displaced():
+		return false
+	return _get_status_rounds(_root_rounds_by_unit, target) <= 0
+
+func _apply_warrior_on_hit_status(_caster, skill, target) -> void:
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_01_BATTERING_DRIVE):
+		_apply_status_rounds(_off_balance_rounds_by_unit, target, 1)
+		target.show_status_text(GameText.text("battle.status.off_balance", "Off Balance"), Color(1.0, 0.82, 0.5, 1.0))
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_03_IRON_PIN):
+		_apply_status_rounds(_root_rounds_by_unit, target, 1)
+		target.show_status_text(GameText.text("battle.status.root", "Root"), Color(1.0, 0.75, 0.52, 1.0))
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_05_FAULTLINE_CLEAVE):
+		_apply_status_rounds(_bleed_rounds_by_unit, target, 1)
+		target.show_status_text(GameText.text("battle.status.bleed", "Bleed"), Color(1.0, 0.55, 0.55, 1.0))
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_06_WALL_SENTENCE):
+		_apply_status_rounds(_stun_rounds_by_unit, target, 1)
+		target.show_status_text(GameText.text("battle.status.stun", "Stun"), Color(1.0, 0.93, 0.52, 1.0))
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_10_EMBER_RAM):
+		_apply_status_rounds(_burning_rounds_by_unit, target, 2)
+		target.show_status_text(GameText.text("battle.status.burn", "Burn"), Color(1.0, 0.62, 0.28, 1.0))
+		return
+	if _is_skill_key(skill, SKILL_WARRIOR_02_BULWARK_STEP):
+		_apply_status_rounds(_guard_rounds_by_unit, target, 1)
+		target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
+		return
+
+func _is_skill_key(skill, key: String) -> bool:
+	if skill == null:
+		return false
+	return String(skill.skill_name_key) == key
+
+func _is_unit_adjacent_to_wall(cell: Vector2i) -> bool:
+	for dir in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var check = cell + dir
+		if not iso_grid.is_valid_cell(check):
+			return true
+		if iso_grid.is_obstacle_cell(check):
+			return true
+	return false
+
+func _apply_status_rounds(status_map: Dictionary, unit, rounds: int) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var unit_id = unit.get_instance_id()
+	status_map[unit_id] = maxi(int(status_map.get(unit_id, 0)), rounds)
+
+func _get_status_rounds(status_map: Dictionary, unit) -> int:
+	if unit == null or not is_instance_valid(unit):
+		return 0
+	return int(status_map.get(unit.get_instance_id(), 0))
+
+func _tick_status_for_unit(status_map: Dictionary, unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var unit_id = unit.get_instance_id()
+	if not status_map.has(unit_id):
+		return
+	var next_rounds = int(status_map[unit_id]) - 1
+	if next_rounds <= 0:
+		status_map.erase(unit_id)
+	else:
+		status_map[unit_id] = next_rounds
+
+func _apply_turn_start_status_effects(unit) -> void:
+	if unit == null or not is_instance_valid(unit) or not unit.is_alive:
+		return
+	if _get_status_rounds(_bleed_rounds_by_unit, unit) > 0:
+		unit.apply_surface_damage(STATUS_DAMAGE_BLEED, Color(0.95, 0.32, 0.36, 1.0))
+		unit.show_status_text(GameText.text("battle.status.bleed", "Bleed"), Color(1.0, 0.55, 0.55, 1.0))
+		await get_tree().create_timer(0.1).timeout
+	if not is_instance_valid(unit) or not unit.is_alive:
+		return
+	if _get_status_rounds(_burning_rounds_by_unit, unit) > 0:
+		unit.apply_surface_damage(STATUS_DAMAGE_BURNING, Color(1.0, 0.52, 0.25, 1.0))
+		unit.show_status_text(GameText.text("battle.status.burn", "Burn"), Color(1.0, 0.62, 0.28, 1.0))
+		await get_tree().create_timer(0.1).timeout
+	if not is_instance_valid(unit) or not unit.is_alive:
+		return
+	if _get_status_rounds(_off_balance_rounds_by_unit, unit) > 0:
+		var old_ap = unit.current_ap
+		unit.current_ap = max(0, unit.current_ap - 1)
+		EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
+		if unit.has_method("show_status_text"):
+			unit.show_status_text(GameText.text("battle.status.off_balance", "Off Balance"), Color(1.0, 0.82, 0.5, 1.0))
+
+	_tick_status_for_unit(_off_balance_rounds_by_unit, unit)
+	_tick_status_for_unit(_root_rounds_by_unit, unit)
+	_tick_status_for_unit(_bleed_rounds_by_unit, unit)
+	_tick_status_for_unit(_stun_rounds_by_unit, unit)
+	_tick_status_for_unit(_burning_rounds_by_unit, unit)
+	_tick_status_for_unit(_guard_rounds_by_unit, unit)
+	_tick_status_for_unit(_counter_rounds_by_unit, unit)
+	_tick_damage_transfer_status_for_guardian(unit)
+
+func _tick_damage_transfer_status_for_guardian(guardian) -> void:
+	if guardian == null or not is_instance_valid(guardian):
+		return
+	var guardian_id = guardian.get_instance_id()
+	if not _damage_transfer_rounds_by_guardian.has(guardian_id):
+		return
+	var next_rounds = int(_damage_transfer_rounds_by_guardian[guardian_id]) - 1
+	if next_rounds <= 0:
+		_damage_transfer_rounds_by_guardian.erase(guardian_id)
+		_damage_transfer_target_by_guardian.erase(guardian_id)
+	else:
+		_damage_transfer_rounds_by_guardian[guardian_id] = next_rounds
+
+func _find_damage_transfer_guardian_for_target(target) -> Variant:
+	if target == null or not is_instance_valid(target):
+		return null
+	var target_id = target.get_instance_id()
+	for guardian_id in _damage_transfer_target_by_guardian.keys():
+		if int(_damage_transfer_target_by_guardian[guardian_id]) != target_id:
+			continue
+		if int(_damage_transfer_rounds_by_guardian.get(guardian_id, 0)) <= 0:
+			continue
+		for unit in all_units:
+			if unit != null and is_instance_valid(unit) and unit.get_instance_id() == int(guardian_id) and unit.is_alive:
+				return unit
+	return null
+
+func _apply_combat_damage(attacker, target, raw_damage: int, defer_death: bool = false, damage_color: Color = Color.WHITE) -> Dictionary:
+	var result := {"final_target": target, "damage": 0}
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return result
+	var final_target = target
+	if attacker != null and is_instance_valid(attacker) and attacker.data != null:
+		var guardian = _find_damage_transfer_guardian_for_target(target)
+		if guardian != null and guardian != target and guardian.data != null and guardian.data.team == target.data.team and attacker.data.team != target.data.team:
+			final_target = guardian
+			final_target.show_status_text(GameText.text("battle.status.link", "Linked"), Color(0.75, 0.92, 1.0, 1.0))
+
+	var final_damage = maxi(0, raw_damage)
+	if _get_status_rounds(_guard_rounds_by_unit, final_target) > 0:
+		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))
+		final_target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
+
+	final_target.take_damage(final_damage, defer_death, damage_color)
+	result["final_target"] = final_target
+	result["damage"] = final_damage
+	if attacker != null and is_instance_valid(attacker):
+		EventBus.unit_attacked.emit(attacker, final_target, final_damage)
+	await _try_trigger_counter(final_target, attacker)
+	return result
+
+func _try_trigger_counter(defender, attacker) -> void:
+	if defender == null or not is_instance_valid(defender) or attacker == null or not is_instance_valid(attacker):
+		return
+	if not defender.is_alive or not attacker.is_alive:
+		return
+	if defender.data == null or attacker.data == null:
+		return
+	if defender.data.team == attacker.data.team:
+		return
+	if _get_status_rounds(_counter_rounds_by_unit, defender) <= 0:
+		return
+	if not _is_in_basic_attack_range(defender, attacker.grid_pos):
+		return
+	if not _has_basic_attack_line_of_sight(defender, defender.grid_pos, attacker.grid_pos):
+		return
+	_counter_rounds_by_unit.erase(defender.get_instance_id())
+	defender.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
+	var counter_damage = maxi(1, int(round(float(defender.data.get_effective_attack()) * 0.7)))
+	attacker.take_damage(counter_damage)
+	EventBus.unit_attacked.emit(defender, attacker, counter_damage)
+	await get_tree().create_timer(0.1).timeout
+
+func _clear_all_skill_statuses() -> void:
+	_off_balance_rounds_by_unit.clear()
+	_root_rounds_by_unit.clear()
+	_bleed_rounds_by_unit.clear()
+	_stun_rounds_by_unit.clear()
+	_burning_rounds_by_unit.clear()
+	_guard_rounds_by_unit.clear()
+	_counter_rounds_by_unit.clear()
+	_damage_transfer_target_by_guardian.clear()
+	_damage_transfer_rounds_by_guardian.clear()
 
 func _move_unit_with_surface_checks(unit, path: Array) -> void:
 	if not is_instance_valid(unit) or not unit.is_alive:
@@ -1228,7 +1481,7 @@ func _check_oil_slip_interrupt(unit) -> bool:
 	if randf() >= surface_data.slip_chance:
 		return false
 
-	unit.show_status_text("滑倒", Color(0.98, 0.92, 0.42, 1.0))
+	unit.show_status_text(GameText.text("battle.status.slip", "Slip"), Color(0.98, 0.92, 0.42, 1.0))
 	await unit.apply_slip_effect(1)
 	return true
 
@@ -1272,6 +1525,7 @@ func _apply_surface_on_enter_effects(unit, stop_on_ap_depleted: bool = false) ->
 # ═══════════════════════════════════════════════════════════════
 
 func _on_unit_died(unit) -> void:
+	_clear_unit_statuses(unit)
 	var dead_index = turn_order.find(unit)
 	all_units.erase(unit)
 	turn_order.erase(unit)
@@ -1294,6 +1548,24 @@ func _on_unit_died(unit) -> void:
 	elif not enemies_alive:
 		_enter_state(BattleState.BATTLE_END)
 		EventBus.battle_ended.emit("player")
+
+func _clear_unit_statuses(unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var unit_id = unit.get_instance_id()
+	_off_balance_rounds_by_unit.erase(unit_id)
+	_root_rounds_by_unit.erase(unit_id)
+	_bleed_rounds_by_unit.erase(unit_id)
+	_stun_rounds_by_unit.erase(unit_id)
+	_burning_rounds_by_unit.erase(unit_id)
+	_guard_rounds_by_unit.erase(unit_id)
+	_counter_rounds_by_unit.erase(unit_id)
+	_damage_transfer_target_by_guardian.erase(unit_id)
+	_damage_transfer_rounds_by_guardian.erase(unit_id)
+	for guardian_id in _damage_transfer_target_by_guardian.keys().duplicate():
+		if int(_damage_transfer_target_by_guardian[guardian_id]) == unit_id:
+			_damage_transfer_target_by_guardian.erase(guardian_id)
+			_damage_transfer_rounds_by_guardian.erase(guardian_id)
 
 # ═══════════════════════════════════════════════════════════════
 #  輔助函數

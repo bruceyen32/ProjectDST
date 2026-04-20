@@ -133,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F2:
 			if _debug_skill_picker != null:
-				_debug_skill_picker.toggle(_focus_unit, refresh_skill_buttons)
+				_debug_skill_picker.toggle(_focus_unit, _on_debug_skill_picker_skills_changed, _get_debug_skill_picker_target_units)
 				get_viewport().set_input_as_handled()
 
 func _configure_non_overlapping_layout() -> void:
@@ -338,9 +338,33 @@ func _ensure_debug_skill_picker() -> void:
 	_btn_debug_skill_picker.offset_right = 10
 	_btn_debug_skill_picker.offset_bottom = 120
 	_btn_debug_skill_picker.pressed.connect(func():
-		_debug_skill_picker.toggle(_focus_unit, refresh_skill_buttons)
+		_debug_skill_picker.toggle(_focus_unit, _on_debug_skill_picker_skills_changed, _get_debug_skill_picker_target_units)
 	)
 	main_hud.add_child(_btn_debug_skill_picker)
+
+func _on_debug_skill_picker_skills_changed(_changed_unit) -> void:
+	# Debug 注入技能後，HUD 一律維持顯示當前行動角色，避免被非焦點角色覆蓋。
+	if _focus_unit == null or not is_instance_valid(_focus_unit):
+		refresh_skill_buttons(null)
+		return
+	refresh_skill_buttons(_focus_unit)
+
+func _get_debug_skill_picker_target_units() -> Array:
+	var result: Array = []
+	if battle_manager == null:
+		if _focus_unit != null and is_instance_valid(_focus_unit):
+			result.append(_focus_unit)
+		return result
+
+	for unit in battle_manager.all_units:
+		if unit == null or not is_instance_valid(unit):
+			continue
+		if unit.data == null:
+			continue
+		if int(unit.data.team) != 0:
+			continue
+		result.append(unit)
+	return result
 
 func _ensure_debug_force_result_buttons() -> void:
 	if _btn_debug_force_victory != null and _btn_debug_force_defeat != null:

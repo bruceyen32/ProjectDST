@@ -343,7 +343,7 @@ func apply_wet(rounds: int = 3) -> void:
 	if not is_alive:
 		return
 	wet_rounds = maxi(wet_rounds, rounds)
-	show_status_text("潮濕", Color(0.46, 0.83, 1.0, 1.0))
+	show_status_text(GameText.text("battle.status.wet", "Wet"), Color(0.46, 0.83, 1.0, 1.0))
 	_update_status_icons()
 
 func apply_paralysis(ap_penalty: int = 1) -> bool:
@@ -354,7 +354,7 @@ func apply_paralysis(ap_penalty: int = 1) -> bool:
 		current_ap = max(0, current_ap - ap_penalty)
 		EventBus.unit_ap_changed.emit(self, old_ap, current_ap)
 		_update_ap_label()
-	show_status_text("麻痺", Color(0.7, 0.86, 1.0, 1.0))
+	show_status_text(GameText.text("battle.status.paralysis", "Paralysis"), Color(0.7, 0.86, 1.0, 1.0))
 	return current_ap <= 0
 
 func has_wet_status() -> bool:
@@ -417,7 +417,7 @@ func _setup_status_icons() -> void:
 	add_child(_wet_icon_bg)
 
 	_wet_icon_label = Label.new()
-	_wet_icon_label.text = "WET"
+	_wet_icon_label.text = GameText.text("battle.status.wet", "Wet").to_upper()
 	_wet_icon_label.add_theme_font_size_override("font_size", 9)
 	_wet_icon_label.add_theme_color_override("font_color", Color.WHITE)
 	_wet_icon_label.position = Vector2(1, -1)

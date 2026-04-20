@@ -12,12 +12,16 @@ const DraftCardScene = preload("res://scenes/roguelite/RogueliteDraftCard.tscn")
 
 func _ready() -> void:
 	_title_label.text = GameText.text("roguelite.draft.title", "Post-floor Draft")
-	_subtitle_label.text = GameText.text("roguelite.draft.subtitle", "Pick one direction for the next stretch of the run.")
 	_refresh()
 
 func _refresh() -> void:
 	for child in _choice_row.get_children():
 		child.queue_free()
+	var picks_remaining: int = RogueliteRun.get_draft_picks_remaining()
+	if picks_remaining > 1:
+		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_pick2", "Pick 2 from 5.")
+	else:
+		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_pick1", "Pick 1 more.")
 	for choice in RogueliteRun.get_draft_choices():
 		var card = DraftCardScene.instantiate()
 		card.choice_selected.connect(_on_choice_selected)
@@ -31,6 +35,9 @@ func _on_choice_selected(choice_id: String) -> void:
 	if not bool(result.get("ok", false)):
 		_status_label.text = String(result.get("message", ""))
 		return
-	var error := get_tree().change_scene_to_file(TOWER_SCENE)
-	if error != OK:
-		push_error("Failed to change scene to %s (error %d)" % [TOWER_SCENE, error])
+	if bool(result.get("done", true)):
+		var error := get_tree().change_scene_to_file(TOWER_SCENE)
+		if error != OK:
+			push_error("Failed to change scene to %s (error %d)" % [TOWER_SCENE, error])
+	else:
+		_refresh()

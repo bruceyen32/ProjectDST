@@ -35,25 +35,25 @@ skill.cleric_00_holy_mend.desc,治療單體友軍 18 + 45% 攻擊力生命值,He
 skill.cleric_00_sanctify_rain.name,淨化聖雨,Sanctify Rain
 skill.cleric_00_sanctify_rain.desc,治療目標與周圍 1 格友軍 10 + 30% 攻擊力生命值並轉為水地表,Heal allies in radius 1 for 10 + 30% attack as HP and convert to water surface
 skill.warrior_01_battering_drive.name,衝牆突擊,Battering Drive
-skill.warrior_01_battering_drive.desc,對單體敵人造成 22 + 90% 攻擊力物理傷害並擊退 2 格,Deal 22 + 90% attack physical damage to one enemy and knock it back 2 tiles
+skill.warrior_01_battering_drive.desc,對單體敵人造成 22 + 90% 攻擊力物理傷害並擊退 2 格且施加失衡 1 回合,Deal 22 + 90% attack physical damage to one enemy and knock it back 2 tiles then apply Off Balance for 1 turn
 skill.warrior_02_bulwark_step.name,壁壘踏步,Bulwark Step
-skill.warrior_02_bulwark_step.desc,指定單體友軍並嘗試拉近 1 格，造成 0 傷害的戰術位移技能,Tactical reposition skill that targets one ally and attempts to pull by 1 tile with 0 damage
+skill.warrior_02_bulwark_step.desc,指定單體友軍嘗試拉近 1 格並賦予守護 1 回合,Target one ally and attempt to pull by 1 tile then grant Guard for 1 turn
 skill.warrior_03_iron_pin.name,鐵樁定身,Iron Pin
-skill.warrior_03_iron_pin.desc,對單體敵人造成 18 + 60% 攻擊力物理傷害,Deal 18 + 60% attack physical damage to one enemy
+skill.warrior_03_iron_pin.desc,對單體敵人造成 18 + 60% 攻擊力物理傷害並施加定身 1 回合,Deal 18 + 60% attack physical damage to one enemy and apply Root for 1 turn
 skill.warrior_04_rampart_hook.name,堡壘勾牽,Rampart Hook
 skill.warrior_04_rampart_hook.desc,沿直線最遠 3 格造成 10 + 45% 攻擊力物理傷害並拉近 2 格,Deal 10 + 45% attack physical damage in a line up to 3 tiles and pull by 2 tiles
 skill.warrior_05_faultline_cleave.name,斷層劈斬,Faultline Cleave
-skill.warrior_05_faultline_cleave.desc,對前方橫掃 3 格敵人造成 24 + 95% 攻擊力物理傷害並擊退 1 格,Deal 24 + 95% attack physical damage in a 3 tile frontal sweep and knock back 1 tile
+skill.warrior_05_faultline_cleave.desc,對前方橫掃 3 格敵人造成 24 + 95% 攻擊力物理傷害並擊退 1 格且施加流血 1 回合,Deal 24 + 95% attack physical damage in a 3 tile frontal sweep and knock back 1 tile then apply Bleed for 1 turn
 skill.warrior_06_wall_sentence.name,牆刑裁決,Wall Sentence
-skill.warrior_06_wall_sentence.desc,對單體敵人造成 40 + 110% 攻擊力物理傷害並擊退 1 格,Deal 40 + 110% attack physical damage to one enemy and knock it back 1 tile
+skill.warrior_06_wall_sentence.desc,僅對鄰牆敵人生效造成 40 + 110% 攻擊力物理傷害並擊退 1 格且施加暈眩 1 回合,Only works on enemies adjacent to walls then deals 40 + 110% attack physical damage and knocks back 1 tile with Stun for 1 turn
 skill.warrior_07_phalanx_exchange.name,方陣換位,Phalanx Exchange
-skill.warrior_07_phalanx_exchange.desc,治療單體友軍 14 + 30% 攻擊力生命值,Heal one ally for 14 + 30% attack as HP
+skill.warrior_07_phalanx_exchange.desc,與單體友軍交換位置並在 1 回合內代為承受其受到的傷害,Swap position with one ally and redirect that ally damage to self for 1 turn
 skill.warrior_08_seismic_guard.name,震地迎擊,Seismic Guard
-skill.warrior_08_seismic_guard.desc,以自身為中心 1 格範圍造成 18 + 50% 攻擊力物理傷害並擊退 1 格,Deal 18 + 50% attack physical damage in radius 1 around self and knock back 1 tile
+skill.warrior_08_seismic_guard.desc,以自身為中心 1 格範圍造成 18 + 50% 攻擊力物理傷害並擊退 1 格且進入反擊待命 1 回合,Deal 18 + 50% attack physical damage in radius 1 around self and knock back 1 tile then enter Counter stance for 1 turn
 skill.warrior_09_breach_lane.name,破陣衝道,Breach Lane
 skill.warrior_09_breach_lane.desc,沿直線最遠 4 格造成 20 + 75% 攻擊力物理傷害並擊退 2 格,Deal 20 + 75% attack physical damage in a line up to 4 tiles and knock back 2 tiles
 skill.warrior_10_ember_ram.name,燼火衝槌,Ember Ram
-skill.warrior_10_ember_ram.desc,對單體敵人造成 26 + 90% 攻擊力火焰傷害並擊退 2 格，命中時擴散火地表,Deal 26 + 90% attack fire damage to one enemy and knock it back 2 tiles with fire surface on hit
+skill.warrior_10_ember_ram.desc,對單體敵人造成 26 + 90% 攻擊力火焰傷害並擊退 2 格且施加燃燒 2 回合,Deal 26 + 90% attack fire damage to one enemy and knock it back 2 tiles then apply Burn for 2 turns
 skill.mage_01_elemental_surge.name,元素激流,Elemental Surge
 skill.mage_01_elemental_surge.desc,對目標與周圍 1 格造成 20 + 70% 攻擊力火焰傷害並鋪設水地表,Deal 20 + 70% attack fire damage in radius 1 and create water surface
 skill.mage_02_steam_veil.name,蒸汽帷幕,Steam Veil
@@ -402,6 +402,8 @@ roguelite.node.boss_sanctum.title,首領祭壇,Boss Sanctum
 roguelite.node.boss_sanctum.desc,首領戰。擊穿祭壇守軍後，本輪遠征立即結算回城。,Boss battle. Break the sanctum defense and the expedition returns to town for resolution.
 roguelite.draft.title,關後三選一,Post-floor Draft
 roguelite.draft.subtitle,從三種方向中選一個，決定下一段構築重心。,Choose one of three directions to shape the next stretch of the build.
+roguelite.draft.subtitle_pick2,從 5 張中選擇 2 張。,Pick 2 from 5.
+roguelite.draft.subtitle_pick1,再選 1 張。,Pick 1 more.
 roguelite.draft.pick,選擇此項,Take This
 roguelite.draft.empty,目前沒有待選的 Draft。,No draft choices are waiting.
 roguelite.draft.invalid,這個 Draft 選項已失效。,That draft choice is no longer available.
@@ -468,3 +470,15 @@ roguelite.recruit.npc_forager.desc,數值均衡，適合在資源不足時補齊
 roguelite.recruit.npc_courier.desc,速度出色，適合快速佔位與補刀。,Excellent speed helps with tempo plays, reach, and clean-up turns.
 roguelite.recruit.npc_watchtower_guard.desc,耐久扎實，能臨時扛住前線壓力。,Durable enough to temporarily anchor the frontline.
 roguelite.recruit.bonus.desc,通關後願意加入下一輪遠征的額外補位人選。,A bonus recruit willing to join the next expedition.
+battle.status.wet,潮濕,Wet
+battle.status.paralysis,麻痺,Paralysis
+battle.status.slip,滑倒,Slip
+battle.status.off_balance,失衡,Off Balance
+battle.status.root,定身,Root
+battle.status.bleed,流血,Bleed
+battle.status.stun,暈眩,Stun
+battle.status.burn,燃燒,Burn
+battle.status.guard,守護,Guard
+battle.status.counter,反擊,Counter
+battle.status.link,承傷連結,Linked
+battle.status.rested,已休整,Rested

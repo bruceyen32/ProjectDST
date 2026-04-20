@@ -883,7 +883,7 @@ func _rest_party() -> void:
 		if unit.has_method("_update_ap_label"):
 			unit._update_ap_label()
 		if unit.has_method("show_status_text"):
-			unit.show_status_text("已休整", Color(0.48, 0.92, 0.62, 1.0))
+			unit.show_status_text(GameText.text("battle.status.rested", "Rested"), Color(0.48, 0.92, 0.62, 1.0))
 	_hint_label.text = "旅館休整完成：全隊 HP/AP 已恢復。"
 
 func _run_equipment_check() -> void:
