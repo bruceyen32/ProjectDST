@@ -112,6 +112,154 @@ skill.cleric_08_clockwork_benediction.name,時序祝禱,Clockwork Benediction
 skill.cleric_08_clockwork_benediction.desc,治療目標與周圍 1 格友軍 20 + 50% 攻擊力生命值,Heal allies in radius 1 for 20 + 50% attack as HP
 skill.cleric_09_last_light.name,終末微光,Last Light
 skill.cleric_09_last_light.desc,治療單體友軍 36 + 70% 攻擊力生命值並嘗試拉近 1 格,Heal one ally for 36 + 70% attack as HP and attempt a 1 tile pull
+# ── WARRIOR upgrade strings ───────────────────────────────────────────────
+skill.warrior_00_slash_lv2.name,橫斬 Lv.2,Wide Slash Lv.2
+skill.warrior_00_slash_lv2.desc,強化橫掃力道，倍率大幅提升（×1.3）,Improved sweep — multiplier rises to ×1.3
+skill.warrior_00_slash_lv3_a.name,焰刃橫掃,Flame Sweep
+skill.warrior_00_slash_lv3_a.desc,橫掃後在接觸格鋪設火焰地表,Sweep now lays fire surface on hit tiles
+skill.warrior_00_slash_lv3_b.name,無氣橫斬,Costless Slash
+skill.warrior_00_slash_lv3_b.desc,AP 消耗降至 1，橫掃更加靈活,AP cost reduced to 1 — slash becomes a free action opener
+skill.warrior_00_push_lv2.name,推擊 Lv.2,Push Lv.2
+skill.warrior_00_push_lv2.desc,推擊傷害與冷卻同步優化，擊退距離保持 2 格,Improved push damage; cooldown reduced by 1
+skill.warrior_00_push_lv3_a.name,猛力衝撞,Heavy Ram
+skill.warrior_00_push_lv3_a.desc,擊退距離增加至 4 格，讓敵人飛出戰線,Knockback extends to 4 tiles — launch enemies off the line
+skill.warrior_00_push_lv3_b.name,環形衝擊,Ring Shove
+skill.warrior_00_push_lv3_b.desc,範圍化推擊，以自身為中心輻射擊退周圍敵人,Becomes a ring-burst push centered on self
+skill.warrior_03_iron_pin_lv2.name,鐵釘 Lv.2,Iron Pin Lv.2
+skill.warrior_03_iron_pin_lv2.desc,射程延伸至 2 格，封鎖力提升,Range extends to 2; damage improved
+skill.warrior_03_iron_pin_lv3_a.name,遠程鎖位,Long Pin
+skill.warrior_03_iron_pin_lv3_a.desc,射程延伸至 3 格，可封鎖遠距離敵人,Pin range reaches 3 tiles
+skill.warrior_03_iron_pin_lv3_b.name,群體封鎖,Area Lock
+skill.warrior_03_iron_pin_lv3_b.desc,升級為前掃形態，同時固定前方多個敵人,Converts to front-sweep — pins multiple enemies at once
+skill.warrior_06_wall_sentence_lv2.name,斬決 Lv.2,Wall Sentence Lv.2
+skill.warrior_06_wall_sentence_lv2.desc,傷害提升、冷卻縮短，處刑速度更快,Damage and cooldown both improved
+skill.warrior_06_wall_sentence_lv3_a.name,電刑斬決,Volt Sentence
+skill.warrior_06_wall_sentence_lv3_a.desc,命中時施加感電地表，融合物理與電系,Inflicts lightning surface on hit
+skill.warrior_06_wall_sentence_lv3_b.name,速決斬,Swift Sentence
+skill.warrior_06_wall_sentence_lv3_b.desc,AP 成本降至 2，讓處刑更輕鬆連接,AP cost drops to 2 — easier to combo
+skill.warrior_08_seismic_guard_lv2.name,地震守護 Lv.2,Seismic Guard Lv.2
+skill.warrior_08_seismic_guard_lv2.desc,傷害提升，冷卻縮短，激發頻率更高,Damage up; cooldown reduced by 1
+skill.warrior_08_seismic_guard_lv3_a.name,烈焰地震,Inferno Guard
+skill.warrior_08_seismic_guard_lv3_a.desc,爆炸附加火焰屬性，燃燒地表，大幅提升元素壓制,Explosion is now fire-typed and lays fire surface
+skill.warrior_08_seismic_guard_lv3_b.name,廣波地震,Wide Quake
+skill.warrior_08_seismic_guard_lv3_b.desc,爆炸半徑從 1 格擴大至 2 格，覆蓋更大戰場區域,Blast radius expands from 1 to 2 tiles
+skill.warrior_10_ember_ram_lv2.name,烈焰衝 Lv.2,Ember Ram Lv.2
+skill.warrior_10_ember_ram_lv2.desc,衝擊更猛烈、冷卻更短，火焰轉化更穩定,Stronger impact and improved cooldown
+skill.warrior_10_ember_ram_lv3_a.name,爆焰衝,Blast Ram
+skill.warrior_10_ember_ram_lv3_a.desc,範圍化引爆，以自身為中心衝擊後鋪設火焰,Converts to an AoE fire burst around self on impact
+skill.warrior_10_ember_ram_lv3_b.name,延燒衝,Lingering Ram
+skill.warrior_10_ember_ram_lv3_b.desc,擊退增強至 3 格，火焰更難撲滅,Knockback extends to 3; embers persist longer
+# ── MAGE upgrade strings ──────────────────────────────────────────────────
+skill.mage_00_fireball_lv2.name,火球術 Lv.2,Fireball Lv.2
+skill.mage_00_fireball_lv2.desc,範圍與傷害同步提升，射程延伸至 5 格,Range extends to 5; damage significantly improved
+skill.mage_00_fireball_lv3_a.name,油汙烈焰,Oil Inferno
+skill.mage_00_fireball_lv3_a.desc,命中後在地表殘留火焰，與油汙地表結合引發追加爆炸,Fire persists on ground; ignites oil for bonus explosion
+skill.mage_00_fireball_lv3_b.name,感電火球,Shock Inferno
+skill.mage_00_fireball_lv3_b.desc,火焰轉換為雷電屬性，命中時鋪設感電地表,Converts to lightning-typed; lays electric surface on hit
+skill.mage_00_thunder_lance_lv2.name,導雷槍 Lv.2,Thunder Lance Lv.2
+skill.mage_00_thunder_lance_lv2.desc,冷卻縮短、命中時施加感電地表效果,Cooldown reduced; applies lightning surface on hit
+skill.mage_00_thunder_lance_lv3_a.name,水中閃電,Aqua Bolt
+skill.mage_00_thunder_lance_lv3_a.desc,命中水域地表時觸發連鎖感電，傷害翻倍,Hits water? Chain electrocution — doubled damage
+skill.mage_00_thunder_lance_lv3_b.name,牽引閃電,Pull Lance
+skill.mage_00_thunder_lance_lv3_b.desc,命中同時拉近目標 2 格，配合近戰隊友壓線,Pulls target 2 tiles on hit — combo with melee allies
+skill.mage_00_teleport_lv2.name,瞬移 Lv.2,Teleport Lv.2
+skill.mage_00_teleport_lv2.desc,冷卻縮短，射程延伸至 6 格,Cooldown down; range extends to 6
+skill.mage_00_teleport_lv3_a.name,超距瞬移,Long Blink
+skill.mage_00_teleport_lv3_a.desc,射程延伸至 8 格，全地形無阻礙轉移,Range extends to 8 — cross any terrain
+skill.mage_00_teleport_lv3_b.name,爆炸瞬移,Blast Blink
+skill.mage_00_teleport_lv3_b.desc,抵達後觸發範圍推擊，驚退周圍敵人,On arrival, blast nearby enemies with a push wave
+skill.mage_08_cinder_grid_lv2.name,灰燼棋盤 Lv.2,Cinder Grid Lv.2
+skill.mage_08_cinder_grid_lv2.desc,傷害與地表鋪設效率提升,Damage and surface coverage improved
+skill.mage_08_cinder_grid_lv3_a.name,油燃棋盤,Oil Cinder Grid
+skill.mage_08_cinder_grid_lv3_a.desc,命中後在格上鋪設火焰，引爆已有的油汙地表,Lays fire on all hit tiles; ignites existing oil
+skill.mage_08_cinder_grid_lv3_b.name,廣域棋盤,Wide Cinder Grid
+skill.mage_08_cinder_grid_lv3_b.desc,射程延伸至 6 格、半徑擴大至 2，覆蓋更大區域,Range 6; radius 2 — much larger area of denial
+skill.mage_07_tempest_drop_lv2.name,暴風隕落 Lv.2,Tempest Drop Lv.2
+skill.mage_07_tempest_drop_lv2.desc,傷害提升，射程延伸至 7 格,Damage up; range extends to 7
+skill.mage_07_tempest_drop_lv3_a.name,廣域風暴,Gale Drop
+skill.mage_07_tempest_drop_lv3_a.desc,爆炸半徑擴大至 2，實現更大範圍雷系壓制,Blast radius expands to 2 — wider arc control
+skill.mage_07_tempest_drop_lv3_b.name,強化風暴,Turbo Tempest
+skill.mage_07_tempest_drop_lv3_b.desc,命中水域時傷害再提升，與水盜組合壓制力最大,High bonus damage vs water targets
+skill.mage_10_phase_mortar_lv2.name,相位砲 Lv.2,Phase Mortar Lv.2
+skill.mage_10_phase_mortar_lv2.desc,冷卻縮短、傷害大幅提升,Cooldown reduced; major damage improvement
+skill.mage_10_phase_mortar_lv3_a.name,超遠相位砲,Sniper Mortar
+skill.mage_10_phase_mortar_lv3_a.desc,射程延伸至 9 格，從地圖任何角落完成打擊,Range extends to 9 — snipe from anywhere
+skill.mage_10_phase_mortar_lv3_b.name,灼地相位砲,Scorched Mortar
+skill.mage_10_phase_mortar_lv3_b.desc,命中後鋪設火焰地表，持續燃燒壓制,Lays fire surface on all hit tiles on impact
+# ── ROGUE upgrade strings ─────────────────────────────────────────────────
+skill.rogue_00_shadow_stab_lv2.name,暗刃 Lv.2,Shadow Stab Lv.2
+skill.rogue_00_shadow_stab_lv2.desc,爆發倍率提升至 ×1.5，剩餘攻速優勢擴大,Multiplier rises to ×1.5 — high single-target burst
+skill.rogue_00_shadow_stab_lv3_a.name,無消耗刺殺,Free Stab
+skill.rogue_00_shadow_stab_lv3_a.desc,AP 消耗降至 1，讓暗刃成為輸出旋轉的核心,AP cost drops to 1 — become a rotation core
+skill.rogue_00_shadow_stab_lv3_b.name,深刺,Deep Stab
+skill.rogue_00_shadow_stab_lv3_b.desc,命中後施加流血效果，在後續回合持續扣血,Inflicts bleed on hit — sustained damage over turns
+skill.rogue_00_hook_pull_lv2.name,鉤索牽引 Lv.2,Hook Pull Lv.2
+skill.rogue_00_hook_pull_lv2.desc,射程延伸至 4 格，拉近力道更穩定,Range extends to 4; pull becomes more reliable
+skill.rogue_00_hook_pull_lv3_a.name,遠距鉤索,Long Hook
+skill.rogue_00_hook_pull_lv3_a.desc,射程延伸至 5 格，橫越整個前線把敵人拉回,Range 5 — yank enemies from across the board
+skill.rogue_00_hook_pull_lv3_b.name,雷鉤,Thunder Hook
+skill.rogue_00_hook_pull_lv3_b.desc,命中時施加感電地表，雷電與拉近完美結合,Lays electric surface on target on hit
+skill.rogue_05_chain_drag_lv2.name,鎖鏈牽引 Lv.2,Chain Drag Lv.2
+skill.rogue_05_chain_drag_lv2.desc,傷害與拉近效果提升，拉近距離維持 2 格,Damage improved; drag force maintained at 2
+skill.rogue_05_chain_drag_lv3_a.name,強力鎖鏈,Heavy Chain
+skill.rogue_05_chain_drag_lv3_a.desc,拉近距離提升至 3 格，可拉穿整個中線,Drag force increases to 3 — pull through mid-lane
+skill.rogue_05_chain_drag_lv3_b.name,油汙鎖鏈,Oil Chain
+skill.rogue_05_chain_drag_lv3_b.desc,牽引後在路徑上鋪設油汙地表,Lays oil surface along the drag path
+skill.rogue_03_oil_skate_lv2.name,油滑衝刺 Lv.2,Oil Skate Lv.2
+skill.rogue_03_oil_skate_lv2.desc,機動力穩定提升，地表滑行效率更佳,Improved mobility on oil surfaces
+skill.rogue_03_oil_skate_lv3_a.name,超速衝刺,Hyper Skate
+skill.rogue_03_oil_skate_lv3_a.desc,滑行移動距離顯著增加,Movement distance greatly increased on oil
+skill.rogue_03_oil_skate_lv3_b.name,油汙噴射,Oil Spray
+skill.rogue_03_oil_skate_lv3_b.desc,衝刺時在移動路徑上鋪設油汙地表,Leaves oil surface trail while skating
+skill.rogue_08_predator_arc_lv2.name,掠食橫斬 Lv.2,Predator Arc Lv.2
+skill.rogue_08_predator_arc_lv2.desc,傷害大幅提升，冷卻縮短,Big damage improvement; cooldown reduced
+skill.rogue_08_predator_arc_lv3_a.name,血刃橫斬,Bloodblade Arc
+skill.rogue_08_predator_arc_lv3_a.desc,命中後施加流血效果，多目標時收益更高,Applies bleed on each hit — scales with hit count
+skill.rogue_08_predator_arc_lv3_b.name,擊飛橫斬,Launch Arc
+skill.rogue_08_predator_arc_lv3_b.desc,附加 1 格擊退，可把敵人推向障礙物,Adds 1 tile knockback — send enemies into walls
+skill.rogue_10_night_harvest_lv2.name,夜刈 Lv.2,Night Harvest Lv.2
+skill.rogue_10_night_harvest_lv2.desc,傷害提升、冷卻縮短，終結輸出更流暢,Damage up; cooldown reduced — cleaner finisher rotation
+skill.rogue_10_night_harvest_lv3_a.name,無代價夜刈,Free Harvest
+skill.rogue_10_night_harvest_lv3_a.desc,AP 成本降至 2，讓夜刈在連段中更易嵌入,AP cost drops to 2 — fits into any chain
+skill.rogue_10_night_harvest_lv3_b.name,火葬夜刈,Cremation Harvest
+skill.rogue_10_night_harvest_lv3_b.desc,轉換為火屬性，命中後施加火焰地表,Converts to fire; lays fire surface on kill hit
+# ── CLERIC upgrade strings ────────────────────────────────────────────────
+skill.cleric_00_holy_mend_lv2.name,聖療術 Lv.2,Holy Mend Lv.2
+skill.cleric_00_holy_mend_lv2.desc,治癒量提升、冷卻縮短，單體回復更有效率,Heal amount up; cooldown reduced
+skill.cleric_00_holy_mend_lv3_a.name,聖水療愈,Holy Spring Mend
+skill.cleric_00_holy_mend_lv3_a.desc,治療後在目標格鋪設水域，配合感電連鎖或進一步治療,After healing, lays water surface at target
+skill.cleric_00_holy_mend_lv3_b.name,靈能聖療,Arcane Mend
+skill.cleric_00_holy_mend_lv3_b.desc,AP 成本降至 1，讓聖療成為連段式回復核心,AP cost drops to 1 — integrate into any turn rotation
+skill.cleric_00_sanctify_rain_lv2.name,聖潔甘霖 Lv.2,Sanctify Rain Lv.2
+skill.cleric_00_sanctify_rain_lv2.desc,治療量與地表覆蓋效率同步提升，冷卻縮短,Heal and surface both improved; cooldown reduced
+skill.cleric_00_sanctify_rain_lv3_a.name,廣域聖潔雨,Torrent Rain
+skill.cleric_00_sanctify_rain_lv3_a.desc,射程延伸至 5 格、半徑擴至 2，更大範圍覆蓋,Range 5; radius 2 — blanket a wider zone
+skill.cleric_00_sanctify_rain_lv3_b.name,雷震聖潔雨,Thunder Rain
+skill.cleric_00_sanctify_rain_lv3_b.desc,轉換為雷電屬性，配合水域地表引發大規模感電,Converts to lightning — synergizes with water for chain shock
+skill.cleric_03_guiding_lift_lv2.name,引領提升 Lv.2,Guiding Lift Lv.2
+skill.cleric_03_guiding_lift_lv2.desc,射程延伸至 4 格，治療量提升,Range extends to 4; heal improved
+skill.cleric_03_guiding_lift_lv3_a.name,遠距提升,Long Lift
+skill.cleric_03_guiding_lift_lv3_a.desc,射程延伸至 5 格，可從後排安全救援最前線友軍,Range 5 — safe rescue from backline
+skill.cleric_03_guiding_lift_lv3_b.name,強效提升,Power Lift
+skill.cleric_03_guiding_lift_lv3_b.desc,治療量大幅提升並在目標格鋪設水域,Major heal buff; lays water surface at destination
+skill.cleric_02_ap_tithe_lv2.name,AP 輸血 Lv.2,AP Tithe Lv.2
+skill.cleric_02_ap_tithe_lv2.desc,射程延伸至 4 格，AP 傳遞範圍更廣,Range extends to 4
+skill.cleric_02_ap_tithe_lv3_a.name,遠程 AP 輸血,Long Tithe
+skill.cleric_02_ap_tithe_lv3_a.desc,射程延伸至 5 格，幾乎覆蓋整個地圖,Range 5 — nearly whole-map AP transfer
+skill.cleric_02_ap_tithe_lv3_b.name,零損耗 AP 輸血,Free Tithe
+skill.cleric_02_ap_tithe_lv3_b.desc,AP 成本降至 0，輸血自身完全免費,AP cost drops to 0 — transfer AP at no personal cost
+skill.cleric_08_clockwork_benediction_lv2.name,時鐘祝福 Lv.2,Clockwork Benediction Lv.2
+skill.cleric_08_clockwork_benediction_lv2.desc,治療量提升、冷卻縮短，節奏祝福更穩定,Heal improved; cooldown reduced
+skill.cleric_08_clockwork_benediction_lv3_a.name,廣域時鐘祝福,Wide Benediction
+skill.cleric_08_clockwork_benediction_lv3_a.desc,射程延伸至 5 格，可同時涵蓋更多友軍,Range 5 — bless more allies at once
+skill.cleric_08_clockwork_benediction_lv3_b.name,雷震時鐘祝福,Thunder Benediction
+skill.cleric_08_clockwork_benediction_lv3_b.desc,轉換為雷電屬性，命中後施加感電地表，攻守兼備,Converts to lightning; applies electric surface on hit
+skill.cleric_09_last_light_lv2.name,終末微光 Lv.2,Last Light Lv.2
+skill.cleric_09_last_light_lv2.desc,治療量大幅提升、冷卻縮短，緊急救援更可靠,Major heal improvement; cooldown reduced
+skill.cleric_09_last_light_lv3_a.name,跨場救援,Reach Light
+skill.cleric_09_last_light_lv3_a.desc,射程延伸至 7 格，幾乎可拯救任何位置的友軍,Range 7 — rescue allies anywhere on the map
+skill.cleric_09_last_light_lv3_b.name,奇蹟微光,Miracle Light
+skill.cleric_09_last_light_lv3_b.desc,治療量再大幅提升至 60，讓瀕死友軍重獲足夠生命,Heal spikes to 60 — bring near-dead allies back to viability
 skill.cleric_10_judgment_exchange.name,審判置換,Judgment Exchange
 skill.cleric_10_judgment_exchange.desc,對單體敵人施加 28 + 35% 攻擊力治療屬性效果並轉為水地表,Apply a heal-type 28 + 35% attack effect to one enemy and convert to water surface
 class.warrior.name,戰士,Warrior

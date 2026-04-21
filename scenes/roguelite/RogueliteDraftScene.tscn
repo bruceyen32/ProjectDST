@@ -48,7 +48,11 @@ layout_mode = 2
 autowrap_mode = 3
 text = "Pick one direction."
 
-[node name="ChoiceRow" type="HBoxContainer" parent="Margin/RootVBox"]
+[node name="ChoiceScroll" type="ScrollContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ChoiceRow" type="HBoxContainer" parent="Margin/RootVBox/ChoiceScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3

@@ -17,6 +17,7 @@ const DRAFT_SCENE := "res://scenes/roguelite/RogueliteDraftScene.tscn"
 const BATTLE_SCENE := "res://scenes/battle/AreaNodeEncounterBattleScene.tscn"
 const FIXED_HERO_PARTY: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
 const FIXED_HERO_CLASS_POOL: Array[String] = ["warrior", "mage", "cleric", "rogue"]
+const MIN_DRAFT_CLASS_VARIETY := 3
 
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
@@ -714,8 +715,87 @@ func _generate_draft_choices() -> void:
 	if not eligible5.is_empty():
 		picks.append((eligible5[_rng.randi_range(0, eligible5.size() - 1)] as Dictionary).duplicate(true))
 
+	picks = _ensure_min_draft_class_variety(picks, pool, used_ids)
+
 	_run_state["draft_choices"] = picks
 	_run_state["draft_picks_remaining"] = 2
+
+func _ensure_min_draft_class_variety(picks: Array[Dictionary], pool: Array, used_ids: Array[String]) -> Array[Dictionary]:
+	var party_class_ids := _get_active_party_class_ids()
+	var required_variety := mini(MIN_DRAFT_CLASS_VARIETY, party_class_ids.size())
+	if required_variety <= 1:
+		return picks
+
+	var covered_class_ids := _collect_draft_choice_class_ids(picks)
+	if covered_class_ids.size() >= required_variety:
+		return picks
+
+	for class_id in party_class_ids:
+		if covered_class_ids.size() >= required_variety:
+			break
+		if covered_class_ids.has(class_id):
+			continue
+
+		var candidates: Array[Dictionary] = []
+		for raw_entry in pool:
+			if typeof(raw_entry) != TYPE_DICTIONARY:
+				continue
+			var entry: Dictionary = raw_entry
+			if String(entry.get("category", "")) == "relic":
+				continue
+			if used_ids.has(String(entry.get("id", ""))):
+				continue
+			if not _entry_is_eligible(entry):
+				continue
+			var target_unit_id := _resolve_effect_target_unit(entry.get("effect", {}))
+			if _class_id_for_party_unit(target_unit_id) != class_id:
+				continue
+			candidates.append(entry)
+		if candidates.is_empty():
+			continue
+
+		var chosen := (candidates[_rng.randi_range(0, candidates.size() - 1)] as Dictionary).duplicate(true)
+		if picks.size() >= 5:
+			var replace_index := picks.size() - 1
+			var removed_id := String((picks[replace_index] as Dictionary).get("id", ""))
+			if removed_id != "":
+				used_ids.erase(removed_id)
+			picks[replace_index] = chosen
+		else:
+			picks.append(chosen)
+		used_ids.append(String(chosen.get("id", "")))
+		covered_class_ids = _collect_draft_choice_class_ids(picks)
+
+	return picks
+
+func _get_active_party_class_ids() -> Array[String]:
+	var class_ids: Array[String] = []
+	var party_data := get_party_unit_data()
+	for unit_id in get_party_unit_ids():
+		if not party_data.has(unit_id):
+			continue
+		var class_id := String(party_data[unit_id].class_id).strip_edges().to_lower()
+		if class_id != "" and not class_ids.has(class_id):
+			class_ids.append(class_id)
+	return class_ids
+
+func _collect_draft_choice_class_ids(picks: Array[Dictionary]) -> Array[String]:
+	var class_ids: Array[String] = []
+	for choice in picks:
+		var target_unit_id := _resolve_effect_target_unit(choice.get("effect", {}))
+		var class_id := _class_id_for_party_unit(target_unit_id)
+		if class_id != "" and not class_ids.has(class_id):
+			class_ids.append(class_id)
+	return class_ids
+
+func _class_id_for_party_unit(unit_id: String) -> String:
+	var uid := unit_id.strip_edges().to_lower()
+	if uid == "":
+		return ""
+	var party_data := get_party_unit_data()
+	if not party_data.has(uid):
+		return ""
+	return String(party_data[uid].class_id).strip_edges().to_lower()
 
 func _entry_is_eligible(entry: Dictionary) -> bool:
 	var effect: Dictionary = entry.get("effect", {})
@@ -728,6 +808,22 @@ func _entry_is_eligible(entry: Dictionary) -> bool:
 		var state := _get_party_unit_state(unit_id)
 		var bonus_skill_ids: Array = state.get("bonus_skill_ids", [])
 		if bonus_skill_ids.has(skill_id):
+			return false
+	if effect_type == "upgrade_skill":
+		var base_skill_id := String(effect.get("base_skill_id", "")).strip_edges().to_lower()
+		var new_skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
+		if base_skill_id == "" or new_skill_id == "":
+			return false
+		var unit_id := _resolve_effect_target_unit(effect)
+		if unit_id == "":
+			return false
+		var state := _get_party_unit_state(unit_id)
+		var bonus_skill_ids: Array = state.get("bonus_skill_ids", [])
+		# eligible only if the unit owns the prerequisite skill
+		if not bonus_skill_ids.has(base_skill_id):
+			return false
+		# not eligible if the unit already has the upgraded skill
+		if bonus_skill_ids.has(new_skill_id):
 			return false
 	if effect_type == "grant_relic":
 		var relic_id := String(effect.get("relic_id", "")).strip_edges().to_lower()
@@ -754,6 +850,21 @@ func _apply_draft_effect(choice: Dictionary) -> void:
 					skills.append(skill_id)
 					state["bonus_skill_ids"] = skills
 					(_run_state["party_unit_states"] as Dictionary)[skill_target] = state
+		"upgrade_skill":
+			var skill_target := _resolve_effect_target_unit(effect)
+			var base_skill_id := String(effect.get("base_skill_id", "")).strip_edges().to_lower()
+			var new_skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
+			if skill_target != "" and base_skill_id != "" and new_skill_id != "":
+				var state: Dictionary = _get_party_unit_state(skill_target)
+				var skills: Array = state.get("bonus_skill_ids", [])
+				# replace the base skill with the upgraded version
+				var base_idx := skills.find(base_skill_id)
+				if base_idx >= 0:
+					skills[base_idx] = new_skill_id
+				elif not skills.has(new_skill_id):
+					skills.append(new_skill_id)
+				state["bonus_skill_ids"] = skills
+				(_run_state["party_unit_states"] as Dictionary)[skill_target] = state
 		"grant_item":
 			var item_id := String(effect.get("item_id", "")).strip_edges().to_lower()
 			if EventBus != null and EventBus.has_method("add_party_shared_bag_item"):
@@ -1612,6 +1723,10 @@ func _load_draft_entries_csv(path: String) -> Array[Dictionary]:
 			"grant_skill":
 				effect["target_class_id"] = String(row.get("target_class_id", "")).strip_edges()
 				effect["skill_id"] = String(row.get("skill_id", "")).strip_edges()
+			"upgrade_skill":
+				effect["target_class_id"] = String(row.get("target_class_id", "")).strip_edges()
+				effect["skill_id"] = String(row.get("skill_id", "")).strip_edges()
+				effect["base_skill_id"] = String(row.get("base_skill_id", "")).strip_edges().to_lower()
 			"grant_item":
 				effect["item_id"] = String(row.get("item_id", "")).strip_edges()
 			"grant_relic":
@@ -1660,6 +1775,8 @@ func _load_csv_rows(path: String) -> Array[Dictionary]:
 		if raw_row.is_empty():
 			continue
 		if raw_row.size() == 1 and String(raw_row[0]).strip_edges() == "":
+			continue
+		if String(raw_row[0]).strip_edges().begins_with("#"):
 			continue
 		var row: Dictionary = {}
 		for index in range(header.size()):

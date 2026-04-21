@@ -1,14 +1,118 @@
-id,category,title_key,desc_key,effect_type,target_unit_ids,target_class_id,skill_id,item_id,relic_id,supplies_amount,stat_bonus_json
-growth_eir_vanguard,growth,roguelite.draft.growth_eir_vanguard.title,roguelite.draft.growth_eir_vanguard.desc,stat_bonus,player_eir,,,,,"{""max_hp"":14,""attack"":2,""defense"":1}"
-growth_lena_tempest,growth,roguelite.draft.growth_lena_tempest.title,roguelite.draft.growth_lena_tempest.desc,stat_bonus,player_lena,,,,,"{""attack"":2,""int"":2,""speed"":1}"
-growth_lyra_bastion,growth,roguelite.draft.growth_lyra_bastion.title,roguelite.draft.growth_lyra_bastion.desc,stat_bonus,player_sister_lyra,,,,,"{""max_hp"":10,""wis"":2,""defense"":1}"
-growth_kade_flanker,growth,roguelite.draft.growth_kade_flanker.title,roguelite.draft.growth_kade_flanker.desc,stat_bonus,player_kade,,,,,"{""attack"":2,""dex"":2,""move_range"":1}"
+id,category,title_key,desc_key,effect_type,target_unit_ids,target_class_id,skill_id,item_id,relic_id,supplies_amount,stat_bonus_json,base_skill_id
+growth_eir_vanguard,growth,roguelite.draft.growth_eir_vanguard.title,roguelite.draft.growth_eir_vanguard.desc,stat_bonus,player_eir,,,,,"{""max_hp"":14,""attack"":2,""defense"":1}",
+growth_lena_tempest,growth,roguelite.draft.growth_lena_tempest.title,roguelite.draft.growth_lena_tempest.desc,stat_bonus,player_lena,,,,,"{""attack"":2,""int"":2,""speed"":1}",
+growth_lyra_bastion,growth,roguelite.draft.growth_lyra_bastion.title,roguelite.draft.growth_lyra_bastion.desc,stat_bonus,player_sister_lyra,,,,,"{""max_hp"":10,""wis"":2,""defense"":1}",
+growth_kade_flanker,growth,roguelite.draft.growth_kade_flanker.title,roguelite.draft.growth_kade_flanker.desc,stat_bonus,player_kade,,,,,"{""attack"":2,""dex"":2,""move_range"":1}",
 relic_ember_heart,relic,roguelite.draft.relic_ember_heart.title,roguelite.draft.relic_ember_heart.desc,grant_relic,,,,,relic_ember_heart,,
 relic_surge_gear,relic,roguelite.draft.relic_surge_gear.title,roguelite.draft.relic_surge_gear.desc,grant_relic,,,,,relic_surge_gear,,
 relic_vow_beads,relic,roguelite.draft.relic_vow_beads.title,roguelite.draft.relic_vow_beads.desc,grant_relic,,,,,relic_vow_beads,,
 relic_chain_lantern,relic,roguelite.draft.relic_chain_lantern.title,roguelite.draft.relic_chain_lantern.desc,grant_relic,,,,,relic_chain_lantern,,
 relic_void_hook,relic,roguelite.draft.relic_void_hook.title,roguelite.draft.relic_void_hook.desc,grant_relic,,,,,relic_void_hook,,
-skill_push,skill,roguelite.draft.skill_push.title,roguelite.draft.skill_push.desc,grant_skill,,warrior,warrior_00_push,,,
-skill_thunder_lance,skill,roguelite.draft.skill_thunder_lance.title,roguelite.draft.skill_thunder_lance.desc,grant_skill,,mage,mage_00_thunder_lance,,,
-skill_holy_mend,skill,roguelite.draft.skill_holy_mend.title,roguelite.draft.skill_holy_mend.desc,grant_skill,,cleric,cleric_00_holy_mend,,,
-skill_hook_pull,skill,roguelite.draft.skill_hook_pull.title,roguelite.draft.skill_hook_pull.desc,grant_skill,,rogue,rogue_00_hook_pull,,,
+# ── WARRIOR base skills ───────────────────────────────────────────────────
+skill_warrior_00_slash,skill,skill.warrior_00_slash.name,skill.warrior_00_slash.desc,grant_skill,,warrior,warrior_00_slash,,,,
+skill_warrior_00_push,skill,skill.warrior_00_push.name,skill.warrior_00_push.desc,grant_skill,,warrior,warrior_00_push,,,,
+skill_warrior_03_iron_pin,skill,skill.warrior_03_iron_pin.name,skill.warrior_03_iron_pin.desc,grant_skill,,warrior,warrior_03_iron_pin,,,,
+skill_warrior_06_wall_sentence,skill,skill.warrior_06_wall_sentence.name,skill.warrior_06_wall_sentence.desc,grant_skill,,warrior,warrior_06_wall_sentence,,,,
+skill_warrior_08_seismic_guard,skill,skill.warrior_08_seismic_guard.name,skill.warrior_08_seismic_guard.desc,grant_skill,,warrior,warrior_08_seismic_guard,,,,
+skill_warrior_10_ember_ram,skill,skill.warrior_10_ember_ram.name,skill.warrior_10_ember_ram.desc,grant_skill,,warrior,warrior_10_ember_ram,,,,
+# ── WARRIOR lv2 upgrades ──────────────────────────────────────────────────
+upg_warrior_00_slash_lv2,skill,skill.warrior_00_slash_lv2.name,skill.warrior_00_slash_lv2.desc,upgrade_skill,,warrior,warrior_00_slash_lv2,,,,warrior_00_slash
+upg_warrior_00_push_lv2,skill,skill.warrior_00_push_lv2.name,skill.warrior_00_push_lv2.desc,upgrade_skill,,warrior,warrior_00_push_lv2,,,,warrior_00_push
+upg_warrior_03_iron_pin_lv2,skill,skill.warrior_03_iron_pin_lv2.name,skill.warrior_03_iron_pin_lv2.desc,upgrade_skill,,warrior,warrior_03_iron_pin_lv2,,,,warrior_03_iron_pin
+upg_warrior_06_wall_sentence_lv2,skill,skill.warrior_06_wall_sentence_lv2.name,skill.warrior_06_wall_sentence_lv2.desc,upgrade_skill,,warrior,warrior_06_wall_sentence_lv2,,,,warrior_06_wall_sentence
+upg_warrior_08_seismic_guard_lv2,skill,skill.warrior_08_seismic_guard_lv2.name,skill.warrior_08_seismic_guard_lv2.desc,upgrade_skill,,warrior,warrior_08_seismic_guard_lv2,,,,warrior_08_seismic_guard
+upg_warrior_10_ember_ram_lv2,skill,skill.warrior_10_ember_ram_lv2.name,skill.warrior_10_ember_ram_lv2.desc,upgrade_skill,,warrior,warrior_10_ember_ram_lv2,,,,warrior_10_ember_ram
+# ── WARRIOR lv3 branches ──────────────────────────────────────────────────
+upg_warrior_00_slash_lv3_a,skill,skill.warrior_00_slash_lv3_a.name,skill.warrior_00_slash_lv3_a.desc,upgrade_skill,,warrior,warrior_00_slash_lv3_a,,,,warrior_00_slash_lv2
+upg_warrior_00_slash_lv3_b,skill,skill.warrior_00_slash_lv3_b.name,skill.warrior_00_slash_lv3_b.desc,upgrade_skill,,warrior,warrior_00_slash_lv3_b,,,,warrior_00_slash_lv2
+upg_warrior_00_push_lv3_a,skill,skill.warrior_00_push_lv3_a.name,skill.warrior_00_push_lv3_a.desc,upgrade_skill,,warrior,warrior_00_push_lv3_a,,,,warrior_00_push_lv2
+upg_warrior_00_push_lv3_b,skill,skill.warrior_00_push_lv3_b.name,skill.warrior_00_push_lv3_b.desc,upgrade_skill,,warrior,warrior_00_push_lv3_b,,,,warrior_00_push_lv2
+upg_warrior_03_iron_pin_lv3_a,skill,skill.warrior_03_iron_pin_lv3_a.name,skill.warrior_03_iron_pin_lv3_a.desc,upgrade_skill,,warrior,warrior_03_iron_pin_lv3_a,,,,warrior_03_iron_pin_lv2
+upg_warrior_03_iron_pin_lv3_b,skill,skill.warrior_03_iron_pin_lv3_b.name,skill.warrior_03_iron_pin_lv3_b.desc,upgrade_skill,,warrior,warrior_03_iron_pin_lv3_b,,,,warrior_03_iron_pin_lv2
+upg_warrior_06_wall_sentence_lv3_a,skill,skill.warrior_06_wall_sentence_lv3_a.name,skill.warrior_06_wall_sentence_lv3_a.desc,upgrade_skill,,warrior,warrior_06_wall_sentence_lv3_a,,,,warrior_06_wall_sentence_lv2
+upg_warrior_06_wall_sentence_lv3_b,skill,skill.warrior_06_wall_sentence_lv3_b.name,skill.warrior_06_wall_sentence_lv3_b.desc,upgrade_skill,,warrior,warrior_06_wall_sentence_lv3_b,,,,warrior_06_wall_sentence_lv2
+upg_warrior_08_seismic_guard_lv3_a,skill,skill.warrior_08_seismic_guard_lv3_a.name,skill.warrior_08_seismic_guard_lv3_a.desc,upgrade_skill,,warrior,warrior_08_seismic_guard_lv3_a,,,,warrior_08_seismic_guard_lv2
+upg_warrior_08_seismic_guard_lv3_b,skill,skill.warrior_08_seismic_guard_lv3_b.name,skill.warrior_08_seismic_guard_lv3_b.desc,upgrade_skill,,warrior,warrior_08_seismic_guard_lv3_b,,,,warrior_08_seismic_guard_lv2
+upg_warrior_10_ember_ram_lv3_a,skill,skill.warrior_10_ember_ram_lv3_a.name,skill.warrior_10_ember_ram_lv3_a.desc,upgrade_skill,,warrior,warrior_10_ember_ram_lv3_a,,,,warrior_10_ember_ram_lv2
+upg_warrior_10_ember_ram_lv3_b,skill,skill.warrior_10_ember_ram_lv3_b.name,skill.warrior_10_ember_ram_lv3_b.desc,upgrade_skill,,warrior,warrior_10_ember_ram_lv3_b,,,,warrior_10_ember_ram_lv2
+# ── MAGE base skills ──────────────────────────────────────────────────────
+skill_mage_00_fireball,skill,skill.mage_00_fireball.name,skill.mage_00_fireball.desc,grant_skill,,mage,mage_00_fireball,,,,
+skill_mage_00_thunder_lance,skill,skill.mage_00_thunder_lance.name,skill.mage_00_thunder_lance.desc,grant_skill,,mage,mage_00_thunder_lance,,,,
+skill_mage_00_teleport,skill,skill.mage_00_teleport.name,skill.mage_00_teleport.desc,grant_skill,,mage,mage_00_teleport,,,,
+skill_mage_08_cinder_grid,skill,skill.mage_08_cinder_grid.name,skill.mage_08_cinder_grid.desc,grant_skill,,mage,mage_08_cinder_grid,,,,
+skill_mage_07_tempest_drop,skill,skill.mage_07_tempest_drop.name,skill.mage_07_tempest_drop.desc,grant_skill,,mage,mage_07_tempest_drop,,,,
+skill_mage_10_phase_mortar,skill,skill.mage_10_phase_mortar.name,skill.mage_10_phase_mortar.desc,grant_skill,,mage,mage_10_phase_mortar,,,,
+# ── MAGE lv2 upgrades ─────────────────────────────────────────────────────
+upg_mage_00_fireball_lv2,skill,skill.mage_00_fireball_lv2.name,skill.mage_00_fireball_lv2.desc,upgrade_skill,,mage,mage_00_fireball_lv2,,,,mage_00_fireball
+upg_mage_00_thunder_lance_lv2,skill,skill.mage_00_thunder_lance_lv2.name,skill.mage_00_thunder_lance_lv2.desc,upgrade_skill,,mage,mage_00_thunder_lance_lv2,,,,mage_00_thunder_lance
+upg_mage_00_teleport_lv2,skill,skill.mage_00_teleport_lv2.name,skill.mage_00_teleport_lv2.desc,upgrade_skill,,mage,mage_00_teleport_lv2,,,,mage_00_teleport
+upg_mage_08_cinder_grid_lv2,skill,skill.mage_08_cinder_grid_lv2.name,skill.mage_08_cinder_grid_lv2.desc,upgrade_skill,,mage,mage_08_cinder_grid_lv2,,,,mage_08_cinder_grid
+upg_mage_07_tempest_drop_lv2,skill,skill.mage_07_tempest_drop_lv2.name,skill.mage_07_tempest_drop_lv2.desc,upgrade_skill,,mage,mage_07_tempest_drop_lv2,,,,mage_07_tempest_drop
+upg_mage_10_phase_mortar_lv2,skill,skill.mage_10_phase_mortar_lv2.name,skill.mage_10_phase_mortar_lv2.desc,upgrade_skill,,mage,mage_10_phase_mortar_lv2,,,,mage_10_phase_mortar
+# ── MAGE lv3 branches ─────────────────────────────────────────────────────
+upg_mage_00_fireball_lv3_a,skill,skill.mage_00_fireball_lv3_a.name,skill.mage_00_fireball_lv3_a.desc,upgrade_skill,,mage,mage_00_fireball_lv3_a,,,,mage_00_fireball_lv2
+upg_mage_00_fireball_lv3_b,skill,skill.mage_00_fireball_lv3_b.name,skill.mage_00_fireball_lv3_b.desc,upgrade_skill,,mage,mage_00_fireball_lv3_b,,,,mage_00_fireball_lv2
+upg_mage_00_thunder_lance_lv3_a,skill,skill.mage_00_thunder_lance_lv3_a.name,skill.mage_00_thunder_lance_lv3_a.desc,upgrade_skill,,mage,mage_00_thunder_lance_lv3_a,,,,mage_00_thunder_lance_lv2
+upg_mage_00_thunder_lance_lv3_b,skill,skill.mage_00_thunder_lance_lv3_b.name,skill.mage_00_thunder_lance_lv3_b.desc,upgrade_skill,,mage,mage_00_thunder_lance_lv3_b,,,,mage_00_thunder_lance_lv2
+upg_mage_00_teleport_lv3_a,skill,skill.mage_00_teleport_lv3_a.name,skill.mage_00_teleport_lv3_a.desc,upgrade_skill,,mage,mage_00_teleport_lv3_a,,,,mage_00_teleport_lv2
+upg_mage_00_teleport_lv3_b,skill,skill.mage_00_teleport_lv3_b.name,skill.mage_00_teleport_lv3_b.desc,upgrade_skill,,mage,mage_00_teleport_lv3_b,,,,mage_00_teleport_lv2
+upg_mage_08_cinder_grid_lv3_a,skill,skill.mage_08_cinder_grid_lv3_a.name,skill.mage_08_cinder_grid_lv3_a.desc,upgrade_skill,,mage,mage_08_cinder_grid_lv3_a,,,,mage_08_cinder_grid_lv2
+upg_mage_08_cinder_grid_lv3_b,skill,skill.mage_08_cinder_grid_lv3_b.name,skill.mage_08_cinder_grid_lv3_b.desc,upgrade_skill,,mage,mage_08_cinder_grid_lv3_b,,,,mage_08_cinder_grid_lv2
+upg_mage_07_tempest_drop_lv3_a,skill,skill.mage_07_tempest_drop_lv3_a.name,skill.mage_07_tempest_drop_lv3_a.desc,upgrade_skill,,mage,mage_07_tempest_drop_lv3_a,,,,mage_07_tempest_drop_lv2
+upg_mage_07_tempest_drop_lv3_b,skill,skill.mage_07_tempest_drop_lv3_b.name,skill.mage_07_tempest_drop_lv3_b.desc,upgrade_skill,,mage,mage_07_tempest_drop_lv3_b,,,,mage_07_tempest_drop_lv2
+upg_mage_10_phase_mortar_lv3_a,skill,skill.mage_10_phase_mortar_lv3_a.name,skill.mage_10_phase_mortar_lv3_a.desc,upgrade_skill,,mage,mage_10_phase_mortar_lv3_a,,,,mage_10_phase_mortar_lv2
+upg_mage_10_phase_mortar_lv3_b,skill,skill.mage_10_phase_mortar_lv3_b.name,skill.mage_10_phase_mortar_lv3_b.desc,upgrade_skill,,mage,mage_10_phase_mortar_lv3_b,,,,mage_10_phase_mortar_lv2
+# ── ROGUE base skills ─────────────────────────────────────────────────────
+skill_rogue_00_shadow_stab,skill,skill.rogue_00_shadow_stab.name,skill.rogue_00_shadow_stab.desc,grant_skill,,rogue,rogue_00_shadow_stab,,,,
+skill_rogue_00_hook_pull,skill,skill.rogue_00_hook_pull.name,skill.rogue_00_hook_pull.desc,grant_skill,,rogue,rogue_00_hook_pull,,,,
+skill_rogue_05_chain_drag,skill,skill.rogue_05_chain_drag.name,skill.rogue_05_chain_drag.desc,grant_skill,,rogue,rogue_05_chain_drag,,,,
+skill_rogue_03_oil_skate,skill,skill.rogue_03_oil_skate.name,skill.rogue_03_oil_skate.desc,grant_skill,,rogue,rogue_03_oil_skate,,,,
+skill_rogue_08_predator_arc,skill,skill.rogue_08_predator_arc.name,skill.rogue_08_predator_arc.desc,grant_skill,,rogue,rogue_08_predator_arc,,,,
+skill_rogue_10_night_harvest,skill,skill.rogue_10_night_harvest.name,skill.rogue_10_night_harvest.desc,grant_skill,,rogue,rogue_10_night_harvest,,,,
+# ── ROGUE lv2 upgrades ────────────────────────────────────────────────────
+upg_rogue_00_shadow_stab_lv2,skill,skill.rogue_00_shadow_stab_lv2.name,skill.rogue_00_shadow_stab_lv2.desc,upgrade_skill,,rogue,rogue_00_shadow_stab_lv2,,,,rogue_00_shadow_stab
+upg_rogue_00_hook_pull_lv2,skill,skill.rogue_00_hook_pull_lv2.name,skill.rogue_00_hook_pull_lv2.desc,upgrade_skill,,rogue,rogue_00_hook_pull_lv2,,,,rogue_00_hook_pull
+upg_rogue_05_chain_drag_lv2,skill,skill.rogue_05_chain_drag_lv2.name,skill.rogue_05_chain_drag_lv2.desc,upgrade_skill,,rogue,rogue_05_chain_drag_lv2,,,,rogue_05_chain_drag
+upg_rogue_03_oil_skate_lv2,skill,skill.rogue_03_oil_skate_lv2.name,skill.rogue_03_oil_skate_lv2.desc,upgrade_skill,,rogue,rogue_03_oil_skate_lv2,,,,rogue_03_oil_skate
+upg_rogue_08_predator_arc_lv2,skill,skill.rogue_08_predator_arc_lv2.name,skill.rogue_08_predator_arc_lv2.desc,upgrade_skill,,rogue,rogue_08_predator_arc_lv2,,,,rogue_08_predator_arc
+upg_rogue_10_night_harvest_lv2,skill,skill.rogue_10_night_harvest_lv2.name,skill.rogue_10_night_harvest_lv2.desc,upgrade_skill,,rogue,rogue_10_night_harvest_lv2,,,,rogue_10_night_harvest
+# ── ROGUE lv3 branches ────────────────────────────────────────────────────
+upg_rogue_00_shadow_stab_lv3_a,skill,skill.rogue_00_shadow_stab_lv3_a.name,skill.rogue_00_shadow_stab_lv3_a.desc,upgrade_skill,,rogue,rogue_00_shadow_stab_lv3_a,,,,rogue_00_shadow_stab_lv2
+upg_rogue_00_shadow_stab_lv3_b,skill,skill.rogue_00_shadow_stab_lv3_b.name,skill.rogue_00_shadow_stab_lv3_b.desc,upgrade_skill,,rogue,rogue_00_shadow_stab_lv3_b,,,,rogue_00_shadow_stab_lv2
+upg_rogue_00_hook_pull_lv3_a,skill,skill.rogue_00_hook_pull_lv3_a.name,skill.rogue_00_hook_pull_lv3_a.desc,upgrade_skill,,rogue,rogue_00_hook_pull_lv3_a,,,,rogue_00_hook_pull_lv2
+upg_rogue_00_hook_pull_lv3_b,skill,skill.rogue_00_hook_pull_lv3_b.name,skill.rogue_00_hook_pull_lv3_b.desc,upgrade_skill,,rogue,rogue_00_hook_pull_lv3_b,,,,rogue_00_hook_pull_lv2
+upg_rogue_05_chain_drag_lv3_a,skill,skill.rogue_05_chain_drag_lv3_a.name,skill.rogue_05_chain_drag_lv3_a.desc,upgrade_skill,,rogue,rogue_05_chain_drag_lv3_a,,,,rogue_05_chain_drag_lv2
+upg_rogue_05_chain_drag_lv3_b,skill,skill.rogue_05_chain_drag_lv3_b.name,skill.rogue_05_chain_drag_lv3_b.desc,upgrade_skill,,rogue,rogue_05_chain_drag_lv3_b,,,,rogue_05_chain_drag_lv2
+upg_rogue_03_oil_skate_lv3_a,skill,skill.rogue_03_oil_skate_lv3_a.name,skill.rogue_03_oil_skate_lv3_a.desc,upgrade_skill,,rogue,rogue_03_oil_skate_lv3_a,,,,rogue_03_oil_skate_lv2
+upg_rogue_03_oil_skate_lv3_b,skill,skill.rogue_03_oil_skate_lv3_b.name,skill.rogue_03_oil_skate_lv3_b.desc,upgrade_skill,,rogue,rogue_03_oil_skate_lv3_b,,,,rogue_03_oil_skate_lv2
+upg_rogue_08_predator_arc_lv3_a,skill,skill.rogue_08_predator_arc_lv3_a.name,skill.rogue_08_predator_arc_lv3_a.desc,upgrade_skill,,rogue,rogue_08_predator_arc_lv3_a,,,,rogue_08_predator_arc_lv2
+upg_rogue_08_predator_arc_lv3_b,skill,skill.rogue_08_predator_arc_lv3_b.name,skill.rogue_08_predator_arc_lv3_b.desc,upgrade_skill,,rogue,rogue_08_predator_arc_lv3_b,,,,rogue_08_predator_arc_lv2
+upg_rogue_10_night_harvest_lv3_a,skill,skill.rogue_10_night_harvest_lv3_a.name,skill.rogue_10_night_harvest_lv3_a.desc,upgrade_skill,,rogue,rogue_10_night_harvest_lv3_a,,,,rogue_10_night_harvest_lv2
+upg_rogue_10_night_harvest_lv3_b,skill,skill.rogue_10_night_harvest_lv3_b.name,skill.rogue_10_night_harvest_lv3_b.desc,upgrade_skill,,rogue,rogue_10_night_harvest_lv3_b,,,,rogue_10_night_harvest_lv2
+# ── CLERIC base skills ────────────────────────────────────────────────────
+skill_cleric_00_holy_mend,skill,skill.cleric_00_holy_mend.name,skill.cleric_00_holy_mend.desc,grant_skill,,cleric,cleric_00_holy_mend,,,,
+skill_cleric_00_sanctify_rain,skill,skill.cleric_00_sanctify_rain.name,skill.cleric_00_sanctify_rain.desc,grant_skill,,cleric,cleric_00_sanctify_rain,,,,
+skill_cleric_03_guiding_lift,skill,skill.cleric_03_guiding_lift.name,skill.cleric_03_guiding_lift.desc,grant_skill,,cleric,cleric_03_guiding_lift,,,,
+skill_cleric_02_ap_tithe,skill,skill.cleric_02_ap_tithe.name,skill.cleric_02_ap_tithe.desc,grant_skill,,cleric,cleric_02_ap_tithe,,,,
+skill_cleric_08_clockwork_benediction,skill,skill.cleric_08_clockwork_benediction.name,skill.cleric_08_clockwork_benediction.desc,grant_skill,,cleric,cleric_08_clockwork_benediction,,,,
+skill_cleric_09_last_light,skill,skill.cleric_09_last_light.name,skill.cleric_09_last_light.desc,grant_skill,,cleric,cleric_09_last_light,,,,
+# ── CLERIC lv2 upgrades ───────────────────────────────────────────────────
+upg_cleric_00_holy_mend_lv2,skill,skill.cleric_00_holy_mend_lv2.name,skill.cleric_00_holy_mend_lv2.desc,upgrade_skill,,cleric,cleric_00_holy_mend_lv2,,,,cleric_00_holy_mend
+upg_cleric_00_sanctify_rain_lv2,skill,skill.cleric_00_sanctify_rain_lv2.name,skill.cleric_00_sanctify_rain_lv2.desc,upgrade_skill,,cleric,cleric_00_sanctify_rain_lv2,,,,cleric_00_sanctify_rain
+upg_cleric_03_guiding_lift_lv2,skill,skill.cleric_03_guiding_lift_lv2.name,skill.cleric_03_guiding_lift_lv2.desc,upgrade_skill,,cleric,cleric_03_guiding_lift_lv2,,,,cleric_03_guiding_lift
+upg_cleric_02_ap_tithe_lv2,skill,skill.cleric_02_ap_tithe_lv2.name,skill.cleric_02_ap_tithe_lv2.desc,upgrade_skill,,cleric,cleric_02_ap_tithe_lv2,,,,cleric_02_ap_tithe
+upg_cleric_08_clockwork_benediction_lv2,skill,skill.cleric_08_clockwork_benediction_lv2.name,skill.cleric_08_clockwork_benediction_lv2.desc,upgrade_skill,,cleric,cleric_08_clockwork_benediction_lv2,,,,cleric_08_clockwork_benediction
+upg_cleric_09_last_light_lv2,skill,skill.cleric_09_last_light_lv2.name,skill.cleric_09_last_light_lv2.desc,upgrade_skill,,cleric,cleric_09_last_light_lv2,,,,cleric_09_last_light
+# ── CLERIC lv3 branches ───────────────────────────────────────────────────
+upg_cleric_00_holy_mend_lv3_a,skill,skill.cleric_00_holy_mend_lv3_a.name,skill.cleric_00_holy_mend_lv3_a.desc,upgrade_skill,,cleric,cleric_00_holy_mend_lv3_a,,,,cleric_00_holy_mend_lv2
+upg_cleric_00_holy_mend_lv3_b,skill,skill.cleric_00_holy_mend_lv3_b.name,skill.cleric_00_holy_mend_lv3_b.desc,upgrade_skill,,cleric,cleric_00_holy_mend_lv3_b,,,,cleric_00_holy_mend_lv2
+upg_cleric_00_sanctify_rain_lv3_a,skill,skill.cleric_00_sanctify_rain_lv3_a.name,skill.cleric_00_sanctify_rain_lv3_a.desc,upgrade_skill,,cleric,cleric_00_sanctify_rain_lv3_a,,,,cleric_00_sanctify_rain_lv2
+upg_cleric_00_sanctify_rain_lv3_b,skill,skill.cleric_00_sanctify_rain_lv3_b.name,skill.cleric_00_sanctify_rain_lv3_b.desc,upgrade_skill,,cleric,cleric_00_sanctify_rain_lv3_b,,,,cleric_00_sanctify_rain_lv2
+upg_cleric_03_guiding_lift_lv3_a,skill,skill.cleric_03_guiding_lift_lv3_a.name,skill.cleric_03_guiding_lift_lv3_a.desc,upgrade_skill,,cleric,cleric_03_guiding_lift_lv3_a,,,,cleric_03_guiding_lift_lv2
+upg_cleric_03_guiding_lift_lv3_b,skill,skill.cleric_03_guiding_lift_lv3_b.name,skill.cleric_03_guiding_lift_lv3_b.desc,upgrade_skill,,cleric,cleric_03_guiding_lift_lv3_b,,,,cleric_03_guiding_lift_lv2
+upg_cleric_02_ap_tithe_lv3_a,skill,skill.cleric_02_ap_tithe_lv3_a.name,skill.cleric_02_ap_tithe_lv3_a.desc,upgrade_skill,,cleric,cleric_02_ap_tithe_lv3_a,,,,cleric_02_ap_tithe_lv2
+upg_cleric_02_ap_tithe_lv3_b,skill,skill.cleric_02_ap_tithe_lv3_b.name,skill.cleric_02_ap_tithe_lv3_b.desc,upgrade_skill,,cleric,cleric_02_ap_tithe_lv3_b,,,,cleric_02_ap_tithe_lv2
+upg_cleric_08_clockwork_benediction_lv3_a,skill,skill.cleric_08_clockwork_benediction_lv3_a.name,skill.cleric_08_clockwork_benediction_lv3_a.desc,upgrade_skill,,cleric,cleric_08_clockwork_benediction_lv3_a,,,,cleric_08_clockwork_benediction_lv2
+upg_cleric_08_clockwork_benediction_lv3_b,skill,skill.cleric_08_clockwork_benediction_lv3_b.name,skill.cleric_08_clockwork_benediction_lv3_b.desc,upgrade_skill,,cleric,cleric_08_clockwork_benediction_lv3_b,,,,cleric_08_clockwork_benediction_lv2
+upg_cleric_09_last_light_lv3_a,skill,skill.cleric_09_last_light_lv3_a.name,skill.cleric_09_last_light_lv3_a.desc,upgrade_skill,,cleric,cleric_09_last_light_lv3_a,,,,cleric_09_last_light_lv2
+upg_cleric_09_last_light_lv3_b,skill,skill.cleric_09_last_light_lv3_b.name,skill.cleric_09_last_light_lv3_b.desc,upgrade_skill,,cleric,cleric_09_last_light_lv3_b,,,,cleric_09_last_light_lv2
