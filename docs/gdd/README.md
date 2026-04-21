@@ -17,3 +17,4 @@
 11. [11-random-map-generator.md](11-random-map-generator.md)
 12. [12-terrain-tile-design.md](12-terrain-tile-design.md)
 13. [13-roguelite-pivot-mvp.md](13-roguelite-pivot-mvp.md)
+14. [14-skill-pool-concrete-design.csv](14-skill-pool-concrete-design.csv)
