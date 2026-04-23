@@ -13,3 +13,6 @@ applyTo: "**"
 	- Static, small, and infrequently changed configuration should use `.tres`.
 	- Large datasets that will keep growing should use `.csv`.
 	- Dynamic, deeply nested, or external-integration data should use `.json`.
+
+- CSV import configuration:
+	- For non-localization CSVs (pure data files), always create a corresponding `.import` file with `importer="keep"` to prevent Godot from auto-treating them as translation files and generating unwanted metadata.
