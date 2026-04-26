@@ -1,0 +1,12 @@
+{
+  "segment_count": 3,
+  "segment_size_min": 3,
+  "segment_size_max": 4,
+  "total_nodes_min": 10,
+  "total_nodes_max": 12,
+  "lane_min": 2,
+  "lane_max": 3,
+  "split_chance_percent": 88,
+  "widen_chance_percent": 55,
+  "cross_link_chance_percent": 12
+}

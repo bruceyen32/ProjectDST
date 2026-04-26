@@ -1,0 +1,11 @@
+[remap]
+
+importer="keep"
+type="Raw"
+uid="uid://d0kw0blktf5dw"
+path="res://.godot/imported/roguelite_theme_encounters.csv-keep"
+
+[deps]
+
+source_file="res://resources/roguelite/roguelite_theme_encounters.csv"
+dest_files=["res://.godot/imported/roguelite_theme_encounters.csv-keep"]

@@ -9,6 +9,9 @@ const DEFAULT_BATTLE_PROFILES_CSV_PATH := "res://resources/roguelite/roguelite_b
 const DEFAULT_DRAFT_ENTRIES_CSV_PATH := "res://resources/roguelite/roguelite_draft_entries.csv"
 const DEFAULT_RELICS_CSV_PATH := "res://resources/roguelite/roguelite_relics.csv"
 const DEFAULT_NODES_PATH := "res://resources/roguelite/roguelite_nodes.json"
+const DEFAULT_TOWER_GENERATION_PATH := "res://resources/roguelite/roguelite_tower_generation.json"
+const DEFAULT_THEME_ARCS_CSV_PATH := "res://resources/roguelite/roguelite_theme_arcs.csv"
+const DEFAULT_THEME_ENCOUNTERS_CSV_PATH := "res://resources/roguelite/roguelite_theme_encounters.csv"
 const BATTLE_DIFFICULTY_CONFIG_PATH := "res://resources/roguelite/roguelite_battle_difficulty.tres"
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 const TOWN_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
@@ -53,6 +56,8 @@ func prepare_menu_entry() -> void:
 func ensure_town_session() -> void:
 	_load_mode_data()
 	if is_run_over():
+		# 本輪已結束（最終BOSS擊敗或全滅）：自動重置地圖與隊伍技能，進入下一輪
+		start_next_run()
 		return
 	if not is_run_active():
 		start_new_run()
@@ -90,6 +95,7 @@ func start_new_run() -> void:
 		_apply_pending_hero_class_reroll(normalized_party)
 		_persistent_state["pending_hero_class_reroll"] = false
 	_refresh_recruit_candidates()
+	_build_run_nodes()
 	_rebuild_accessible_nodes()
 
 func start_next_run() -> void:
@@ -275,7 +281,7 @@ func get_tower_nodes() -> Array[Dictionary]:
 	var selected_id := String(_run_state.get("selected_node_id", ""))
 	var max_completed_floor := _max_completed_floor(completed)
 	var rows: Array[Dictionary] = []
-	for raw_node in _mode_data.get("nodes", []):
+	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
 			continue
 		var node: Dictionary = raw_node
@@ -306,7 +312,7 @@ func get_tower_nodes() -> Array[Dictionary]:
 
 func get_tower_edges() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for raw_node in _mode_data.get("nodes", []):
+	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
 			continue
 		var node: Dictionary = raw_node
@@ -315,7 +321,7 @@ func get_tower_edges() -> Array[Dictionary]:
 			continue
 		for raw_next in node.get("next", []):
 			result.append({"from": from_id, "to": String(raw_next)})
-	for raw_start in _mode_data.get("nodes", []):
+	for raw_start in _get_active_nodes():
 		if typeof(raw_start) != TYPE_DICTIONARY:
 			continue
 		var start_node: Dictionary = raw_start
@@ -455,8 +461,12 @@ func _resolve_battle_result(winner: String) -> void:
 	_apply_node_rewards(current_node)
 	_mark_node_completed(current_node_id)
 	if String(current_node.get("type", "")) == "boss":
-		_finish_run(true)
-		return
+		var boss_next := _to_string_array(current_node.get("next", []))
+		if boss_next.is_empty():
+			# 最終BOSS：結束本輪
+			_finish_run(true)
+			return
+		# 中間BOSS：繼續進入抽選階段
 	_generate_draft_choices()
 	_run_state["stage"] = "draft"
 
@@ -487,8 +497,11 @@ func _build_battle_payload(node: Dictionary) -> Dictionary:
 	var return_scene := DRAFT_SCENE
 	var return_button := GameText.text("roguelite.battle.return_draft", "Review Draft")
 	if String(node.get("type", "battle")) == "boss":
-		return_scene = TOWN_SCENE
-		return_button = GameText.text("roguelite.battle.return_town", "Return to Town")
+		var boss_next := _to_string_array(node.get("next", []))
+		if boss_next.is_empty():
+			# 最終BOSS：戰勝後返回城鎮
+			return_scene = TOWN_SCENE
+			return_button = GameText.text("roguelite.battle.return_town", "Return to Town")
 	var payload := {
 		"cache_size": profile.get("map_size", [13, 13]),
 		"enemy_unit_ids": profile.get("enemy_unit_ids", []),
@@ -1103,7 +1116,7 @@ func _candidate_cost(unit_id: String) -> int:
 func _rebuild_accessible_nodes() -> void:
 	var completed := _completed_lookup()
 	var max_floor := 0
-	for raw_node in _mode_data.get("nodes", []):
+	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
 			continue
 		var node: Dictionary = raw_node
@@ -1112,7 +1125,7 @@ func _rebuild_accessible_nodes() -> void:
 			max_floor = maxi(max_floor, int(node.get("floor", 0)))
 	var next_floor := max_floor + 1
 	var accessible: Array[String] = []
-	for raw_node in _mode_data.get("nodes", []):
+	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
 			continue
 		var node: Dictionary = raw_node
@@ -1161,7 +1174,7 @@ func _node_status_for_ui(node_id: String, completed: Dictionary, accessible: Dic
 
 func _max_completed_floor(completed: Dictionary) -> int:
 	var max_floor := 0
-	for raw_node in _mode_data.get("nodes", []):
+	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
 			continue
 		var node: Dictionary = raw_node
@@ -1201,7 +1214,7 @@ func _build_obscured_node_description(node: Dictionary, node_type: String) -> St
 	]
 
 func _find_node(node_id: String) -> Dictionary:
-	for raw_node in _mode_data.get("nodes", []):
+	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
 			continue
 		var node: Dictionary = raw_node
@@ -1615,6 +1628,9 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 		"draft_entries": [],
 		"relic_catalog": {},
 		"nodes": [],
+		"tower_generation": {},
+		"theme_arcs": {},
+		"theme_encounters": {},
 	}
 
 	var core_path := String(sources.get("core_tres", DEFAULT_CORE_CONFIG_PATH)).strip_edges()
@@ -1637,6 +1653,337 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 	var nodes_path := String(sources.get("nodes_json", DEFAULT_NODES_PATH)).strip_edges()
 	out["nodes"] = _load_nodes_json(nodes_path)
 
+	var tower_gen_path := String(sources.get("tower_generation_json", DEFAULT_TOWER_GENERATION_PATH)).strip_edges()
+	out["tower_generation"] = _load_json_dictionary(tower_gen_path)
+
+	var theme_arcs_path := String(sources.get("theme_arcs_csv", DEFAULT_THEME_ARCS_CSV_PATH)).strip_edges()
+	out["theme_arcs"] = _load_theme_arcs_csv(theme_arcs_path)
+
+	var theme_encounters_path := String(sources.get("theme_encounters_csv", DEFAULT_THEME_ENCOUNTERS_CSV_PATH)).strip_edges()
+	out["theme_encounters"] = _load_theme_encounters_csv(theme_encounters_path)
+
+	return out
+
+func _get_active_nodes() -> Array:
+	var run_nodes: Variant = _run_state.get("run_nodes", [])
+	if typeof(run_nodes) == TYPE_ARRAY and not (run_nodes as Array).is_empty():
+		return (run_nodes as Array)
+	return _mode_data.get("nodes", [])
+
+func _build_run_nodes() -> void:
+	var fallback_nodes: Variant = _mode_data.get("nodes", [])
+	if typeof(fallback_nodes) != TYPE_ARRAY:
+		_run_state["run_nodes"] = []
+		return
+
+	var tower_gen: Dictionary = _mode_data.get("tower_generation", {})
+	var theme_arcs: Dictionary = _mode_data.get("theme_arcs", {})
+	if tower_gen.is_empty() or theme_arcs.is_empty():
+		_run_state["run_nodes"] = (fallback_nodes as Array).duplicate(true)
+		_run_state["run_theme_ids"] = []
+		return
+
+	var segment_count := maxi(1, int(tower_gen.get("segment_count", 3)))
+	var segment_min := clampi(int(tower_gen.get("segment_size_min", 3)), 2, 8)
+	var segment_max := clampi(int(tower_gen.get("segment_size_max", 4)), segment_min, 8)
+	var total_min := maxi(segment_count * segment_min, int(tower_gen.get("total_nodes_min", 10)))
+	var total_max := maxi(total_min, int(tower_gen.get("total_nodes_max", 12)))
+	var target_total := _rng.randi_range(total_min, total_max)
+	var lane_min := clampi(int(tower_gen.get("lane_min", 2)), 1, 4)
+	var lane_max := clampi(int(tower_gen.get("lane_max", 3)), lane_min, 4)
+	var split_chance := clampi(int(tower_gen.get("split_chance_percent", 88)), 0, 100)
+	var widen_chance := clampi(int(tower_gen.get("widen_chance_percent", 55)), 0, 100)
+	var cross_link_chance := clampi(int(tower_gen.get("cross_link_chance_percent", 12)), 0, 100)
+
+	var segment_lengths := _roll_segment_lengths(segment_count, segment_min, segment_max, target_total)
+	if segment_lengths.is_empty():
+		_run_state["run_nodes"] = (fallback_nodes as Array).duplicate(true)
+		_run_state["run_theme_ids"] = []
+		return
+
+	var run_theme_ids := _select_run_theme_ids(segment_count)
+	if run_theme_ids.size() < segment_count:
+		_run_state["run_nodes"] = (fallback_nodes as Array).duplicate(true)
+		_run_state["run_theme_ids"] = []
+		return
+
+	var nodes: Array[Dictionary] = []
+	var entry_id := String(_mode_data.get("entry_node", "entry"))
+	nodes.append({
+		"id": entry_id,
+		"type": "start",
+		"floor": 0,
+		"x": 0,
+		"y": 0,
+		"prev": [],
+		"next": [],
+	})
+
+	var floor := 1
+	var prev_node_ids: Array[String] = [entry_id]
+	for seg_index in range(segment_lengths.size()):
+		var segment_len := int(segment_lengths[seg_index])
+		var theme_id := String(run_theme_ids[seg_index])
+		var theme_row: Dictionary = theme_arcs.get(theme_id, {}) as Dictionary
+		var segment_x_bias := _rng.randi_range(-1, 1)
+		for step in range(segment_len):
+			var is_boss_step := step >= segment_len - 1
+			if step > 0 and _rng.randi_range(1, 100) <= 35:
+				segment_x_bias = clampi(segment_x_bias + _rng.randi_range(-1, 1), -2, 2)
+			var node_count := 1
+			if not is_boss_step:
+				if step == 0:
+					node_count = lane_max if _rng.randi_range(1, 100) <= widen_chance else lane_min
+					node_count = maxi(2, node_count)
+				else:
+					node_count = clampi(prev_node_ids.size(), lane_min, lane_max)
+					if _rng.randi_range(1, 100) <= widen_chance and node_count < lane_max:
+						node_count += 1
+					if _rng.randi_range(1, 100) > split_chance and node_count > lane_min:
+						node_count -= 1
+				if step >= segment_len - 2:
+					node_count = clampi(node_count, 2, lane_max)
+
+			var current_node_ids: Array[String] = []
+			for lane in range(node_count):
+				var node_type := "boss" if is_boss_step else _pick_segment_node_type(step, segment_len)
+				var node_role := node_type
+				var node_id := "f%02d_%s_%s_%d" % [floor, node_type, theme_id, lane]
+				var battle_profile_id := ""
+				if node_type in ["battle", "elite", "boss"]:
+					battle_profile_id = _pick_profile_for_theme(theme_id, node_role)
+					if node_type == "boss":
+						var theme_boss_profile := String(theme_row.get("boss_profile_id", "")).strip_edges()
+						if theme_boss_profile != "":
+							battle_profile_id = theme_boss_profile
+
+				var title_key := String(theme_row.get("title_key", "roguelite.theme.unknown.title"))
+				var desc_key := String(theme_row.get("desc_key", "roguelite.theme.unknown.desc"))
+				if node_type == "boss":
+					title_key = String(theme_row.get("boss_title_key", title_key))
+					desc_key = String(theme_row.get("boss_desc_key", desc_key))
+
+				var rewards := _build_default_node_rewards(node_type, floor)
+				var soul_job_id := String(theme_row.get("soul_job_id", "")).strip_edges()
+				if node_type == "boss" and soul_job_id != "":
+					rewards["job_soul_id"] = soul_job_id
+					rewards["grant_class_change"] = true
+
+				var prev_ids: Array[String] = []
+				if node_count == 1:
+					for prev_id in prev_node_ids:
+						if prev_id != "" and not prev_ids.has(prev_id):
+							prev_ids.append(prev_id)
+				else:
+					if prev_node_ids.is_empty():
+						prev_ids.append(entry_id)
+					else:
+						var primary_idx := 0
+						if node_count > 1 and prev_node_ids.size() > 1:
+							primary_idx = int(round(float(lane) * float(prev_node_ids.size() - 1) / float(node_count - 1)))
+						primary_idx = clampi(primary_idx, 0, prev_node_ids.size() - 1)
+						var primary_prev := String(prev_node_ids[primary_idx])
+						if primary_prev != "":
+							prev_ids.append(primary_prev)
+						if prev_node_ids.size() > 1 and _rng.randi_range(1, 100) <= cross_link_chance:
+							var secondary_idx := primary_idx + (1 if lane % 2 == 0 else -1)
+							secondary_idx = clampi(secondary_idx, 0, prev_node_ids.size() - 1)
+							if secondary_idx == primary_idx:
+								secondary_idx = primary_idx + (-1 if primary_idx > 0 else 1)
+								secondary_idx = clampi(secondary_idx, 0, prev_node_ids.size() - 1)
+							var secondary_prev := String(prev_node_ids[secondary_idx])
+							if secondary_prev != "" and not prev_ids.has(secondary_prev):
+								prev_ids.append(secondary_prev)
+
+				var node := {
+					"id": node_id,
+					"type": node_type,
+					"floor": floor,
+					"x": _lane_x_for_floor(node_count, lane) + segment_x_bias,
+					"y": floor - 1,
+					"theme_id": theme_id,
+					"theme_arc_index": seg_index + 1,
+					"node_role": node_role,
+					"prev": prev_ids,
+					"next": [],
+					"title_key": title_key,
+					"desc_key": desc_key,
+					"rewards": rewards,
+				}
+				if battle_profile_id != "":
+					node["battle_profile_id"] = battle_profile_id
+				nodes.append(node)
+
+				for prev_id in prev_ids:
+					for idx in range(nodes.size() - 1, -1, -1):
+						var existing: Dictionary = nodes[idx]
+						if String(existing.get("id", "")) != prev_id:
+							continue
+						var next_ids := _to_string_array(existing.get("next", []))
+						if not next_ids.has(node_id):
+							next_ids.append(node_id)
+						existing["next"] = next_ids
+						nodes[idx] = existing
+						break
+
+				current_node_ids.append(node_id)
+
+			prev_node_ids = current_node_ids
+			floor += 1
+
+	_run_state["run_nodes"] = nodes
+	_run_state["run_theme_ids"] = run_theme_ids
+
+func _roll_segment_lengths(segment_count: int, segment_min: int, segment_max: int, target_total: int) -> Array[int]:
+	if segment_count <= 0:
+		return []
+	var lengths: Array[int] = []
+	for _i in range(segment_count):
+		lengths.append(segment_min)
+	var remainder := target_total - (segment_count * segment_min)
+	while remainder > 0:
+		var candidates: Array[int] = []
+		for i in range(lengths.size()):
+			if int(lengths[i]) < segment_max:
+				candidates.append(i)
+		if candidates.is_empty():
+			break
+		var pick_idx := candidates[_rng.randi_range(0, candidates.size() - 1)]
+		lengths[pick_idx] = int(lengths[pick_idx]) + 1
+		remainder -= 1
+	return lengths
+
+func _select_run_theme_ids(segment_count: int) -> Array[String]:
+	var theme_ids: Array[String] = []
+	var catalog: Dictionary = _mode_data.get("theme_arcs", {})
+	for raw_id in catalog.keys():
+		var theme_id := String(raw_id).strip_edges()
+		if theme_id != "":
+			theme_ids.append(theme_id)
+	if theme_ids.is_empty():
+		return []
+
+	var required_ids := _get_required_theme_ids_for_run()
+	var picked: Array[String] = []
+	for required in required_ids:
+		if picked.size() >= segment_count:
+			break
+		if theme_ids.has(required) and not picked.has(required):
+			picked.append(required)
+
+	while picked.size() < segment_count:
+		var candidate := theme_ids[_rng.randi_range(0, theme_ids.size() - 1)]
+		if picked.has(candidate) and theme_ids.size() > segment_count:
+			continue
+		picked.append(candidate)
+	return picked
+
+func _get_required_theme_ids_for_run() -> Array[String]:
+	if EventBus != null and EventBus.has_method("get_roguelite_required_theme_ids"):
+		var raw: Variant = EventBus.get_roguelite_required_theme_ids()
+		return _normalize_string_array(raw)
+	return []
+
+func _lane_x_for_floor(node_count: int, lane: int) -> int:
+	match node_count:
+		1:
+			return 0
+		2:
+			return -2 if lane == 0 else 2
+		3:
+			if lane == 0:
+				return -3
+			if lane == 1:
+				return 0
+			return 3
+		4:
+			if lane == 0:
+				return -4
+			if lane == 1:
+				return -1
+			if lane == 2:
+				return 1
+			return 4
+		_:
+			var center := float(node_count - 1) * 0.5
+			return int(round((float(lane) - center) * 2.0))
+
+func _pick_segment_node_type(step_index: int, segment_len: int) -> String:
+	if step_index >= segment_len - 1:
+		return "boss"
+	if step_index == 0:
+		return "battle"
+	var roll := _rng.randi_range(1, 100)
+	if roll <= 55:
+		return "battle"
+	if roll <= 72:
+		return "elite"
+	if roll <= 86:
+		return "event"
+	return "supply"
+
+func _build_default_node_rewards(node_type: String, floor: int) -> Dictionary:
+	match node_type:
+		"boss":
+			return {"supplies": 14 + floor}
+		"elite":
+			return {"supplies": 9 + int(floor / 2)}
+		"battle":
+			return {"supplies": 7 + int(floor / 3)}
+		"event":
+			return {"supplies": 6 + int(floor / 3)}
+		"supply":
+			return {"supplies": 10 + int(floor / 3)}
+		_:
+			return {"supplies": 6}
+
+func _pick_profile_for_theme(theme_id: String, node_role: String) -> String:
+	var encounters: Dictionary = _mode_data.get("theme_encounters", {})
+	if encounters.has(theme_id):
+		var row: Dictionary = encounters[theme_id] as Dictionary
+		var role_profiles := _to_string_array(row.get(node_role, []))
+		if not role_profiles.is_empty():
+			return role_profiles[_rng.randi_range(0, role_profiles.size() - 1)]
+		var battle_profiles := _to_string_array(row.get("battle", []))
+		if not battle_profiles.is_empty() and node_role in ["battle", "event", "supply"]:
+			return battle_profiles[_rng.randi_range(0, battle_profiles.size() - 1)]
+	match node_role:
+		"elite":
+			return "elite_guard"
+		"boss":
+			return "boss_gate"
+		_:
+			return "opening_skirmish"
+
+func _load_theme_arcs_csv(path: String) -> Dictionary:
+	var arcs: Dictionary = {}
+	for row in _load_csv_rows(path):
+		var theme_id := String(row.get("id", "")).strip_edges().to_lower()
+		if theme_id == "":
+			continue
+		arcs[theme_id] = {
+			"id": theme_id,
+			"title_key": String(row.get("title_key", "")).strip_edges(),
+			"desc_key": String(row.get("desc_key", "")).strip_edges(),
+			"boss_profile_id": String(row.get("boss_profile_id", "")).strip_edges(),
+			"boss_title_key": String(row.get("boss_title_key", "")).strip_edges(),
+			"boss_desc_key": String(row.get("boss_desc_key", "")).strip_edges(),
+			"soul_job_id": String(row.get("soul_job_id", "")).strip_edges().to_lower(),
+		}
+	return arcs
+
+func _load_theme_encounters_csv(path: String) -> Dictionary:
+	var out: Dictionary = {}
+	for row in _load_csv_rows(path):
+		var theme_id := String(row.get("theme_id", "")).strip_edges().to_lower()
+		var node_role := String(row.get("node_role", "battle")).strip_edges().to_lower()
+		if theme_id == "" or node_role == "":
+			continue
+		if not out.has(theme_id):
+			out[theme_id] = {}
+		var per_theme: Dictionary = out[theme_id] as Dictionary
+		per_theme[node_role] = _split_pipe_values(String(row.get("battle_profile_ids", "")))
+		out[theme_id] = per_theme
 	return out
 
 func _load_core_config(path: String) -> Dictionary:
@@ -1841,4 +2188,6 @@ static func _make_empty_run_state() -> Dictionary:
 		"casualty_records": [],
 		"cleared_floors": 0,
 		"runtime_units": {},
+		"run_nodes": [],
+		"run_theme_ids": [],
 	}

@@ -1,0 +1,11 @@
+[remap]
+
+importer="keep"
+type="Raw"
+uid="uid://0b8l1hxx62v3"
+path="res://.godot/imported/roguelite_theme_arcs.csv-keep"
+
+[deps]
+
+source_file="res://resources/roguelite/roguelite_theme_arcs.csv"
+dest_files=["res://.godot/imported/roguelite_theme_arcs.csv-keep"]

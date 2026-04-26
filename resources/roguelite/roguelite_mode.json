@@ -6,6 +6,9 @@
 	"battle_profiles_csv": "res://resources/roguelite/roguelite_battle_profiles.csv",
 	"draft_entries_csv": "res://resources/roguelite/roguelite_draft_entries.csv",
 	"relics_csv": "res://resources/roguelite/roguelite_relics.csv",
-	"nodes_json": "res://resources/roguelite/roguelite_nodes.json"
+	"nodes_json": "res://resources/roguelite/roguelite_nodes.json",
+	"tower_generation_json": "res://resources/roguelite/roguelite_tower_generation.json",
+	"theme_arcs_csv": "res://resources/roguelite/roguelite_theme_arcs.csv",
+	"theme_encounters_csv": "res://resources/roguelite/roguelite_theme_encounters.csv"
   }
 }
