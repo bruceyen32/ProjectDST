@@ -9,32 +9,20 @@ const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 # ── 所有可注入的技能，按職業分組 ──────────────────────────────
 const SKILL_POOL: Dictionary = {
 	"⚔ 戰士": [
-		"warrior_00_slash", "warrior_00_push",
-		"warrior_01_battering_drive", "warrior_02_bulwark_step", "warrior_03_iron_pin",
-		"warrior_04_rampart_hook",    "warrior_05_faultline_cleave", "warrior_06_wall_sentence",
-		"warrior_07_phalanx_exchange","warrior_08_seismic_guard",    "warrior_09_breach_lane",
-		"warrior_10_ember_ram",
+		"warrior_push", "warrior_sweep", "warrior_iron_pin", "warrior_shield_step",
+		"warrior_wall_raise", "warrior_wall_sentence", "warrior_seismic_guard", "warrior_breach_hook",
 	],
 	"🔮 法師": [
-		"mage_00_fireball", "mage_00_rainstorm", "mage_00_thunder_lance", "mage_00_teleport",
-		"mage_01_elemental_surge",    "mage_02_steam_veil",         "mage_03_ice_bridge",
-		"mage_04_delayed_detonation", "mage_05_arc_lens",            "mage_06_frost_parallax",
-		"mage_07_tempest_drop",       "mage_08_cinder_grid",         "mage_09_gravity_well",
-		"mage_10_phase_mortar",
+		"mage_fireball", "mage_thunder_lance", "mage_teleport", "mage_steam_veil",
+		"mage_ice_bridge", "mage_delayed_detonation", "mage_tempest_drop", "mage_phase_mortar",
 	],
 	"🗡 盜賊": [
-		"rogue_00_shadow_stab", "rogue_00_hook_pull",
-		"rogue_01_shadow_exchange",   "rogue_02_wire_trip",          "rogue_03_oil_skate",
-		"rogue_04_vapor_cut",         "rogue_05_chain_drag",          "rogue_06_backline_tax",
-		"rogue_07_glass_step",        "rogue_08_predator_arc",        "rogue_09_static_thread",
-		"rogue_10_night_harvest",
+		"rogue_hook_pull", "rogue_shadow_stab", "rogue_oil_skate", "rogue_chain_drag",
+		"rogue_wire_trip", "rogue_shadow_exchange", "rogue_predator_arc", "rogue_night_harvest",
 	],
 	"✝ 牧師": [
-		"cleric_00_holy_mend", "cleric_00_sanctify_rain",
-		"cleric_01_purifying_spring", "cleric_02_ap_tithe",          "cleric_03_guiding_lift",
-		"cleric_04_consecrated_lane", "cleric_05_burden_transfer",    "cleric_06_vow_of_intercept",
-		"cleric_07_shaded_communion", "cleric_08_clockwork_benediction","cleric_09_last_light",
-		"cleric_10_judgment_exchange",
+		"cleric_holy_mend", "cleric_sanctify_rain", "cleric_ap_tithe", "cleric_guiding_lift",
+		"cleric_consecrated_lane", "cleric_vow_of_intercept", "cleric_clockwork_benediction", "cleric_last_light",
 	],
 }
 

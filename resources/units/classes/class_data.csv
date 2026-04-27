@@ -1,5 +1,5 @@
 id,class_name_key,fallback_class_name,description_key,primary_stat,skill_ids
-warrior,class.warrior.name,Warrior,class.warrior.desc,str,warrior_01_battering_drive
-mage,class.mage.name,Mage,class.mage.desc,int,mage_01_elemental_surge
-rogue,class.rogue.name,Rogue,class.rogue.desc,dex,rogue_01_shadow_exchange
-cleric,class.cleric.name,Cleric,class.cleric.desc,int,cleric_01_purifying_spring
+warrior,class.warrior.name,Warrior,class.warrior.desc,str,warrior_push
+mage,class.mage.name,Mage,class.mage.desc,int,mage_fireball
+rogue,class.rogue.name,Rogue,class.rogue.desc,dex,rogue_shadow_stab
+cleric,class.cleric.name,Cleric,class.cleric.desc,int,cleric_holy_mend

@@ -1,126 +1,37 @@
-id,ap_cost,cooldown_turns,range,area_radius,target_type,effect_pattern,damage_type,base_damage,damage_multiplier,knockback_force,can_target_empty_cell,surface_effect,surface_effect_when_hit
+﻿id,ap_cost,cooldown_turns,range,area_radius,target_type,effect_pattern,damage_type,base_damage,damage_multiplier,knockback_force,can_target_empty_cell,surface_effect,surface_effect_when_hit
 # ── WARRIOR ──────────────────────────────────────────────────────────────
-# slash  lv1→lv2→lv3_a(地表連段) / lv3_b(回AP)
-warrior_00_slash,2,1,1,0,single_enemy,front_sweep_3,physical,0,1.0,0,TRUE,,
-warrior_00_slash_lv2,2,1,1,0,single_enemy,front_sweep_3,physical,0,1.3,0,TRUE,,
-warrior_00_slash_lv3_a,2,1,1,0,single_enemy,front_sweep_3,physical,0,1.3,0,TRUE,fire,
-warrior_00_slash_lv3_b,1,1,1,0,single_enemy,front_sweep_3,physical,0,1.3,0,TRUE,,
-# push  lv1→lv2→lv3_a(更遠擊退) / lv3_b(近戰範圍)
-warrior_00_push,2,2,1,0,single_enemy,single,physical,10,0.5,2,FALSE,,
-warrior_00_push_lv2,2,1,1,0,single_enemy,single,physical,14,0.7,2,FALSE,,
-warrior_00_push_lv3_a,2,1,1,0,single_enemy,single,physical,14,0.7,4,FALSE,,
-warrior_00_push_lv3_b,2,1,1,1,self,single,physical,14,0.7,2,TRUE,,
-# iron_pin  lv1→lv2→lv3_a(射程延伸) / lv3_b(群體定身)
-warrior_03_iron_pin,2,2,1,0,single_enemy,single,physical,18,0.6,0,FALSE,,
-warrior_03_iron_pin_lv2,2,2,2,0,single_enemy,single,physical,22,0.7,0,FALSE,,
-warrior_03_iron_pin_lv3_a,2,2,3,0,single_enemy,single,physical,22,0.7,0,FALSE,,
-warrior_03_iron_pin_lv3_b,3,3,1,0,single_enemy,front_sweep_3,physical,22,0.7,0,FALSE,,
-# wall_sentence  lv1→lv2→lv3_a(感電地表) / lv3_b(AP回收)
-warrior_06_wall_sentence,3,3,1,0,single_enemy,single,physical,40,1.1,1,FALSE,,
-warrior_06_wall_sentence_lv2,3,2,1,0,single_enemy,single,physical,50,1.2,1,FALSE,,
-warrior_06_wall_sentence_lv3_a,3,2,1,0,single_enemy,single,lightning,50,1.2,1,FALSE,,lightning
-warrior_06_wall_sentence_lv3_b,2,2,1,0,single_enemy,single,physical,50,1.2,1,FALSE,,
-# seismic_guard  lv1→lv2→lv3_a(火爆) / lv3_b(更大範圍)
-warrior_08_seismic_guard,2,3,1,1,self,single,physical,18,0.5,1,TRUE,,
-warrior_08_seismic_guard_lv2,2,2,1,1,self,single,physical,22,0.6,1,TRUE,,
-warrior_08_seismic_guard_lv3_a,2,2,1,1,self,single,fire,22,0.6,1,TRUE,fire,fire
-warrior_08_seismic_guard_lv3_b,2,2,1,2,self,single,physical,22,0.6,1,TRUE,,
-# ember_ram  lv1→lv2→lv3_a(範圍引爆) / lv3_b(燃燒延長)
-warrior_10_ember_ram,3,4,1,0,single_enemy,single,fire,26,0.9,2,FALSE,fire,fire
-warrior_10_ember_ram_lv2,3,3,1,0,single_enemy,single,fire,32,1.0,2,FALSE,fire,fire
-warrior_10_ember_ram_lv3_a,3,3,1,1,self,single,fire,32,1.0,2,TRUE,fire,fire
-warrior_10_ember_ram_lv3_b,3,3,1,0,single_enemy,single,fire,32,1.0,3,FALSE,fire,fire
+warrior_push,2,2,1,0,single_enemy,single,physical,10,0.5,2,FALSE,,
+warrior_sweep,2,1,1,0,single_enemy,front_sweep_3,physical,0,1.0,0,TRUE,,
+warrior_iron_pin,2,2,1,0,single_enemy,single,physical,18,0.6,0,FALSE,,
+warrior_shield_step,2,2,1,0,single_ally,single,physical,0,0.0,0,FALSE,,
+warrior_wall_raise,2,3,1,0,area,single,physical,0,0.0,0,TRUE,,
+warrior_wall_sentence,3,3,1,0,single_enemy,single,physical,40,1.1,1,FALSE,,
+warrior_seismic_guard,2,3,0,1,self,single,physical,18,0.5,1,TRUE,,
+warrior_breach_hook,2,2,3,0,single_enemy,single,physical,8,0.5,-3,FALSE,,
 # ── MAGE ─────────────────────────────────────────────────────────────────
-# fireball  lv1→lv2→lv3_a(油汙引爆) / lv3_b(連鎖雷)
-mage_00_fireball,3,2,4,1,area,single,fire,35,0.8,0,TRUE,fire,
-mage_00_fireball_lv2,3,2,5,1,area,single,fire,44,0.9,0,TRUE,fire,
-mage_00_fireball_lv3_a,3,2,5,1,area,single,fire,44,0.9,0,TRUE,fire,fire
-mage_00_fireball_lv3_b,3,2,5,1,area,single,lightning,44,0.9,0,TRUE,,lightning
-# thunder_lance  lv1→lv2→lv3_a(感電水域更強) / lv3_b(拉近目標)
-mage_00_thunder_lance,3,3,6,0,line,single,lightning,24,0.75,0,TRUE,,
-mage_00_thunder_lance_lv2,3,2,6,0,line,single,lightning,30,0.85,0,TRUE,,lightning
-mage_00_thunder_lance_lv3_a,3,2,6,0,line,single,lightning,30,0.85,0,TRUE,,lightning
-mage_00_thunder_lance_lv3_b,3,2,5,0,line,single,lightning,30,0.85,-2,TRUE,,lightning
-# teleport  lv1→lv2→lv3_a(更大範圍) / lv3_b(傳送後推擠)
-mage_00_teleport,3,4,5,0,single,single,physical,0,0,0,FALSE,,
-mage_00_teleport_lv2,3,3,6,0,single,single,physical,0,0,0,FALSE,,
-mage_00_teleport_lv3_a,3,3,8,0,single,single,physical,0,0,0,FALSE,,
-mage_00_teleport_lv3_b,3,3,6,1,single,single,physical,0,0,2,FALSE,,
-# cinder_grid  lv1→lv2→lv3_a(油汙轉火) / lv3_b(十字更大)
-mage_08_cinder_grid,2,2,5,1,area,single,fire,10,0.4,0,TRUE,fire,
-mage_08_cinder_grid_lv2,2,2,5,1,area,single,fire,14,0.5,0,TRUE,fire,
-mage_08_cinder_grid_lv3_a,2,2,5,1,area,single,fire,14,0.5,0,TRUE,fire,fire
-mage_08_cinder_grid_lv3_b,2,2,6,2,area,single,fire,14,0.5,0,TRUE,fire,
-# tempest_drop  lv1→lv2→lv3_a(更大AOE) / lv3_b(水域強化)
-mage_07_tempest_drop,3,3,6,1,area,single,lightning,32,0.95,0,TRUE,,lightning
-mage_07_tempest_drop_lv2,3,3,7,1,area,single,lightning,40,1.0,0,TRUE,,lightning
-mage_07_tempest_drop_lv3_a,3,3,7,2,area,single,lightning,40,1.0,0,TRUE,,lightning
-mage_07_tempest_drop_lv3_b,3,3,7,1,area,single,lightning,50,1.1,0,TRUE,,lightning
-# phase_mortar  lv1→lv2→lv3_a(更遠射程) / lv3_b(火焰地表)
-mage_10_phase_mortar,4,4,7,1,area,single,fire,42,1.15,0,TRUE,,
-mage_10_phase_mortar_lv2,4,3,7,1,area,single,fire,52,1.2,0,TRUE,,
-mage_10_phase_mortar_lv3_a,4,3,9,1,area,single,fire,52,1.2,0,TRUE,,
-mage_10_phase_mortar_lv3_b,4,3,7,1,area,single,fire,52,1.2,0,TRUE,fire,fire
+mage_fireball,3,2,4,1,area,single,fire,35,0.8,0,TRUE,fire,
+mage_thunder_lance,3,3,6,0,line,single,lightning,24,0.75,0,TRUE,,
+mage_teleport,3,4,5,0,single,single,physical,0,0,0,FALSE,,
+mage_steam_veil,2,2,4,1,area,single,physical,0,0,0,TRUE,water,
+mage_ice_bridge,2,3,4,0,line,single,physical,0,0,0,TRUE,,
+mage_delayed_detonation,2,3,5,0,area,single,physical,0,0,0,TRUE,,
+mage_tempest_drop,3,3,6,1,area,single,lightning,32,0.95,0,TRUE,,lightning
+mage_phase_mortar,4,4,7,1,area,single,fire,42,1.15,0,TRUE,,
 # ── ROGUE ─────────────────────────────────────────────────────────────────
-# shadow_stab  lv1→lv2→lv3_a(AP回收) / lv3_b(流血)
-rogue_00_shadow_stab,2,1,1,0,single_enemy,single,physical,8,1.3,0,FALSE,,
-rogue_00_shadow_stab_lv2,2,1,1,0,single_enemy,single,physical,10,1.5,0,FALSE,,
-rogue_00_shadow_stab_lv3_a,1,1,1,0,single_enemy,single,physical,10,1.5,0,FALSE,,
-rogue_00_shadow_stab_lv3_b,2,1,1,0,single_enemy,single,physical,10,1.5,0,FALSE,,
-# hook_pull  lv1→lv2→lv3_a(更長射程) / lv3_b(感電地表)
-rogue_00_hook_pull,2,2,3,0,single_enemy,single,physical,8,0.6,-2,FALSE,,
-rogue_00_hook_pull_lv2,2,2,4,0,single_enemy,single,physical,12,0.7,-2,FALSE,,
-rogue_00_hook_pull_lv3_a,2,2,5,0,single_enemy,single,physical,12,0.7,-3,FALSE,,
-rogue_00_hook_pull_lv3_b,2,2,4,0,single_enemy,single,lightning,12,0.7,-2,FALSE,,lightning
-# chain_drag  lv1→lv2→lv3_a(更強拉近) / lv3_b(地表鋪設)
-rogue_05_chain_drag,2,2,4,0,line,single,physical,12,0.5,-2,FALSE,,
-rogue_05_chain_drag_lv2,2,2,4,0,line,single,physical,16,0.6,-2,FALSE,,
-rogue_05_chain_drag_lv3_a,2,2,4,0,line,single,physical,16,0.6,-3,FALSE,,
-rogue_05_chain_drag_lv3_b,2,2,4,0,line,single,physical,16,0.6,-2,FALSE,oil,
-# oil_skate  lv1→lv2→lv3_a(滑行更遠) / lv3_b(鋪設油汙)
-rogue_03_oil_skate,1,1,0,0,self,single,physical,0,0.0,0,TRUE,,
-rogue_03_oil_skate_lv2,1,1,0,0,self,single,physical,0,0.0,0,TRUE,,
-rogue_03_oil_skate_lv3_a,1,1,0,0,self,single,physical,0,0.0,0,TRUE,,
-rogue_03_oil_skate_lv3_b,1,1,0,0,self,single,physical,0,0.0,0,TRUE,oil,
-# predator_arc  lv1→lv2→lv3_a(流血) / lv3_b(擊退+撞牆)
-rogue_08_predator_arc,3,3,1,0,single_enemy,front_sweep_3,physical,34,1.05,0,FALSE,,
-rogue_08_predator_arc_lv2,3,2,1,0,single_enemy,front_sweep_3,physical,42,1.15,0,FALSE,,
-rogue_08_predator_arc_lv3_a,3,2,1,0,single_enemy,front_sweep_3,physical,42,1.15,0,FALSE,,
-rogue_08_predator_arc_lv3_b,3,2,1,0,single_enemy,front_sweep_3,physical,42,1.15,1,FALSE,,
-# night_harvest  lv1→lv2→lv3_a(AP回收更多) / lv3_b(轉火系終結)
-rogue_10_night_harvest,3,4,1,0,single_enemy,single,physical,44,1.2,0,FALSE,,
-rogue_10_night_harvest_lv2,3,3,1,0,single_enemy,single,physical,54,1.3,0,FALSE,,
-rogue_10_night_harvest_lv3_a,2,3,1,0,single_enemy,single,physical,54,1.3,0,FALSE,,
-rogue_10_night_harvest_lv3_b,3,3,1,0,single_enemy,single,fire,54,1.3,0,FALSE,,fire
+rogue_hook_pull,2,2,3,0,single_enemy,single,physical,8,0.6,-2,FALSE,,
+rogue_shadow_stab,2,1,1,0,single_enemy,single,physical,8,1.3,0,FALSE,,
+rogue_oil_skate,1,1,0,0,self,single,physical,0,0.0,0,TRUE,oil,
+rogue_chain_drag,2,2,4,0,line,single,physical,12,0.5,-2,FALSE,,
+rogue_wire_trip,2,2,4,0,line,single,physical,0,0,0,TRUE,,
+rogue_shadow_exchange,2,3,4,0,single,single,physical,0,0,0,FALSE,,
+rogue_predator_arc,3,3,1,0,single_enemy,front_sweep_3,physical,34,1.05,0,FALSE,,
+rogue_night_harvest,3,4,1,0,single_enemy,single,physical,44,1.2,0,FALSE,,
 # ── CLERIC ────────────────────────────────────────────────────────────────
-# holy_mend  lv1→lv2→lv3_a(水域鋪設) / lv3_b(AP回補)
-cleric_00_holy_mend,2,2,4,0,single_ally,single,heal,18,0.45,0,FALSE,,
-cleric_00_holy_mend_lv2,2,1,4,0,single_ally,single,heal,24,0.55,0,FALSE,,
-cleric_00_holy_mend_lv3_a,2,1,4,0,single_ally,single,heal,24,0.55,0,FALSE,water,
-cleric_00_holy_mend_lv3_b,1,1,4,0,single_ally,single,heal,24,0.55,0,FALSE,,
-# sanctify_rain  lv1→lv2→lv3_a(更大範圍) / lv3_b(雷轉)
-cleric_00_sanctify_rain,3,3,4,1,area,single,heal,10,0.3,0,TRUE,water,water
-cleric_00_sanctify_rain_lv2,3,2,4,1,area,single,heal,14,0.4,0,TRUE,water,water
-cleric_00_sanctify_rain_lv3_a,3,2,5,2,area,single,heal,14,0.4,0,TRUE,water,water
-cleric_00_sanctify_rain_lv3_b,3,2,4,1,area,single,lightning,14,0.4,0,TRUE,,lightning
-# guiding_lift  lv1→lv2→lv3_a(更遠救援) / lv3_b(拉近+治療)
-cleric_03_guiding_lift,2,2,3,0,single_ally,single,heal,14,0.35,-2,FALSE,,
-cleric_03_guiding_lift_lv2,2,2,4,0,single_ally,single,heal,18,0.4,-2,FALSE,,
-cleric_03_guiding_lift_lv3_a,2,2,5,0,single_ally,single,heal,18,0.4,-3,FALSE,,
-cleric_03_guiding_lift_lv3_b,2,2,4,0,single_ally,single,heal,24,0.5,-2,FALSE,water,
-# ap_tithe  lv1→lv2→lv3_a(更大射程) / lv3_b(自身代價降低)
-cleric_02_ap_tithe,1,2,3,0,single_ally,single,heal,0,0.0,0,FALSE,,
-cleric_02_ap_tithe_lv2,1,2,4,0,single_ally,single,heal,0,0.0,0,FALSE,,
-cleric_02_ap_tithe_lv3_a,1,2,5,0,single_ally,single,heal,0,0.0,0,FALSE,,
-cleric_02_ap_tithe_lv3_b,0,2,4,0,single_ally,single,heal,0,0.0,0,FALSE,,
-# clockwork_benediction  lv1→lv2→lv3_a(連鎖更多) / lv3_b(感電地表)
-cleric_08_clockwork_benediction,3,4,4,1,area,single,heal,20,0.5,0,TRUE,,
-cleric_08_clockwork_benediction_lv2,3,3,4,1,area,single,heal,26,0.6,0,TRUE,,
-cleric_08_clockwork_benediction_lv3_a,3,3,5,1,area,single,heal,26,0.6,0,TRUE,,
-cleric_08_clockwork_benediction_lv3_b,3,3,4,1,area,single,lightning,26,0.6,0,TRUE,,lightning
-# last_light  lv1→lv2→lv3_a(射程延伸) / lv3_b(免死氣泡)
-cleric_09_last_light,2,4,5,0,single_ally,single,heal,36,0.7,-1,FALSE,,
-cleric_09_last_light_lv2,2,3,5,0,single_ally,single,heal,46,0.8,-1,FALSE,,
-cleric_09_last_light_lv3_a,2,3,7,0,single_ally,single,heal,46,0.8,-1,FALSE,,
-cleric_09_last_light_lv3_b,2,3,5,0,single_ally,single,heal,60,0.8,-1,FALSE,,
-cleric_10_judgment_exchange,3,4,4,0,single_enemy,single,heal,28,0.35,0,FALSE,water,
+cleric_holy_mend,2,2,4,0,single_ally,single,heal,18,0.45,0,FALSE,,
+cleric_sanctify_rain,3,3,4,1,area,single,heal,10,0.3,0,TRUE,water,water
+cleric_ap_tithe,1,2,3,0,single_ally,single,heal,0,0.0,0,FALSE,,
+cleric_guiding_lift,2,2,3,0,single_ally,single,heal,14,0.35,-2,FALSE,,
+cleric_consecrated_lane,2,3,4,0,line,single,heal,0,0,0,TRUE,,holy
+cleric_vow_of_intercept,2,2,3,0,single_ally,single,heal,0,0,0,FALSE,,
+cleric_clockwork_benediction,3,4,4,1,area,single,heal,20,0.5,0,TRUE,,
+cleric_last_light,2,4,5,0,single_ally,single,heal,36,0.7,-1,FALSE,,

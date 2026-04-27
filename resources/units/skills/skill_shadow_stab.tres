@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 skill_name = ""
-skill_name_key = "skill.rogue_00_shadow_stab.name"
+skill_name_key = "skill.rogue_shadow_stab.name"
 description = ""
-description_key = "skill.rogue_00_shadow_stab.desc"
+description_key = "skill.rogue_shadow_stab.desc"
 ap_cost = 2
 range = 1
 area_radius = 0

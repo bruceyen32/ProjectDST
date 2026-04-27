@@ -2,16 +2,15 @@
 extends RefCounted
 
 const SKILL_PATHS := {
-	"warrior_00_slash": "res://resources/units/skills/skill_slash.tres",
-	"warrior_00_push": "res://resources/units/skills/skill_push.tres",
-	"mage_00_fireball": "res://resources/units/skills/skill_fireball.tres",
-	"mage_00_rainstorm": "res://resources/units/skills/skill_rainstorm.tres",
-	"mage_00_thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
-	"mage_00_teleport": "res://resources/units/skills/skill_teleport.tres",
-	"rogue_00_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
-	"rogue_00_hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
-	"cleric_00_holy_mend": "res://resources/units/skills/skill_holy_mend.tres",
-	"cleric_00_sanctify_rain": "res://resources/units/skills/skill_sanctify_rain.tres",
+	"warrior_sweep": "res://resources/units/skills/skill_slash.tres",
+	"warrior_push": "res://resources/units/skills/skill_push.tres",
+	"mage_fireball": "res://resources/units/skills/skill_fireball.tres",
+	"mage_thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
+	"mage_teleport": "res://resources/units/skills/skill_teleport.tres",
+	"rogue_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
+	"rogue_hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
+	"cleric_holy_mend": "res://resources/units/skills/skill_holy_mend.tres",
+	"cleric_sanctify_rain": "res://resources/units/skills/skill_sanctify_rain.tres",
 }
 
 const SKILL_DATA_CSV := "res://resources/units/skills/skill_data.csv"

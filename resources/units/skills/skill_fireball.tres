@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 skill_name = ""
-skill_name_key = "skill.mage_00_fireball.name"
+skill_name_key = "skill.mage_fireball.name"
 description = ""
-description_key = "skill.mage_00_fireball.desc"
+description_key = "skill.mage_fireball.desc"
 ap_cost = 3
 range = 4
 area_radius = 1

@@ -822,6 +822,9 @@ func _entry_is_eligible(entry: Dictionary) -> bool:
 		var bonus_skill_ids: Array = state.get("bonus_skill_ids", [])
 		if bonus_skill_ids.has(skill_id):
 			return false
+		# Treat lv1/lv2/lv3 variants as the same family to avoid resurfacing old base cards.
+		if _has_skill_family_owned(bonus_skill_ids, skill_id):
+			return false
 	if effect_type == "upgrade_skill":
 		var base_skill_id := String(effect.get("base_skill_id", "")).strip_edges().to_lower()
 		var new_skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
@@ -859,7 +862,7 @@ func _apply_draft_effect(choice: Dictionary) -> void:
 			if skill_target != "" and skill_id != "":
 				var state: Dictionary = _get_party_unit_state(skill_target)
 				var skills: Array = state.get("bonus_skill_ids", [])
-				if not skills.has(skill_id):
+				if not skills.has(skill_id) and not _has_skill_family_owned(skills, skill_id):
 					skills.append(skill_id)
 					state["bonus_skill_ids"] = skills
 					(_run_state["party_unit_states"] as Dictionary)[skill_target] = state
@@ -926,6 +929,27 @@ func _normalize_string_array(raw: Variant) -> Array[String]:
 		if text != "":
 			out.append(text)
 	return out
+
+func _skill_family_id(skill_id: String) -> String:
+	var sid := skill_id.strip_edges().to_lower()
+	if sid == "":
+		return ""
+	var lv_idx := sid.find("_lv")
+	if lv_idx <= 0:
+		return sid
+	return sid.substr(0, lv_idx)
+
+func _has_skill_family_owned(skill_ids: Array, candidate_skill_id: String) -> bool:
+	var candidate_family := _skill_family_id(candidate_skill_id)
+	if candidate_family == "":
+		return false
+	for raw_owned in skill_ids:
+		var owned_skill_id := String(raw_owned).strip_edges().to_lower()
+		if owned_skill_id == "":
+			continue
+		if _skill_family_id(owned_skill_id) == candidate_family:
+			return true
+	return false
 
 func _get_relic_definition(relic_id: String) -> Dictionary:
 	var rid := relic_id.strip_edges().to_lower()

@@ -60,14 +60,10 @@ var _counter_rounds_by_unit: Dictionary = {}
 var _damage_transfer_target_by_guardian: Dictionary = {}
 var _damage_transfer_rounds_by_guardian: Dictionary = {}
 
-const SKILL_WARRIOR_01_BATTERING_DRIVE := "skill.warrior_01_battering_drive.name"
-const SKILL_WARRIOR_02_BULWARK_STEP := "skill.warrior_02_bulwark_step.name"
-const SKILL_WARRIOR_03_IRON_PIN := "skill.warrior_03_iron_pin.name"
-const SKILL_WARRIOR_05_FAULTLINE_CLEAVE := "skill.warrior_05_faultline_cleave.name"
-const SKILL_WARRIOR_06_WALL_SENTENCE := "skill.warrior_06_wall_sentence.name"
-const SKILL_WARRIOR_07_PHALANX_EXCHANGE := "skill.warrior_07_phalanx_exchange.name"
-const SKILL_WARRIOR_08_SEISMIC_GUARD := "skill.warrior_08_seismic_guard.name"
-const SKILL_WARRIOR_10_EMBER_RAM := "skill.warrior_10_ember_ram.name"
+const SKILL_WARRIOR_IRON_PIN := "skill.warrior_iron_pin.name"
+const SKILL_WARRIOR_WALL_SENTENCE := "skill.warrior_wall_sentence.name"
+const SKILL_WARRIOR_SHIELD_STEP := "skill.warrior_shield_step.name"
+const SKILL_WARRIOR_SEISMIC_GUARD := "skill.warrior_seismic_guard.name"
 
 const STATUS_DAMAGE_BLEED := 10
 const STATUS_DAMAGE_BURNING := 12
@@ -681,16 +677,16 @@ func _handle_skill_select(cell: Vector2i) -> void:
 # ═══════════════════════════════════════════════════════════════
 
 func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
-	if _is_skill_key(skill, SKILL_WARRIOR_07_PHALANX_EXCHANGE):
+	if _is_skill_key(skill, SKILL_WARRIOR_SHIELD_STEP):
 		await _execute_warrior_phalanx_exchange(caster, skill, target_cell)
 		return
-	if _is_skill_key(skill, SKILL_WARRIOR_08_SEISMIC_GUARD):
+	if _is_skill_key(skill, SKILL_WARRIOR_SEISMIC_GUARD):
 		_apply_status_rounds(_counter_rounds_by_unit, caster, 1)
 		caster.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
 
 	var affected_cells: Array = _get_skill_affected_cells(caster, skill, target_cell)
 
-	if skill.skill_name_key == "skill.mage_00_fireball.name":
+	if skill.skill_name_key == "skill.mage_fireball.name":
 		await _play_projectile(
 			iso_grid.cell_to_world(caster.grid_pos),
 			iso_grid.cell_to_world(target_cell),
@@ -716,7 +712,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 		if not oil_blocks_processed.is_empty() or steam_changed:
 			iso_grid.draw_base_map()  # 刷新渲染
 
-	if skill.skill_name_key == "skill.mage_00_thunder_lance.name":
+	if skill.skill_name_key == "skill.mage_thunder_lance.name":
 		var electrified_any = _electrify_connected_waters(affected_cells)
 		if electrified_any:
 			iso_grid.draw_base_map()
@@ -736,21 +732,14 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 			if target.data.team == caster.data.team:
 				var heal_amt = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
 				target.heal(heal_amt)
-				if _is_skill_key(skill, SKILL_WARRIOR_02_BULWARK_STEP):
-					_apply_status_rounds(_guard_rounds_by_unit, target, 1)
-					target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
-					if _can_displace_target(target):
-						await _apply_knockback(target, caster.grid_pos, -1)
 		else:
 			# 攻擊：只對敵方生效
 			if target.data.team != caster.data.team:
-				if _is_skill_key(skill, SKILL_WARRIOR_06_WALL_SENTENCE) and not _is_unit_adjacent_to_wall(target.grid_pos):
+				if _is_skill_key(skill, SKILL_WARRIOR_WALL_SENTENCE) and not _is_unit_adjacent_to_wall(target.grid_pos):
 					continue
 				var dmg = int(skill.base_damage + caster.data.get_effective_attack() * skill.damage_multiplier)
 				var hit_result: Dictionary = await _apply_combat_damage(caster, target, dmg, skill.knockback_force != 0)
 				var displaced_target = hit_result.get("final_target", target)
-				if skill.skill_name_key == "skill.mage_00_rainstorm.name" and target.has_method("apply_wet"):
-					target.apply_wet(3)
 				_apply_warrior_on_hit_status(caster, skill, displaced_target)
 				# 擊退效果
 				if skill.knockback_force != 0 and is_instance_valid(displaced_target) and _can_displace_target(displaced_target):
@@ -868,7 +857,7 @@ func _has_skill_target_line_of_sight(caster, skill, target_cell: Vector2i) -> bo
 	return iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, target_cell)
 
 func _is_teleport_skill(skill) -> bool:
-	return skill != null and skill.skill_name_key == "skill.mage_00_teleport.name"
+	return skill != null and skill.skill_name_key == "skill.mage_teleport.name"
 
 func _get_teleportable_unit_cells(caster, skill) -> Array:
 	var cells: Array = []
@@ -893,8 +882,6 @@ func _get_skill_affected_cells(caster, skill, target_cell: Vector2i) -> Array:
 		return _get_line_skill_cells(caster.grid_pos, target_cell, skill.range)
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
 		return _get_front_sweep_cells(caster.grid_pos, target_cell)
-	if skill.skill_name_key == "skill.mage_00_rainstorm.name":
-		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)
 	if skill.area_radius > 0:
 		return iso_grid.get_cells_in_range_8(target_cell, skill.area_radius, 0)
 	return [target_cell]
@@ -1256,29 +1243,13 @@ func _can_displace_target(target) -> bool:
 func _apply_warrior_on_hit_status(_caster, skill, target) -> void:
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return
-	if _is_skill_key(skill, SKILL_WARRIOR_01_BATTERING_DRIVE):
-		_apply_status_rounds(_off_balance_rounds_by_unit, target, 1)
-		target.show_status_text(GameText.text("battle.status.off_balance", "Off Balance"), Color(1.0, 0.82, 0.5, 1.0))
-		return
-	if _is_skill_key(skill, SKILL_WARRIOR_03_IRON_PIN):
+	if _is_skill_key(skill, SKILL_WARRIOR_IRON_PIN):
 		_apply_status_rounds(_root_rounds_by_unit, target, 1)
 		target.show_status_text(GameText.text("battle.status.root", "Root"), Color(1.0, 0.75, 0.52, 1.0))
 		return
-	if _is_skill_key(skill, SKILL_WARRIOR_05_FAULTLINE_CLEAVE):
-		_apply_status_rounds(_bleed_rounds_by_unit, target, 1)
-		target.show_status_text(GameText.text("battle.status.bleed", "Bleed"), Color(1.0, 0.55, 0.55, 1.0))
-		return
-	if _is_skill_key(skill, SKILL_WARRIOR_06_WALL_SENTENCE):
+	if _is_skill_key(skill, SKILL_WARRIOR_WALL_SENTENCE):
 		_apply_status_rounds(_stun_rounds_by_unit, target, 1)
 		target.show_status_text(GameText.text("battle.status.stun", "Stun"), Color(1.0, 0.93, 0.52, 1.0))
-		return
-	if _is_skill_key(skill, SKILL_WARRIOR_10_EMBER_RAM):
-		_apply_status_rounds(_burning_rounds_by_unit, target, 2)
-		target.show_status_text(GameText.text("battle.status.burn", "Burn"), Color(1.0, 0.62, 0.28, 1.0))
-		return
-	if _is_skill_key(skill, SKILL_WARRIOR_02_BULWARK_STEP):
-		_apply_status_rounds(_guard_rounds_by_unit, target, 1)
-		target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
 		return
 
 func _is_skill_key(skill, key: String) -> bool:
