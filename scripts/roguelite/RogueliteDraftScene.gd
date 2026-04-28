@@ -4,40 +4,262 @@ extends Control
 
 const TOWER_SCENE := "res://scenes/roguelite/RogueliteTowerScene.tscn"
 const DraftCardScene = preload("res://scenes/roguelite/RogueliteDraftCard.tscn")
+const DraftSkillDropSlotScene = preload("res://scenes/roguelite/DraftSkillDropSlot.tscn")
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _choice_row: HBoxContainer = %ChoiceRow
+@onready var _party_title_label: Label = %PartyTitleLabel
+@onready var _party_skill_row: HBoxContainer = %PartySkillRow
+@onready var _passive_title_label: Label = %PassiveTitleLabel
+@onready var _passive_section: PanelContainer = %PassiveSection
+@onready var _passive_list: HFlowContainer = %PassiveList
 @onready var _status_label: Label = %StatusLabel
+@onready var _abandon_button: Button = %AbandonButton
+@onready var _confirm_button: Button = %ConfirmButton
+@onready var _reselect_button: Button = %ReselectButton
+@onready var _overwrite_dialog: ConfirmationDialog = %OverwriteDialog
+
+var _pending_overwrite_request := {
+	"choice_id": "",
+	"unit_id": "",
+	"slot_index": -1,
+}
+var _awaiting_confirm: bool = false
+var _draft_snapshot: Dictionary = {}
+var _initial_picks_remaining: int = 0
 
 func _ready() -> void:
 	_title_label.text = GameText.text("roguelite.draft.title", "Post-floor Draft")
+	_party_title_label.text = GameText.text("roguelite.draft.party_slots_title", "Unit Skill Slots")
+	_passive_title_label.text = GameText.text("roguelite.draft.selected_passives", "Selected Team Passives")
+	_overwrite_dialog.title = GameText.text("roguelite.draft.overwrite_title", "Replace Skill?")
+	_overwrite_dialog.ok_button_text = GameText.text("common.yes", "Yes")
+	_abandon_button.text = GameText.text("roguelite.draft.abandon", "Abandon")
+	_confirm_button.text = GameText.text("roguelite.draft.confirm", "Confirm")
+	_reselect_button.text = GameText.text("roguelite.draft.reselect", "Reselect")
+	_abandon_button.pressed.connect(_on_abandon_pressed)
+	_confirm_button.pressed.connect(_on_confirm_pressed)
+	_reselect_button.pressed.connect(_on_reselect_pressed)
+	var cancel_btn := _overwrite_dialog.get_cancel_button()
+	if cancel_btn != null:
+		cancel_btn.text = GameText.text("common.no", "No")
+	_overwrite_dialog.confirmed.connect(_on_overwrite_confirmed)
+	_overwrite_dialog.canceled.connect(_on_overwrite_canceled)
+	if _passive_section != null and _passive_section.has_signal("passive_choice_dropped"):
+		_passive_section.connect("passive_choice_dropped", Callable(self, "_on_passive_choice_dropped"))
+	_draft_snapshot = RogueliteRun.get_draft_selection_snapshot()
+	_initial_picks_remaining = RogueliteRun.get_draft_picks_remaining()
 	_refresh()
 
 func _refresh() -> void:
+	if not _awaiting_confirm:
+		_status_label.text = ""
 	for child in _choice_row.get_children():
 		child.queue_free()
 	var picks_remaining: int = RogueliteRun.get_draft_picks_remaining()
 	if picks_remaining > 1:
-		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_pick2", "Pick 2 from 5.")
+		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_drag_pick2", "Pick 2 from 5. Drag skill cards to unit slots, and drag passive cards to the passive panel.")
 	else:
-		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_pick1", "Pick 1 more.")
+		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_drag_pick1", "Pick 1 more. Drag skill cards to unit slots, and drag passive cards to the passive panel.")
 	for choice in RogueliteRun.get_draft_choices():
 		var card = DraftCardScene.instantiate()
 		card.choice_selected.connect(_on_choice_selected)
 		_choice_row.add_child(card)
 		card.bind(choice)
-	if _choice_row.get_child_count() == 0:
+	_refresh_party_skill_row()
+	_refresh_passive_list()
+	_update_action_buttons()
+	if _choice_row.get_child_count() == 0 and not _awaiting_confirm:
 		_status_label.text = GameText.text("roguelite.draft.empty", "No draft choices are waiting.")
+
+func _refresh_party_skill_row() -> void:
+	for child in _party_skill_row.get_children():
+		child.queue_free()
+
+	for row in RogueliteRun.get_draft_party_skill_rows():
+		var unit_id := String(row.get("unit_id", ""))
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 0)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_party_skill_row.add_child(card)
+
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 6)
+		card.add_child(content)
+
+		var name_label := Label.new()
+		name_label.text = String(row.get("name", unit_id))
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.add_theme_font_size_override("font_size", 13)
+		content.add_child(name_label)
+
+		var slots_row := HBoxContainer.new()
+		slots_row.add_theme_constant_override("separation", 6)
+		content.add_child(slots_row)
+
+		for slot in row.get("skill_slots", []):
+			if typeof(slot) != TYPE_DICTIONARY:
+				continue
+			var slot_data: Dictionary = slot
+			var slot_node = DraftSkillDropSlotScene.instantiate()
+			slot_node.draft_choice_dropped.connect(_on_skill_slot_dropped)
+			slot_node.setup(
+				unit_id,
+				int(slot_data.get("slot_index", 0)),
+				String(slot_data.get("skill_id", "")),
+				String(slot_data.get("skill_name", "")),
+				String(slot_data.get("class_id", ""))
+			)
+			slots_row.add_child(slot_node)
+
+func _refresh_passive_list() -> void:
+	for child in _passive_list.get_children():
+		child.queue_free()
+
+	var passives: Array = RogueliteRun.get_selected_passive_rows()
+	if passives.is_empty():
+		var empty := Label.new()
+		empty.text = GameText.text("roguelite.draft.passive_none", "No passive selected yet.")
+		empty.modulate = Color(0.65, 0.68, 0.72, 1.0)
+		empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_passive_list.add_child(empty)
+		return
+
+	for raw_row in passives:
+		if typeof(raw_row) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = raw_row
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(160, 0)
+		card.tooltip_text = String(row.get("description", ""))
+		_passive_list.add_child(card)
+
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 2)
+		card.add_child(content)
+
+		var label := Label.new()
+		label.text = String(row.get("title", String(row.get("id", ""))))
+		label.add_theme_font_size_override("font_size", 11)
+		label.modulate = Color(0.93, 0.9, 0.74, 1.0)
+		content.add_child(label)
 
 func _on_choice_selected(choice_id: String) -> void:
 	var result: Dictionary = RogueliteRun.apply_draft_choice(choice_id)
+	_handle_apply_result(result)
+
+func _on_skill_slot_dropped(unit_id: String, slot_index: int, payload: Dictionary) -> void:
+	if _awaiting_confirm:
+		_status_label.text = GameText.text("roguelite.draft.selection_locked", "You have already selected all picks. Press Confirm or Reselect.")
+		return
+	var choice_id := String(payload.get("choice_id", "")).strip_edges()
+	if choice_id == "":
+		_status_label.text = GameText.text("roguelite.draft.invalid", "Draft option is no longer available.")
+		return
+	var result: Dictionary = RogueliteRun.apply_draft_choice_to_skill_slot(choice_id, unit_id, slot_index)
+	if bool(result.get("requires_overwrite_confirm", false)):
+		_pending_overwrite_request["choice_id"] = choice_id
+		_pending_overwrite_request["unit_id"] = unit_id
+		_pending_overwrite_request["slot_index"] = slot_index
+		var existing_name := String(result.get("existing_skill_name", ""))
+		var incoming_name := String(result.get("incoming_skill_name", ""))
+		_overwrite_dialog.dialog_text = GameText.text(
+			"roguelite.draft.overwrite_prompt",
+			"Replace {existing} with {incoming}?"
+		).format({
+			"existing": existing_name,
+			"incoming": incoming_name,
+		})
+		_overwrite_dialog.popup_centered()
+		return
+	_handle_apply_result(result)
+
+func _on_passive_choice_dropped(payload: Dictionary) -> void:
+	if int(RogueliteRun.get_draft_picks_remaining()) <= 0:
+		_status_label.text = GameText.text("roguelite.draft.selection_locked", "You have already selected all picks. Press Confirm or Reselect.")
+		return
+	if String(payload.get("effect_type", "")) != "grant_passive":
+		_status_label.text = GameText.text("roguelite.draft.passive_drop_only", "Only passive cards can be dropped here.")
+		return
+	var choice_id := String(payload.get("choice_id", "")).strip_edges()
+	if choice_id == "":
+		_status_label.text = GameText.text("roguelite.draft.invalid", "Draft option is no longer available.")
+		return
+	var result: Dictionary = RogueliteRun.apply_draft_choice(choice_id)
+	_handle_apply_result(result)
+
+func _on_overwrite_confirmed() -> void:
+	var choice_id := String(_pending_overwrite_request.get("choice_id", "")).strip_edges()
+	var unit_id := String(_pending_overwrite_request.get("unit_id", "")).strip_edges().to_lower()
+	var slot_index := int(_pending_overwrite_request.get("slot_index", -1))
+	_clear_pending_overwrite()
+	if choice_id == "" or unit_id == "" or slot_index < 0:
+		return
+	var result: Dictionary = RogueliteRun.apply_draft_choice_to_skill_slot(choice_id, unit_id, slot_index, true)
+	_handle_apply_result(result)
+
+func _on_overwrite_canceled() -> void:
+	_clear_pending_overwrite()
+	_status_label.text = GameText.text("roguelite.draft.overwrite_cancelled", "Skill replacement was cancelled.")
+
+func _clear_pending_overwrite() -> void:
+	_pending_overwrite_request["choice_id"] = ""
+	_pending_overwrite_request["unit_id"] = ""
+	_pending_overwrite_request["slot_index"] = -1
+
+func _handle_apply_result(result: Dictionary) -> void:
 	if not bool(result.get("ok", false)):
 		_status_label.text = String(result.get("message", ""))
 		return
+	_status_label.text = String(result.get("message", ""))
 	if bool(result.get("done", true)):
-		var error := get_tree().change_scene_to_file(TOWER_SCENE)
-		if error != OK:
-			push_error("Failed to change scene to %s (error %d)" % [TOWER_SCENE, error])
+		_awaiting_confirm = true
+		_refresh()
+		_status_label.text = GameText.text("roguelite.draft.ready_confirm", "Selections are ready. Press Confirm to continue.")
+		_update_action_buttons()
 	else:
 		_refresh()
+
+func _update_action_buttons() -> void:
+	_abandon_button.disabled = false
+	if _awaiting_confirm:
+		_confirm_button.disabled = false
+	else:
+		var picks_remaining: int = RogueliteRun.get_draft_picks_remaining()
+		_confirm_button.disabled = picks_remaining > 0
+	_reselect_button.disabled = not _has_unconfirmed_selection()
+
+func _has_unconfirmed_selection() -> bool:
+	if _awaiting_confirm:
+		return true
+	return RogueliteRun.get_draft_picks_remaining() < _initial_picks_remaining
+
+func _on_confirm_pressed() -> void:
+	if not _awaiting_confirm:
+		return
+	_finalize_draft_and_leave()
+
+func _on_abandon_pressed() -> void:
+	_finalize_draft_and_leave()
+
+func _finalize_draft_and_leave() -> void:
+	var finalize_result: Dictionary = RogueliteRun.finalize_draft_after_confirm()
+	if not bool(finalize_result.get("ok", false)):
+		_status_label.text = String(finalize_result.get("message", ""))
+		return
+	var error := get_tree().change_scene_to_file(TOWER_SCENE)
+	if error != OK:
+		push_error("Failed to change scene to %s (error %d)" % [TOWER_SCENE, error])
+
+func _on_reselect_pressed() -> void:
+	if not _has_unconfirmed_selection():
+		return
+	var result: Dictionary = RogueliteRun.restore_draft_selection_snapshot(_draft_snapshot)
+	if not bool(result.get("ok", false)):
+		_status_label.text = String(result.get("message", ""))
+		return
+	_awaiting_confirm = false
+	_clear_pending_overwrite()
+	_status_label.text = String(result.get("message", ""))
+	_refresh()

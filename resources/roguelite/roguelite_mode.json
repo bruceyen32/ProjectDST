@@ -5,6 +5,7 @@
 	"random_recruit_json": "res://resources/roguelite/roguelite_random_recruit_generation.json",
 	"battle_profiles_csv": "res://resources/roguelite/roguelite_battle_profiles.csv",
 	"draft_entries_csv": "res://resources/roguelite/roguelite_draft_entries.csv",
+	"passive_skills_csv": "res://resources/roguelite/roguelite_passive_skills.csv",
 	"relics_csv": "res://resources/roguelite/roguelite_relics.csv",
 	"nodes_json": "res://resources/roguelite/roguelite_nodes.json",
 	"tower_generation_json": "res://resources/roguelite/roguelite_tower_generation.json",

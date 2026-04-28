@@ -1,8 +1,4 @@
 ﻿id,category,title_key,desc_key,effect_type,target_unit_ids,target_class_id,skill_id,item_id,relic_id,supplies_amount,stat_bonus_json,base_skill_id
-growth_eir_vanguard,growth,roguelite.draft.growth_eir_vanguard.title,roguelite.draft.growth_eir_vanguard.desc,stat_bonus,player_eir,,,,,"{""max_hp"":14,""attack"":2,""defense"":1}",
-growth_lena_tempest,growth,roguelite.draft.growth_lena_tempest.title,roguelite.draft.growth_lena_tempest.desc,stat_bonus,player_lena,,,,,"{""attack"":2,""int"":2,""speed"":1}",
-growth_lyra_bastion,growth,roguelite.draft.growth_lyra_bastion.title,roguelite.draft.growth_lyra_bastion.desc,stat_bonus,player_sister_lyra,,,,,"{""max_hp"":10,""wis"":2,""defense"":1}",
-growth_kade_flanker,growth,roguelite.draft.growth_kade_flanker.title,roguelite.draft.growth_kade_flanker.desc,stat_bonus,player_kade,,,,,"{""attack"":2,""dex"":2,""move_range"":1}",
 relic_ember_heart,relic,roguelite.draft.relic_ember_heart.title,roguelite.draft.relic_ember_heart.desc,grant_relic,,,,,relic_ember_heart,,
 relic_surge_gear,relic,roguelite.draft.relic_surge_gear.title,roguelite.draft.relic_surge_gear.desc,grant_relic,,,,,relic_surge_gear,,
 relic_vow_beads,relic,roguelite.draft.relic_vow_beads.title,roguelite.draft.relic_vow_beads.desc,grant_relic,,,,,relic_vow_beads,,

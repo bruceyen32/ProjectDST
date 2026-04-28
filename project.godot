@@ -24,6 +24,10 @@ RogueliteRun="res://scripts/roguelite/RogueliteRun.gd"
 
 locale/translations=PackedStringArray("res://resources/text/game_strings.en.translation", "res://resources/text/game_strings.zh_TW.translation")
 
+[gui]
+
+timers/tooltip_delay_sec=0.0
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

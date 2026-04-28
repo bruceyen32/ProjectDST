@@ -7,6 +7,7 @@ const BattleUILayoutConfig = preload("res://scripts/ui/BattleUILayoutConfig.gd")
 const DEFAULT_UI_LAYOUT: BattleUILayoutConfig = preload("res://resources/ui/battle_ui_layout_config.tres")
 const CHARACTER_PORTRAIT_PANEL_SCENE = preload("res://scenes/ui/CharacterPortraitPanel.tscn")
 const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
+const RoguelitePassiveOverlayScene = preload("res://scenes/ui/RoguelitePassiveOverlay.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 
@@ -51,12 +52,14 @@ var _victory_return_button_text: String = "返回選單"
 var _defeat_return_scene_path: String = ""
 var _defeat_return_button_text: String = "返回選單"
 var _btn_loadout: Button = null
+var _btn_passives: Button = null
 var _btn_debug_force_victory: Button = null
 var _btn_debug_force_defeat: Button = null
 var _btn_debug_skill_picker: Button = null
 var _debug_skill_picker = null
 const DebugSkillPickerScript = preload("res://scripts/ui/DebugSkillPicker.gd")
 var _active_loadout_overlay: PartyLoadoutOverlay = null
+var _active_passive_overlay: RoguelitePassiveOverlay = null
 var _skill_tooltip_panel: PanelContainer = null
 var _skill_tooltip_label: RichTextLabel = null
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
@@ -107,6 +110,7 @@ func _ready() -> void:
 	_setup_ap_dots()
 	btn_restart.pressed.connect(_on_btn_restart)
 	_ensure_loadout_button()
+	_ensure_passives_button()
 	_ensure_debug_force_result_buttons()
 	_ensure_debug_skill_picker()
 
@@ -287,6 +291,24 @@ func _ensure_loadout_button() -> void:
 	_btn_loadout.pressed.connect(_on_btn_loadout)
 	main_hud.add_child(_btn_loadout)
 
+func _ensure_passives_button() -> void:
+	if _btn_passives != null:
+		return
+	_btn_passives = Button.new()
+	_btn_passives.text = GameText.text("roguelite.battle.passives_button", "被動")
+	_btn_passives.custom_minimum_size = Vector2(88, 36)
+	_btn_passives.anchor_left = 1.0
+	_btn_passives.anchor_top = 0.0
+	_btn_passives.anchor_right = 1.0
+	_btn_passives.anchor_bottom = 0.0
+	_btn_passives.offset_left = -204
+	_btn_passives.offset_top = 10
+	_btn_passives.offset_right = -108
+	_btn_passives.offset_bottom = 46
+	_btn_passives.pressed.connect(_on_btn_passives)
+	main_hud.add_child(_btn_passives)
+	_refresh_passives_button_state()
+
 func _on_btn_loadout() -> void:
 	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
 		return
@@ -297,6 +319,32 @@ func _on_btn_loadout() -> void:
 	)
 	get_tree().root.add_child(_active_loadout_overlay)
 	_active_loadout_overlay.open_with_party(unit_data_by_id)
+
+func _on_btn_passives() -> void:
+	if _active_passive_overlay != null and is_instance_valid(_active_passive_overlay):
+		return
+	var rows := _fetch_selected_passive_rows()
+	_active_passive_overlay = RoguelitePassiveOverlayScene.instantiate()
+	_active_passive_overlay.closed.connect(func() -> void:
+		_active_passive_overlay = null
+	)
+	get_tree().root.add_child(_active_passive_overlay)
+	_active_passive_overlay.open_with_rows(rows)
+
+func _fetch_selected_passive_rows() -> Array:
+	var run = get_node_or_null("/root/RogueliteRun")
+	if run == null or not run.has_method("get_selected_passive_rows"):
+		return []
+	var rows: Variant = run.get_selected_passive_rows()
+	if typeof(rows) != TYPE_ARRAY:
+		return []
+	return rows
+
+func _refresh_passives_button_state() -> void:
+	if _btn_passives == null:
+		return
+	var rows := _fetch_selected_passive_rows()
+	_btn_passives.visible = not rows.is_empty()
 
 func _collect_party_unit_data_for_overlay() -> Dictionary:
 	var by_id: Dictionary = {}
@@ -571,6 +619,7 @@ func _on_round_started(round_num: int) -> void:
 
 func _on_battle_started() -> void:
 	_refresh_player_portrait_list()
+	_refresh_passives_button_state()
 
 func set_victory_return(scene_path: String, button_text: String = "返回選單") -> void:
 	_victory_return_scene_path = scene_path

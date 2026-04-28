@@ -364,17 +364,56 @@ roguelite.node.battle_marsh.title,泥沼截擊,Marsh Intercept
 roguelite.node.battle_marsh.desc,分支戰鬥。潮濕地形讓地表連鎖更容易引爆。,Branch battle. Wet ground makes elemental surface chains easier to exploit.
 roguelite.node.boss_sanctum.title,首領祭壇,Boss Sanctum
 roguelite.node.boss_sanctum.desc,首領戰。擊穿祭壇守軍後，本輪遠征立即結算回城。,Boss battle. Break the sanctum defense and the expedition returns to town for resolution.
-roguelite.draft.title,關後三選一,Post-floor Draft
+roguelite.draft.title,關後五選二,Post-floor Draft (Pick 2 of 5)
 roguelite.draft.subtitle,從三種方向中選一個，決定下一段構築重心。,Choose one of three directions to shape the next stretch of the build.
 roguelite.draft.subtitle_pick2,從 5 張中選擇 2 張。,Pick 2 from 5.
 roguelite.draft.subtitle_pick1,再選 1 張。,Pick 1 more.
+roguelite.draft.subtitle_drag_pick2,從 5 張中選擇 2 張；主動技能卡請拖曳到角色技能槽，被動技能卡請拖曳到下方被動區塊。,Pick 2 from 5. Drag skill cards to unit slots, and drag passive cards to the passive panel.
+roguelite.draft.subtitle_drag_pick1,再選 1 張；主動技能卡請拖曳到角色技能槽，被動技能卡請拖曳到下方被動區塊。,Pick 1 more. Drag skill cards to unit slots, and drag passive cards to the passive panel.
 roguelite.draft.pick,選擇此項,Take This
+roguelite.draft.drag_to_slot,拖曳到技能槽,Drag to a skill slot
+roguelite.draft.drag_hint,拖曳到角色技能槽以完成選取,Drop onto a unit skill slot
+roguelite.draft.drag_to_passive,拖曳到被動區塊,Drag to passive area
+roguelite.draft.drag_hint_passive,拖曳到下方被動區塊以完成選取,Drop onto the passive panel
+roguelite.draft.passive_drop_only,此區塊僅接受被動技能卡。,Only passive cards can be dropped here.
+roguelite.draft.locked_tag,已選滿,Selected
+roguelite.draft.locked_button,已選滿,Selected
+roguelite.draft.party_slots_title,隊伍技能槽,Unit Skill Slots
+roguelite.draft.selected_passives,已選擇隊伍被動,Selected Team Passives
+roguelite.draft.passive_none,尚未選擇任何被動技能。,No passive selected yet.
+roguelite.draft.slot.short,槽位,Slot
+roguelite.draft.slot.empty,空槽,Empty
 roguelite.draft.empty,目前沒有待選的 Draft。,No draft choices are waiting.
 roguelite.draft.invalid,這個 Draft 選項已失效。,That draft choice is no longer available.
 roguelite.draft.applied,本次成長已套用。,Draft option applied.
+roguelite.draft.drag_required,此技能卡必須拖曳到角色技能槽。,Drag this skill card to a unit skill slot.
+roguelite.draft.invalid_target,目標角色無效。,Invalid target unit.
+roguelite.draft.invalid_slot,技能槽位無效。,Invalid skill slot.
+roguelite.draft.not_skill_card,此卡片不需要技能槽位。,This card does not need a skill slot.
+roguelite.draft.target_mismatch,此卡片無法套用到該角色。,This card cannot be assigned to that unit.
+roguelite.draft.invalid_skill,技能資料缺失。,Skill data is missing.
+roguelite.draft.skill_owned,該角色已擁有此技能。,This unit already knows that skill.
+roguelite.draft.upgrade_missing_base,缺少升級前置技能。,Upgrade prerequisite is missing.
+roguelite.draft.overwrite_required,此槽位已有技能，是否覆蓋？,That slot already has a skill. Overwrite it?
+roguelite.draft.overwrite_title,覆蓋技能？,Replace Skill?
+roguelite.draft.overwrite_prompt,要用 {incoming} 覆蓋 {existing} 嗎？,Replace {existing} with {incoming}?
+roguelite.draft.overwrite_cancelled,已取消覆蓋技能。,Skill replacement was cancelled.
+roguelite.draft.abandon,放棄選擇,Abandon
+roguelite.draft.confirm,確認,Confirm
+roguelite.draft.ready_confirm,已完成兩次選擇，按下確認繼續。,Selections are ready. Press Confirm to continue.
+roguelite.draft.reselect,重新選取,Reselect
+roguelite.draft.reset_done,已取消本次選擇，可重新挑選。,Draft selections were reset.
+roguelite.draft.reset_failed,重置選擇失敗。,Failed to reset draft selections.
+roguelite.draft.not_in_stage,目前不在抽選階段。,Draft stage is not active.
+roguelite.draft.selection_locked,已完成兩次選擇，請按確認或重新選取。,You have already selected all picks. Press Confirm or Reselect.
 roguelite.draft.category.growth,角色成長,Growth
 roguelite.draft.category.relic,遺物選項,Relic
 roguelite.draft.category.skill,技能選項,Skill
+roguelite.draft.category.passive,隊伍被動,Team Passive
+roguelite.battle.passives_button,被動,Passives
+roguelite.passive.overlay.title,隊伍被動技能,Team Passive Skills
+roguelite.passive.overlay.empty,目前沒有隊伍被動技能。,No team passive skills selected.
+roguelite.passive.overlay.tags,標籤,Tags
 roguelite.draft.growth_eir_vanguard.title,鋼壁前衛,Steel Vanguard
 roguelite.draft.growth_eir_vanguard.desc,強化艾爾的前線承傷與反擊能力：生命、攻擊、防禦同步提升。,Empower Eir's frontline staying power with a bump to HP, attack, and defense.
 roguelite.draft.growth_lena_tempest.title,雷火轉向,Stormcasting Pivot

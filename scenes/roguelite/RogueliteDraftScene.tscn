@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/roguelite/RogueliteDraftScene.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/roguelite/DraftPassiveDropTarget.gd" id="2_script"]
 
 [node name="RogueliteDraftScene" type="Control"]
 layout_mode = 3
@@ -27,19 +28,19 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="RootVBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="Margin/RootVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "Post-floor Draft"
 
 [node name="SubtitleLabel" type="Label" parent="Margin/RootVBox"]
@@ -56,10 +57,108 @@ size_flags_vertical = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
+
+[node name="PartySection" type="PanelContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 1
+
+[node name="PartyMargin" type="MarginContainer" parent="Margin/RootVBox/PartySection"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="PartyVBox" type="VBoxContainer" parent="Margin/RootVBox/PartySection/PartyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PartyTitleLabel" type="Label" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Unit Skill Slots"
+
+[node name="PartySkillScroll" type="ScrollContainer" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="PartySkillRow" type="HBoxContainer" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox/PartySkillScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="PassiveSection" type="PanelContainer" parent="Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 1
+script = ExtResource("2_script")
+
+[node name="PassiveMargin" type="MarginContainer" parent="Margin/RootVBox/PassiveSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="PassiveVBox" type="VBoxContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="PassiveTitleLabel" type="Label" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Selected Team Passives"
+
+[node name="PassiveScroll" type="ScrollContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 80)
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="PassiveList" type="HFlowContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox/PassiveScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="ActionRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="AbandonButton" type="Button" parent="Margin/RootVBox/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Abandon"
+
+[node name="ReselectButton" type="Button" parent="Margin/RootVBox/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Reselect"
+
+[node name="ConfirmButton" type="Button" parent="Margin/RootVBox/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Confirm"
 
 [node name="StatusLabel" type="Label" parent="Margin/RootVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 text = ""
+
+[node name="OverwriteDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Replace Skill?"
+ok_button_text = "Yes"
+dialog_text = "Replace skill?"
