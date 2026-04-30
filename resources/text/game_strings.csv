@@ -475,13 +475,69 @@ roguelite.recruit.npc_watchtower_guard.desc,耐久扎實，能臨時扛住前線
 roguelite.recruit.bonus.desc,通關後願意加入下一輪遠征的額外補位人選。,A bonus recruit willing to join the next expedition.
 battle.status.wet,潮濕,Wet
 battle.status.paralysis,麻痺,Paralysis
+battle.status.shocked,感電,Shocked
+skill.tags_prefix,技能標籤：,Skill Tags: 
+skill.tag.melee,近戰,Melee
+skill.tag.displace,推移,Displace
+skill.tag.collision,碰撞,Collision
+skill.tag.sweep,橫掃,Sweep
+skill.tag.zone_control,封路,Zone Control
+skill.tag.root,定身,Root
+skill.tag.guard,護衛,Guard
+skill.tag.swap,換位,Swap
+skill.tag.wall_create,造牆,Wall Create
+skill.tag.execute,處刑,Execute
+skill.tag.wall,牆體,Wall
+skill.tag.counter,反擊,Counter
+skill.tag.pull,牽引,Pull
+skill.tag.breach,破陣,Breach
+skill.tag.spell,法術,Spell
+skill.tag.fire_surface,火地表,Fire Surface
+skill.tag.aoe,範圍,AoE
+skill.tag.lightning,雷擊,Lightning
+skill.tag.ranged,遠程,Ranged
+skill.tag.shock,感電,Shock
+skill.tag.line,直線,Line
+skill.tag.teleport,傳送,Teleport
+skill.tag.rescue,救援,Rescue
+skill.tag.steam,蒸汽,Steam
+skill.tag.obscure,遮蔽,Obscure
+skill.tag.path_create,造路,Path Create
+skill.tag.ice_surface,冰地表,Ice Surface
+skill.tag.detonate,引爆,Detonate
+skill.tag.delay,延遲,Delay
+skill.tag.projectile,拋射,Projectile
+skill.tag.armor_break,破甲,Armor Break
+skill.tag.backstab,背刺,Backstab
+skill.tag.finisher,斬殺,Finisher
+skill.tag.dash,衝刺,Dash
+skill.tag.oil_surface,油地表,Oil Surface
+skill.tag.mobility,機動,Mobility
+skill.tag.pathing,路徑,Pathing
+skill.tag.off_balance,失衡,Off Balance
+skill.tag.trap,陷阱,Trap
+skill.tag.arc_slash,弧斬,Arc Slash
+skill.tag.reap,收割,Reap
+skill.tag.dot,持續傷害,Damage over Time
+skill.tag.heal,治療,Heal
+skill.tag.water_surface,水地表,Water Surface
+skill.tag.ap,AP,AP
+skill.tag.support,支援,Support
+skill.tag.holy_surface,神聖地表,Holy Surface
+skill.tag.intercept,承傷,Intercept
+skill.tag.cooldown,冷卻,Cooldown
+skill.tag.first_aid,急救,First Aid
+skill.tag.death_ward,免死,Death Ward
 battle.status.slip,滑倒,Slip
 battle.status.off_balance,失衡,Off Balance
 battle.status.root,定身,Root
 battle.status.bleed,流血,Bleed
 battle.status.stun,暈眩,Stun
 battle.status.burn,燃燒,Burn
+battle.status.armor_break,破甲,Armor Break
 battle.status.guard,守護,Guard
 battle.status.counter,反擊,Counter
+battle.status.interrupt,中斷,Interrupted
+battle.status.delayed,延遲引爆,Delayed
 battle.status.link,承傷連結,Linked
 battle.status.rested,已休整,Rested

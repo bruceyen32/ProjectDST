@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name = ""
+skill_name_key = "skill.cleric_guiding_lift.name"
+description = ""
+description_key = "skill.cleric_guiding_lift.desc"
+ap_cost = 2
+range = 3
+area_radius = 0
+target_type = 1
+effect_pattern = 0
+damage_type = 4
+base_damage = 14
+damage_multiplier = 0.35
+knockback_force = -2
+can_target_empty_cell = false
+ignore_line_of_sight = false
+surface_effect = ""
+surface_effect_when_hit = ""

@@ -6,6 +6,11 @@ const TOWER_SCENE := "res://scenes/roguelite/RogueliteTowerScene.tscn"
 const DraftCardScene = preload("res://scenes/roguelite/RogueliteDraftCard.tscn")
 const DraftSkillDropSlotScene = preload("res://scenes/roguelite/DraftSkillDropSlot.tscn")
 
+const UNIT_PANEL_BG := Color(0.94, 0.96, 0.99, 0.98)
+const UNIT_PANEL_BORDER := Color(0.7, 0.77, 0.86, 1.0)
+const PASSIVE_PANEL_BG := Color(0.93, 0.95, 0.98, 0.98)
+const PASSIVE_PANEL_BORDER := Color(0.68, 0.74, 0.84, 1.0)
+
 @onready var _title_label: Label = %TitleLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _choice_row: HBoxContainer = %ChoiceRow
@@ -82,16 +87,25 @@ func _refresh_party_skill_row() -> void:
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _build_panel_style(UNIT_PANEL_BG, UNIT_PANEL_BORDER, 6))
 		_party_skill_row.add_child(card)
+
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 6)
+		margin.add_theme_constant_override("margin_top", 6)
+		margin.add_theme_constant_override("margin_right", 6)
+		margin.add_theme_constant_override("margin_bottom", 6)
+		card.add_child(margin)
 
 		var content := VBoxContainer.new()
 		content.add_theme_constant_override("separation", 6)
-		card.add_child(content)
+		margin.add_child(content)
 
 		var name_label := Label.new()
 		name_label.text = String(row.get("name", unit_id))
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.add_theme_font_size_override("font_size", 13)
+		name_label.add_theme_color_override("font_color", Color(0.1, 0.15, 0.21, 1.0))
 		content.add_child(name_label)
 
 		var slots_row := HBoxContainer.new()
@@ -133,17 +147,36 @@ func _refresh_passive_list() -> void:
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(160, 0)
 		card.tooltip_text = String(row.get("description", ""))
+		card.add_theme_stylebox_override("panel", _build_panel_style(PASSIVE_PANEL_BG, PASSIVE_PANEL_BORDER, 6))
 		_passive_list.add_child(card)
+
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 6)
+		margin.add_theme_constant_override("margin_top", 5)
+		margin.add_theme_constant_override("margin_right", 6)
+		margin.add_theme_constant_override("margin_bottom", 5)
+		card.add_child(margin)
 
 		var content := VBoxContainer.new()
 		content.add_theme_constant_override("separation", 2)
-		card.add_child(content)
+		margin.add_child(content)
 
 		var label := Label.new()
 		label.text = String(row.get("title", String(row.get("id", ""))))
 		label.add_theme_font_size_override("font_size", 11)
-		label.modulate = Color(0.93, 0.9, 0.74, 1.0)
+		label.add_theme_color_override("font_color", Color(0.16, 0.22, 0.29, 1.0))
 		content.add_child(label)
+
+func _build_panel_style(bg_color: Color, border_color: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg_color
+	style.border_color = border_color
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.set_corner_radius_all(radius)
+	return style
 
 func _on_choice_selected(choice_id: String) -> void:
 	var result: Dictionary = RogueliteRun.apply_draft_choice(choice_id)

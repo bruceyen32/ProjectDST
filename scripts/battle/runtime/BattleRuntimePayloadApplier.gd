@@ -39,13 +39,22 @@ static func apply_runtime_party_unit_states(scene, raw_states: Variant) -> void:
 		copy.cha_stat += int(stat_bonus.get("cha", 0))
 		var bonus_skill_ids: Variant = state.get("bonus_skill_ids", [])
 		if typeof(bonus_skill_ids) == TYPE_ARRAY:
+			copy.skills.clear()
+			copy.equipment_skills.clear()
+			var seen_skill_keys: Dictionary = {}
 			for raw_skill_id in bonus_skill_ids:
 				var skill_id := String(raw_skill_id).strip_edges().to_lower()
 				if skill_id == "":
 					continue
 				var skill = scene.SkillDataCsvLoader.load_skill(skill_id)
-				if skill != null:
-					copy.equipment_skills.append(skill)
+				if skill == null:
+					continue
+				var skill_key := String(skill.skill_name_key).strip_edges().to_lower()
+				if skill_key != "" and seen_skill_keys.has(skill_key):
+					continue
+				if skill_key != "":
+					seen_skill_keys[skill_key] = true
+				copy.skills.append(skill)
 		scene._unit_data_by_id[unit_id] = copy
 
 static func inject_runtime_unit_data(scene, raw_units: Variant) -> void:

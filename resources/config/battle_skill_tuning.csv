@@ -1,0 +1,24 @@
+system,group,key,value,note
+warrior,wall_raise,duration_rounds,3,spawned wall duration
+warrior,wall_raise,wall_hp,2,spawned wall hp
+warrior,collision,wall_damage,1,damage dealt to spawned wall on collision
+warrior,collision,unit_damage,5,collision damage dealt to displaced unit
+warrior,seismic_guard,fallback_base_damage,18,fallback base damage if skill row missing
+warrior,seismic_guard,fallback_damage_multiplier,0.5,fallback attack multiplier if skill row missing
+warrior,seismic_guard,base_knockback_force,1,base knockback on seismic burst
+mage,steam_veil,duration_rounds,2,steam veil cloud duration
+mage,fireball,burn_rounds,2,base burning rounds applied on hit
+mage,flash_ignition,burn_rounds_per_stack,1,extra burning rounds per passive stack when fire ignites oil
+mage,conductance,damage_bonus_percent_per_stack,20,extra damage percent per passive stack when shock skills hit water targets
+mage,pin_punish,damage_bonus_percent_per_stack,20,extra damage percent per passive stack against rooted targets
+mage,breach_strike,damage_bonus_percent_per_stack,20,extra damage percent per passive stack against armor break targets
+mage,thunder_lance,wet_bonus_multiplier,0.5,extra attack multiplier against wet or water-linked targets
+mage,thunder_lance,shock_rounds,2,shocked status duration on qualifying hits
+mage,tempest_drop,wet_bonus_multiplier,0.5,extra attack multiplier against water or electrified water targets
+mage,tempest_drop,shock_rounds,2,shocked status duration on qualifying hits
+mage,delayed_detonation,delay_rounds,1,rounds before delayed detonation explodes
+mage,delayed_detonation,radius,1,explosion radius in cells
+mage,delayed_detonation,base_damage,22,base explosion damage
+mage,delayed_detonation,attack_multiplier,0.8,caster attack multiplier added to explosion damage
+mage,phase_mortar,armor_break_rounds,2,armor break status duration in rounds
+mage,phase_mortar,armor_break_damage_bonus_percent,25,extra incoming damage percent while armor break is active

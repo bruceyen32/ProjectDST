@@ -412,15 +412,18 @@ func get_draft_choices() -> Array[Dictionary]:
 		var choice: Dictionary = raw_choice
 		var effect: Dictionary = choice.get("effect", {})
 		var effect_type := String(effect.get("type", ""))
+		var skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
+		var description := GameText.text(String(choice.get("desc_key", "")), String(choice.get("desc_fallback", "")))
 		rows.append({
 			"id": String(choice.get("id", "")),
 			"title": GameText.text(String(choice.get("title_key", "")), String(choice.get("title_fallback", String(choice.get("id", ""))))),
-			"description": GameText.text(String(choice.get("desc_key", "")), String(choice.get("desc_fallback", ""))),
+			"description": description,
 			"category": String(choice.get("category", "growth")),
 			"effect_type": effect_type,
 			"target_unit_id": _resolve_effect_target_unit(effect),
 			"target_class_id": String(effect.get("target_class_id", "")).strip_edges().to_lower(),
-			"skill_id": String(effect.get("skill_id", "")).strip_edges().to_lower(),
+			"skill_id": skill_id,
+			"skill_tags": SkillDataCsvLoader.get_skill_tags(skill_id) if skill_id != "" else [],
 			"requires_skill_slot": _effect_requires_skill_slot_assignment(effect),
 		})
 	return rows
@@ -436,6 +439,9 @@ func get_selected_passive_rows() -> Array[Dictionary]:
 			"tags": String(data.get("tags", "")),
 		})
 	return rows
+
+func get_selected_passive_ids() -> Array[String]:
+	return _normalize_string_array(_run_state.get("team_passive_ids", []))
 
 func get_draft_party_skill_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []

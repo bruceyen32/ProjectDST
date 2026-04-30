@@ -9,6 +9,7 @@ const CHARACTER_PORTRAIT_PANEL_SCENE = preload("res://scenes/ui/CharacterPortrai
 const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 const RoguelitePassiveOverlayScene = preload("res://scenes/ui/RoguelitePassiveOverlay.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
+const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 
 @onready var EventBus: Node = get_node("/root/EventBus")
@@ -523,7 +524,18 @@ func _show_skill_tooltip(anchor: Control, skill: SkillData, cooldown_left: int) 
 	lines.append("冷卻: %d 回合" % int(skill.cooldown_turns))
 	if cooldown_left > 0:
 		lines.append("[color=#f4d278]剩餘冷卻: %d[/color]" % cooldown_left)
-	lines.append(skill.get_display_description())
+	var skill_desc := String(skill.get_display_description())
+	if skill_desc != "":
+		lines.append(skill_desc)
+	var skill_tags := SkillDataCsvLoader.get_skill_tags_from_skill(skill)
+	if not skill_tags.is_empty():
+		var chip_parts: Array[String] = []
+		for raw_tag in skill_tags:
+			var tag_text: String = SkillDataCsvLoader.get_localized_tag_text(String(raw_tag))
+			if tag_text != "":
+				chip_parts.append("[bgcolor=#2d4a80][color=#c8ddff] %s [/color][/bgcolor]" % tag_text)
+		if not chip_parts.is_empty():
+			lines.append(" ".join(chip_parts))
 	_skill_tooltip_label.text = "\n".join(lines)
 	var tooltip_size = _skill_tooltip_panel.get_combined_minimum_size()
 

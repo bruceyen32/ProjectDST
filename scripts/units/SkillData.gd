@@ -66,6 +66,7 @@ enum TrajectoryType {
 # ── 地表效果（對應 GDD 3.3）──────────────────────────────────
 @export_group("Surface Effects")
 @export var can_target_empty_cell: bool = false  # 是否可對空地施放（無敵單位）
+@export var ignore_line_of_sight: bool = false   # 是否無視視線阻擋（如相位迫擊）
 @export var surface_effect: String = ""  # 轉換地表 ID（空 = 無效果；例 "fire" 將油汙轉為火海）
 @export var surface_effect_when_hit: String = ""  # 擊中地表後轉換為（例 "fire"）
 

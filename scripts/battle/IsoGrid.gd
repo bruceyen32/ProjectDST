@@ -55,6 +55,8 @@ var cell_surfaces: Dictionary = {}
 var surface_duration_rounds: Dictionary = {}
 var surface_catalog: Dictionary = {}
 var object_map: Dictionary = {}  ## cell → object_type (int)
+var temporary_block_cells: Dictionary = {}
+var spawned_walls: Dictionary = {}  ## cell -> {"hp": int, "rounds": int}
 
 # ── 高亮顏色定義 ──────────────────────────────────────────────
 const COLOR_MOVE   := Color(0.2, 0.6, 1.0, 0.5)    # 藍色 = 可移動
@@ -145,7 +147,7 @@ func is_valid_cell(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.x < map_width and cell.y >= 0 and cell.y < map_height
 
 func is_walkable(cell: Vector2i) -> bool:
-	return is_valid_cell(cell) and not obstacle_cells.has(cell) and not _is_cell_walk_blocked_by_terrain(cell, false) and not unit_on_cell.has(cell)
+	return is_valid_cell(cell) and not obstacle_cells.has(cell) and not temporary_block_cells.has(cell) and not _is_cell_walk_blocked_by_terrain(cell, false) and not unit_on_cell.has(cell)
 
 func _setup_surface_catalog() -> void:
 	_register_surface(SURFACE_WATER)
@@ -204,6 +206,7 @@ func clear_cell_surface(cell: Vector2i) -> void:
 func clear_all_surfaces() -> void:
 	cell_surfaces.clear()
 	surface_duration_rounds.clear()
+	temporary_block_cells.clear()
 
 func reset_level_layout() -> void:
 	clear_highlights()
@@ -215,6 +218,7 @@ func reset_level_layout() -> void:
 	blocked_cells.clear()
 	unit_on_cell.clear()
 	object_map.clear()
+	spawned_walls.clear()
 	if obstacle_layer != null:
 		for child in obstacle_layer.get_children():
 			child.queue_free()
@@ -248,6 +252,8 @@ func get_cell_terrain_text(cell: Vector2i) -> String:
 	var variant = get_cell_terrain_variant(cell)
 	var variant_name = _get_terrain_variant_display_name(variant)
 	if is_obstacle_cell(cell):
+		if has_spawned_wall(cell):
+			return "地形: %s（召喚牆，不可通行）" % variant_name
 		return "地形: %s（障礙物，不可通行）" % variant_name
 	if is_ramp_cell(cell):
 		return "地形: %s（斜坡，可通行）" % variant_name
@@ -287,8 +293,21 @@ func get_cell_hover_text(cell: Vector2i) -> String:
 	var lines: Array[String] = []
 	lines.append(get_cell_terrain_text(cell))
 	lines.append("高度: %d" % get_cell_height(cell))
+	var wall_text := get_spawned_wall_text(cell)
+	if wall_text != "":
+		lines.append(wall_text)
 	lines.append(get_cell_surface_text(cell))
 	return "\n".join(lines)
+
+func get_spawned_wall_text(cell: Vector2i) -> String:
+	if not has_spawned_wall(cell):
+		return ""
+	var wall: Dictionary = spawned_walls.get(cell, {}) as Dictionary
+	if wall.is_empty():
+		return ""
+	var hp := int(wall.get("hp", 0))
+	var rounds := int(wall.get("rounds", 0))
+	return "牆體: HP %d / 剩餘回合 %d" % [hp, rounds]
 
 func get_surface_hover_text(cell: Vector2i) -> String:
 	# Backward-compatible wrapper.
@@ -430,6 +449,31 @@ func is_obstacle_cell(cell: Vector2i) -> bool:
 		return false
 	return obstacle_cells.has(cell)
 
+func set_temporary_block(cell: Vector2i, rounds: int = 1) -> void:
+	if not is_valid_cell(cell):
+		return
+	if rounds <= 0:
+		return
+	if obstacle_cells.has(cell):
+		return
+	temporary_block_cells[cell] = maxi(int(temporary_block_cells.get(cell, 0)), rounds)
+
+func clear_temporary_block(cell: Vector2i) -> void:
+	temporary_block_cells.erase(cell)
+
+func is_temporary_blocked(cell: Vector2i) -> bool:
+	if not is_valid_cell(cell):
+		return false
+	return temporary_block_cells.has(cell)
+
+func advance_temporary_blocks_round() -> void:
+	for cell in temporary_block_cells.keys().duplicate():
+		var next_rounds := int(temporary_block_cells[cell]) - 1
+		if next_rounds <= 0:
+			temporary_block_cells.erase(cell)
+		else:
+			temporary_block_cells[cell] = next_rounds
+
 func _ramp_allows_step(ramp_cell: Vector2i, other_cell: Vector2i) -> bool:
 	if not ramp_cells.has(ramp_cell):
 		return false
@@ -455,6 +499,8 @@ func _can_traverse_terrain_only(from_cell: Vector2i, to_cell: Vector2i, can_fly:
 	if not is_valid_cell(from_cell) or not is_valid_cell(to_cell):
 		return false
 	if obstacle_cells.has(to_cell):
+		return false
+	if temporary_block_cells.has(to_cell):
 		return false
 	if _is_cell_walk_blocked_by_terrain(to_cell, can_fly):
 		return false
@@ -517,6 +563,8 @@ func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, al
 		return false
 	if obstacle_cells.has(to_cell):
 		return false
+	if temporary_block_cells.has(to_cell):
+		return false
 	if _is_cell_walk_blocked_by_terrain(to_cell, can_fly):
 		return false
 
@@ -551,6 +599,74 @@ func set_obstacle(cell: Vector2i) -> void:
 		obstacle_cells[cell] = true
 		blocked_cells[cell] = true
 		_render_obstacle(cell)
+
+func remove_obstacle(cell: Vector2i, redraw: bool = true) -> void:
+	if not is_valid_cell(cell):
+		return
+	if not obstacle_cells.has(cell):
+		return
+	obstacle_cells.erase(cell)
+	if unit_on_cell.has(cell):
+		blocked_cells[cell] = true
+	else:
+		blocked_cells.erase(cell)
+	if redraw:
+		draw_base_map()
+
+func set_spawned_wall(cell: Vector2i, hp: int = 2, rounds: int = 3) -> void:
+	if not is_valid_cell(cell):
+		return
+	if hp <= 0 or rounds <= 0:
+		return
+	set_obstacle(cell)
+	spawned_walls[cell] = {
+		"hp": hp,
+		"rounds": rounds,
+	}
+
+func has_spawned_wall(cell: Vector2i) -> bool:
+	if not is_valid_cell(cell):
+		return false
+	return spawned_walls.has(cell)
+
+func damage_spawned_wall(cell: Vector2i, damage: int) -> Dictionary:
+	var result := {
+		"hit": false,
+		"destroyed": false,
+		"hp": 0,
+		"rounds": 0,
+	}
+	if not has_spawned_wall(cell):
+		return result
+	var wall: Dictionary = (spawned_walls[cell] as Dictionary).duplicate(true)
+	var applied := maxi(1, damage)
+	wall["hp"] = maxi(0, int(wall.get("hp", 0)) - applied)
+	result["hit"] = true
+	result["hp"] = int(wall.get("hp", 0))
+	result["rounds"] = int(wall.get("rounds", 0))
+	if int(wall.get("hp", 0)) <= 0:
+		spawned_walls.erase(cell)
+		remove_obstacle(cell, false)
+		result["destroyed"] = true
+		draw_base_map()
+	else:
+		spawned_walls[cell] = wall
+	return result
+
+func advance_spawned_walls_round() -> void:
+	var changed := false
+	for cell in spawned_walls.keys().duplicate():
+		var wall: Dictionary = (spawned_walls[cell] as Dictionary).duplicate(true)
+		var next_rounds := int(wall.get("rounds", 0)) - 1
+		if next_rounds <= 0:
+			spawned_walls.erase(cell)
+			remove_obstacle(cell, false)
+			changed = true
+		else:
+			wall["rounds"] = next_rounds
+			spawned_walls[cell] = wall
+	if changed:
+		draw_base_map()
 
 func _render_obstacle(cell: Vector2i) -> void:
 	var center = cell_to_world(cell)
@@ -642,6 +758,8 @@ func find_path(origin: Vector2i, destination: Vector2i, ignore_unit = null, allo
 	if not is_valid_cell(destination):
 		return []
 	if obstacle_cells.has(destination):
+		return []
+	if temporary_block_cells.has(destination):
 		return []
 	if _is_cell_walk_blocked_by_terrain(destination, can_fly):
 		return []

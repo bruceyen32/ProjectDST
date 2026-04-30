@@ -1,7 +1,38 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/roguelite/RogueliteDraftScene.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/roguelite/DraftPassiveDropTarget.gd" id="2_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_root_panel"]
+bg_color = Color(0.15, 0.18, 0.24, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.33, 0.39, 0.48, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_section_panel"]
+bg_color = Color(0.2, 0.24, 0.31, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.47, 0.58, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_panel"]
+bg_color = Color(0.16, 0.19, 0.25, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="RogueliteDraftScene" type="Control"]
 layout_mode = 3
@@ -19,7 +50,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.98, 0.94, 0.82, 1)
+color = Color(0.22, 0.25, 0.31, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -41,17 +72,20 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.98, 0.99, 1, 1)
 text = "Post-floor Draft"
 
 [node name="SubtitleLabel" type="Label" parent="Margin/RootVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
 text = "Pick one direction."
 
 [node name="ChoiceScroll" type="ScrollContainer" parent="Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_root_panel")
 
 [node name="ChoiceRow" type="HBoxContainer" parent="Margin/RootVBox/ChoiceScroll"]
 unique_name_in_owner = true
@@ -62,6 +96,7 @@ theme_override_constants/separation = 8
 [node name="PartySection" type="PanelContainer" parent="Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_section_panel")
 
 [node name="PartyMargin" type="MarginContainer" parent="Margin/RootVBox/PartySection"]
 layout_mode = 2
@@ -78,12 +113,14 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
 text = "Unit Skill Slots"
 
 [node name="PartySkillScroll" type="ScrollContainer" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_scroll_panel")
 
 [node name="PartySkillRow" type="HBoxContainer" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox/PartySkillScroll"]
 unique_name_in_owner = true
@@ -96,6 +133,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 1
 script = ExtResource("2_script")
+theme_override_styles/panel = SubResource("StyleBoxFlat_section_panel")
 
 [node name="PassiveMargin" type="MarginContainer" parent="Margin/RootVBox/PassiveSection"]
 layout_mode = 2
@@ -112,6 +150,7 @@ theme_override_constants/separation = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
 text = "Selected Team Passives"
 
 [node name="PassiveScroll" type="ScrollContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox"]
@@ -120,6 +159,7 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 80)
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_scroll_panel")
 
 [node name="PassiveList" type="HFlowContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox/PassiveScroll"]
 unique_name_in_owner = true
@@ -133,11 +173,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 alignment = 1
 theme_override_constants/separation = 10
-
-[node name="AbandonButton" type="Button" parent="Margin/RootVBox/ActionRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Abandon"
 
 [node name="ReselectButton" type="Button" parent="Margin/RootVBox/ActionRow"]
 unique_name_in_owner = true
@@ -155,7 +190,21 @@ text = "Confirm"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
+theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
 text = ""
+
+[node name="SecondaryActionRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+alignment = 2
+
+[node name="AbandonButton" type="Button" parent="Margin/RootVBox/SecondaryActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(80, 22)
+theme_override_font_sizes/font_size = 11
+modulate = Color(1, 1, 1, 0.72)
+text = "Abandon"
 
 [node name="OverwriteDialog" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true

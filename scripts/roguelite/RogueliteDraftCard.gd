@@ -1,11 +1,14 @@
 extends PanelContainer
 
+const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
+
 @onready var RogueliteRun: Node = get_node("/root/RogueliteRun")
 
 signal choice_selected(choice_id: String)
 
 @onready var _category_label: Label = %CategoryLabel
 @onready var _title_label: Label = %TitleLabel
+@onready var _tag_row: HFlowContainer = %TagRow
 @onready var _class_tag_label: Label = %ClassTagLabel
 @onready var _desc_label: Label = %DescLabel
 @onready var _pick_button: Button = %PickButton
@@ -36,6 +39,7 @@ func bind(choice: Dictionary) -> void:
 	_base_category_text = GameText.text("roguelite.draft.category.%s" % String(choice.get("category", "growth")), String(choice.get("category", "growth")).capitalize())
 	_category_label.text = _base_category_text
 	_title_label.text = String(choice.get("title", _choice_id))
+	_build_tag_chips(choice.get("skill_tags", []))
 	_desc_label.text = String(choice.get("description", ""))
 	
 	# Set class tag
@@ -57,6 +61,29 @@ func bind(choice: Dictionary) -> void:
 		_pick_button.disabled = false
 
 	_apply_locked_visual_state()
+
+func _build_tag_chips(tags: Array) -> void:
+	for child in _tag_row.get_children():
+		child.queue_free()
+	for raw_tag in tags:
+		var tag_text: String = SkillDataCsvLoader.get_localized_tag_text(String(raw_tag))
+		if tag_text == "":
+			continue
+		var chip := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.18, 0.35, 0.58, 0.80)
+		style.set_corner_radius_all(3)
+		style.content_margin_left = 5.0
+		style.content_margin_right = 5.0
+		style.content_margin_top = 1.0
+		style.content_margin_bottom = 1.0
+		chip.add_theme_stylebox_override("panel", style)
+		var lbl := Label.new()
+		lbl.text = tag_text
+		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_color_override("font_color", Color(0.82, 0.91, 1.0, 1.0))
+		chip.add_child(lbl)
+		_tag_row.add_child(chip)
 
 func _apply_locked_visual_state() -> void:
 	var is_locked := RogueliteRun != null and int(RogueliteRun.get_draft_picks_remaining()) <= 0

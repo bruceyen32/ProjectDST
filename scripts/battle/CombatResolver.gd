@@ -1,0 +1,78 @@
+extends RefCounted
+
+const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
+
+static func apply_combat_damage(manager, attacker, target, raw_damage: int, defer_death: bool = false, damage_color: Color = Color.WHITE, skill = null) -> Dictionary:
+	var result: Dictionary = {"final_target": target, "damage": 0}
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return result
+	var final_target = target
+	if attacker != null and is_instance_valid(attacker) and attacker.data != null:
+		var guardian = StatusSystem.find_damage_transfer_guardian_for_target(manager, target)
+		if guardian != null and guardian != target and guardian.data != null and guardian.data.team == target.data.team and attacker.data.team != target.data.team:
+			final_target = guardian
+			final_target.show_status_text(GameText.text("battle.status.link", "Linked"), Color(0.75, 0.92, 1.0, 1.0))
+			manager._trigger_reactive_guard_bonus(guardian)
+
+	var final_damage: int = maxi(0, raw_damage)
+	if StatusSystem.get_status_rounds(manager._guard_rounds_by_unit, final_target) > 0:
+		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))
+		final_target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
+	if StatusSystem.get_status_rounds(manager._armor_break_rounds_by_unit, final_target) > 0:
+		var bonus_pct: float = manager._get_mage_tuning_float("phase_mortar", "armor_break_damage_bonus_percent", 25.0)
+		if bonus_pct > 0.0:
+			final_damage = maxi(0, int(ceil(float(final_damage) * (1.0 + bonus_pct / 100.0))))
+	var passive_bonus_pct := BattlePassiveSystem.get_skill_damage_bonus_percent(manager, skill, final_target)
+	if passive_bonus_pct > 0:
+		final_damage = maxi(0, int(ceil(float(final_damage) * (1.0 + float(passive_bonus_pct) / 100.0))))
+	var conductance_bonus_pct := BattlePassiveSystem.get_conductance_bonus_percent(manager, skill, final_target)
+	if conductance_bonus_pct > 0:
+		final_damage = maxi(0, int(ceil(float(final_damage) * (1.0 + float(conductance_bonus_pct) / 100.0))))
+
+	final_target.take_damage(final_damage, defer_death, damage_color)
+	if conductance_bonus_pct > 0:
+		BattlePassiveSystem.consume_conductance_surface(manager, final_target)
+	result["final_target"] = final_target
+	result["damage"] = final_damage
+	if attacker != null and is_instance_valid(attacker):
+		manager.EventBus.unit_attacked.emit(attacker, final_target, final_damage)
+	await try_trigger_counter(manager, final_target, attacker)
+	return result
+
+static func try_trigger_counter(manager, defender, attacker) -> void:
+	if defender == null or not is_instance_valid(defender) or attacker == null or not is_instance_valid(attacker):
+		return
+	if not defender.is_alive or not attacker.is_alive:
+		return
+	if defender.data == null or attacker.data == null:
+		return
+	if defender.data.team == attacker.data.team:
+		return
+	if StatusSystem.get_status_rounds(manager._counter_rounds_by_unit, defender) <= 0:
+		return
+	if not manager._is_in_basic_attack_range(defender, attacker.grid_pos):
+		return
+	if not manager._has_basic_attack_line_of_sight(defender, defender.grid_pos, attacker.grid_pos):
+		return
+	StatusSystem.clear_counter_rounds(manager, defender)
+	defender.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
+	var counter_damage: int = maxi(1, int(round(float(defender.data.get_effective_attack()) * 0.7)))
+	attacker.take_damage(counter_damage)
+	manager.EventBus.unit_attacked.emit(defender, attacker, counter_damage)
+	await manager.get_tree().create_timer(0.1).timeout
+
+static func apply_seismic_guard_burst_hit(manager, guard, target, base_damage: int, damage_multiplier: float, knockback_force: int) -> void:
+	if guard == null or not is_instance_valid(guard) or not guard.is_alive:
+		return
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return
+	if guard.data == null:
+		return
+	var damage: int = int(base_damage + guard.data.get_effective_attack() * damage_multiplier)
+	var hit_result: Dictionary = await apply_combat_damage(manager, guard, target, damage, true)
+	var displaced_target = hit_result.get("final_target", target)
+	if is_instance_valid(displaced_target) and displaced_target.is_alive and manager._can_displace_target(displaced_target):
+		await manager._apply_knockback(displaced_target, guard.grid_pos, knockback_force, guard)
+	if is_instance_valid(displaced_target) and displaced_target.is_alive:
+		manager._interrupt_unit_action(displaced_target)

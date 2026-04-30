@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name = ""
+skill_name_key = "skill.mage_phase_mortar.name"
+description = ""
+description_key = "skill.mage_phase_mortar.desc"
+ap_cost = 4
+range = 7
+area_radius = 1
+target_type = 2
+effect_pattern = 0
+damage_type = 1
+base_damage = 42
+damage_multiplier = 1.15
+knockback_force = 0
+can_target_empty_cell = true
+ignore_line_of_sight = true
+surface_effect = ""
+surface_effect_when_hit = ""

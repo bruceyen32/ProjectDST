@@ -18,4 +18,3 @@
 12. [12-terrain-tile-design.md](12-terrain-tile-design.md)
 13. [14-skill-pool-concrete-design.csv](14-skill-pool-concrete-design.csv)
 14. [15-element-status-system-design.md](15-element-status-system-design.md)
-15. [15-skill-element-status-alignment.csv](15-skill-element-status-alignment.csv)

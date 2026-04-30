@@ -2,20 +2,49 @@
 extends RefCounted
 
 const SKILL_PATHS := {
-	"warrior_sweep": "res://resources/units/skills/skill_slash.tres",
+	# ── WARRIOR ──────────────────────────────────────────────────────────────
 	"warrior_push": "res://resources/units/skills/skill_push.tres",
+	"warrior_sweep": "res://resources/units/skills/skill_slash.tres",
+	"warrior_iron_pin": "res://resources/units/skills/skill_iron_pin.tres",
+	"warrior_shield_step": "res://resources/units/skills/skill_shield_step.tres",
+	"warrior_wall_raise": "res://resources/units/skills/skill_wall_raise.tres",
+	"warrior_wall_sentence": "res://resources/units/skills/skill_wall_sentence.tres",
+	"warrior_seismic_guard": "res://resources/units/skills/skill_seismic_guard.tres",
+	"warrior_breach_hook": "res://resources/units/skills/skill_breach_hook.tres",
+	# ── MAGE ─────────────────────────────────────────────────────────────────
 	"mage_fireball": "res://resources/units/skills/skill_fireball.tres",
 	"mage_thunder_lance": "res://resources/units/skills/skill_thunder_lance.tres",
 	"mage_teleport": "res://resources/units/skills/skill_teleport.tres",
-	"rogue_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
+	"mage_steam_veil": "res://resources/units/skills/skill_steam_veil.tres",
+	"mage_ice_bridge": "res://resources/units/skills/skill_ice_bridge.tres",
+	"mage_delayed_detonation": "res://resources/units/skills/skill_delayed_detonation.tres",
+	"mage_tempest_drop": "res://resources/units/skills/skill_tempest_drop.tres",
+	"mage_phase_mortar": "res://resources/units/skills/skill_phase_mortar.tres",
+	# ── ROGUE ────────────────────────────────────────────────────────────────
 	"rogue_hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
+	"rogue_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
+	"rogue_oil_skate": "res://resources/units/skills/skill_oil_skate.tres",
+	"rogue_chain_drag": "res://resources/units/skills/skill_chain_drag.tres",
+	"rogue_wire_trip": "res://resources/units/skills/skill_wire_trip.tres",
+	"rogue_shadow_exchange": "res://resources/units/skills/skill_shadow_exchange.tres",
+	"rogue_predator_arc": "res://resources/units/skills/skill_predator_arc.tres",
+	"rogue_night_harvest": "res://resources/units/skills/skill_night_harvest.tres",
+	# ── CLERIC ───────────────────────────────────────────────────────────────
 	"cleric_holy_mend": "res://resources/units/skills/skill_holy_mend.tres",
 	"cleric_sanctify_rain": "res://resources/units/skills/skill_sanctify_rain.tres",
+	"cleric_ap_tithe": "res://resources/units/skills/skill_ap_tithe.tres",
+	"cleric_guiding_lift": "res://resources/units/skills/skill_guiding_lift.tres",
+	"cleric_consecrated_lane": "res://resources/units/skills/skill_consecrated_lane.tres",
+	"cleric_vow_of_intercept": "res://resources/units/skills/skill_vow_of_intercept.tres",
+	"cleric_clockwork_benediction": "res://resources/units/skills/skill_clockwork_benediction.tres",
+	"cleric_last_light": "res://resources/units/skills/skill_last_light.tres",
 }
 
 const SKILL_DATA_CSV := "res://resources/units/skills/skill_data.csv"
+const SKILL_TAG_ALIGNMENT_CSV := "res://resources/units/skills/skill_tag_alignment.csv"
 
 static var _skill_rows: Dictionary = {}
+static var _skill_tags_by_id: Dictionary = {}
 
 static func load_skill(skill_id: String) -> SkillData:
 	var key := skill_id.strip_edges().to_lower()
@@ -32,6 +61,58 @@ static func load_skill(skill_id: String) -> SkillData:
 	else:
 		push_warning("Skill CSV row not found, using .tres defaults: %s" % key)
 	return skill
+
+static func get_skill_tags(skill_id: String) -> Array[String]:
+	_ensure_skill_tags_loaded()
+	var key := skill_id.strip_edges().to_lower()
+	if key == "" or not _skill_tags_by_id.has(key):
+		return []
+	return (_skill_tags_by_id.get(key, []) as Array).duplicate()
+
+static func append_skill_tags_to_description(skill_id: String, description_text: String) -> String:
+	var tags := get_skill_tags(skill_id)
+	if tags.is_empty():
+		return description_text
+	var localized_tags := get_localized_skill_tags(skill_id)
+	var tags_line := "%s%s" % [
+		GameText.text("skill.tags_prefix", "Skill Tags: "),
+		" ".join(localized_tags),
+	]
+	if description_text.strip_edges() == "":
+		return tags_line
+	return "%s\n%s" % [description_text, tags_line]
+
+static func append_skill_tags_to_skill_description(skill: SkillData) -> String:
+	if skill == null:
+		return ""
+	var skill_id := _skill_id_from_skill_data(skill)
+	return append_skill_tags_to_description(skill_id, String(skill.get_display_description()))
+
+static func get_skill_tags_from_skill(skill: SkillData) -> Array[String]:
+	if skill == null:
+		return []
+	var skill_id := _skill_id_from_skill_data(skill)
+	return get_skill_tags(skill_id)
+
+static func get_localized_skill_tags(skill_id: String) -> Array[String]:
+	var localized: Array[String] = []
+	for raw_tag in get_skill_tags(skill_id):
+		localized.append(get_localized_tag(raw_tag))
+	return localized
+
+static func get_localized_tag(raw_tag: String) -> String:
+	var tag_key := _canonical_tag_key(raw_tag)
+	if tag_key == "":
+		return ""
+	var fallback := tag_key.replace("_", " ").capitalize()
+	return "[%s]" % GameText.text("skill.tag.%s" % tag_key, fallback)
+
+static func get_localized_tag_text(raw_tag: String) -> String:
+	var tag_key := _canonical_tag_key(raw_tag)
+	if tag_key == "":
+		return ""
+	var fallback := tag_key.replace("_", " ").capitalize()
+	return GameText.text("skill.tag.%s" % tag_key, fallback)
 
 static func _load_base_skill_resource(skill_key: String) -> SkillData:
 	var resource_path := ""
@@ -58,6 +139,78 @@ static func _ensure_skill_rows_loaded() -> void:
 	if not _skill_rows.is_empty():
 		return
 	_skill_rows = load_skill_rows(SKILL_DATA_CSV)
+
+static func _ensure_skill_tags_loaded() -> void:
+	if not _skill_tags_by_id.is_empty():
+		return
+	_skill_tags_by_id = _load_skill_tags_csv(SKILL_TAG_ALIGNMENT_CSV)
+
+static func _load_skill_tags_csv(csv_path: String) -> Dictionary:
+	var result: Dictionary = {}
+	var file := FileAccess.open(csv_path, FileAccess.READ)
+	if file == null:
+		push_warning("Skill tag alignment CSV not found: %s" % csv_path)
+		return result
+
+	var header := file.get_csv_line()
+	if header.is_empty():
+		return result
+
+	while not file.eof_reached():
+		var row := file.get_csv_line()
+		if row.is_empty():
+			continue
+		if row.size() == 1 and String(row[0]).strip_edges() == "":
+			continue
+
+		var skill_id := _value_by_name_any(header, row, ["skill_family_id", "id"]).to_lower()
+		if skill_id == "" or skill_id.begins_with("#"):
+			continue
+		var tags_cell := _value_by_name_any(header, row, ["核心標籤", "core_tags", "tags"])
+		var tags := _parse_tag_cell(tags_cell)
+		if tags.is_empty():
+			continue
+		result[skill_id] = tags
+
+	return result
+
+static func _parse_tag_cell(tags_cell: String) -> Array[String]:
+	var raw := tags_cell.strip_edges()
+	if raw == "":
+		return []
+	var result: Array[String] = []
+	for part in raw.split("|", false):
+		var token := _canonical_tag_text(String(part))
+		if token == "":
+			continue
+		result.append(token)
+	return result
+
+static func _canonical_tag_text(raw_tag: String) -> String:
+	var key := _canonical_tag_key(raw_tag)
+	if key == "":
+		return ""
+	return "[%s]" % key
+
+static func _canonical_tag_key(raw_tag: String) -> String:
+	var key := raw_tag.strip_edges().to_lower()
+	if key == "":
+		return ""
+	key = key.trim_prefix("[").trim_suffix("]")
+	if key == "":
+		return ""
+	return key
+
+static func _skill_id_from_skill_data(skill: SkillData) -> String:
+	if skill == null:
+		return ""
+	var desc_key := String(skill.description_key).strip_edges().to_lower()
+	if desc_key.begins_with("skill.") and desc_key.ends_with(".desc"):
+		return desc_key.trim_prefix("skill.").trim_suffix(".desc")
+	var name_key := String(skill.skill_name_key).strip_edges().to_lower()
+	if name_key.begins_with("skill.") and name_key.ends_with(".name"):
+		return name_key.trim_prefix("skill.").trim_suffix(".name")
+	return ""
 
 static func load_skill_rows(csv_path: String) -> Dictionary:
 	var result: Dictionary = {}
@@ -94,6 +247,7 @@ static func load_skill_rows(csv_path: String) -> Dictionary:
 			"damage_multiplier":   _to_float(_value_by_name(header, row, "damage_multiplier"), 1.0),
 			"knockback_force":     _to_int(_value_by_name(header, row, "knockback_force"), 0),
 			"can_target_empty_cell": _to_bool(_value_by_name(header, row, "can_target_empty_cell"), false),
+			"ignore_line_of_sight": _to_bool(_value_by_name(header, row, "ignore_line_of_sight"), false),
 			"surface_effect":      _value_by_name(header, row, "surface_effect"),
 			"surface_effect_when_hit": _value_by_name(header, row, "surface_effect_when_hit"),
 		}
@@ -112,6 +266,7 @@ static func _apply_row(skill: SkillData, row: Dictionary) -> void:
 	skill.damage_multiplier   = float(row.get("damage_multiplier", skill.damage_multiplier))
 	skill.knockback_force     = int(row.get("knockback_force", skill.knockback_force))
 	skill.can_target_empty_cell = bool(row.get("can_target_empty_cell", skill.can_target_empty_cell))
+	skill.ignore_line_of_sight  = bool(row.get("ignore_line_of_sight", skill.ignore_line_of_sight))
 	skill.surface_effect      = String(row.get("surface_effect", skill.surface_effect))
 	skill.surface_effect_when_hit = String(row.get("surface_effect_when_hit", skill.surface_effect_when_hit))
 
@@ -146,6 +301,13 @@ static func _value_by_name(header: Array, row: Array, name: String) -> String:
 	if idx >= row.size():
 		return ""
 	return String(row[idx]).strip_edges()
+
+static func _value_by_name_any(header: Array, row: Array, names: Array[String]) -> String:
+	for name in names:
+		var value := _value_by_name(header, row, name)
+		if value != "":
+			return value
+	return ""
 
 static func _to_int(text: String, fallback: int) -> int:
 	if text == "":
