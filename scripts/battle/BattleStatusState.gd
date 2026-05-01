@@ -13,3 +13,6 @@ var damage_transfer_target_by_guardian: Dictionary = {}
 var damage_transfer_rounds_by_guardian: Dictionary = {}
 var reactive_guard_bonus_percent_by_unit: Dictionary = {}
 var delayed_detonation_markers: Dictionary = {}
+var wire_trip_markers: Dictionary = {}
+var poison_rounds_by_unit: Dictionary = {}
+var rogue_poison_edge_rounds_by_unit: Dictionary = {}

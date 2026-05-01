@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
+const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 
 # ═══════════════════════════════════════════════════════════════
 #  移動並逐格檢查地表效果
@@ -81,6 +82,8 @@ static func apply_fire_dot_if_needed(manager, unit) -> void:
 
 static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: bool = false) -> bool:
 	if not is_instance_valid(unit) or not unit.is_alive:
+		return true
+	if await RogueSkillLogic.on_unit_enter_cell(manager, unit):
 		return true
 	var surface_data = manager.iso_grid.get_cell_surface_data(unit.grid_pos)
 	if surface_data == null:

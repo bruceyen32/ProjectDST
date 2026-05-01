@@ -25,6 +25,7 @@ skill_mage_phase_mortar,skill,skill.mage_phase_mortar.name,skill.mage_phase_mort
 # ── ROGUE skills ──────────────────────────────────────────────────────────
 skill_rogue_hook_pull,skill,skill.rogue_hook_pull.name,skill.rogue_hook_pull.desc,grant_skill,,rogue,rogue_hook_pull,,,,
 skill_rogue_shadow_stab,skill,skill.rogue_shadow_stab.name,skill.rogue_shadow_stab.desc,grant_skill,,rogue,rogue_shadow_stab,,,,
+skill_rogue_poison_edge,skill,skill.rogue_poison_edge.name,skill.rogue_poison_edge.desc,grant_skill,,rogue,rogue_poison_edge,,,,
 skill_rogue_oil_skate,skill,skill.rogue_oil_skate.name,skill.rogue_oil_skate.desc,grant_skill,,rogue,rogue_oil_skate,,,,
 skill_rogue_chain_drag,skill,skill.rogue_chain_drag.name,skill.rogue_chain_drag.desc,grant_skill,,rogue,rogue_chain_drag,,,,
 skill_rogue_wire_trip,skill,skill.rogue_wire_trip.name,skill.rogue_wire_trip.desc,grant_skill,,rogue,rogue_wire_trip,,,,

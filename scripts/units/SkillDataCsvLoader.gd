@@ -23,6 +23,7 @@ const SKILL_PATHS := {
 	# ── ROGUE ────────────────────────────────────────────────────────────────
 	"rogue_hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
 	"rogue_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
+	"rogue_poison_edge": "res://resources/units/skills/skill_poison_edge.tres",
 	"rogue_oil_skate": "res://resources/units/skills/skill_oil_skate.tres",
 	"rogue_chain_drag": "res://resources/units/skills/skill_chain_drag.tres",
 	"rogue_wire_trip": "res://resources/units/skills/skill_wire_trip.tres",

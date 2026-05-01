@@ -16,6 +16,7 @@ var current_hp: int = 0
 var current_ap: int = 0
 var grid_pos: Vector2i = Vector2i.ZERO   # ?冽摮????頛臬漣璅?
 var elevation_level: int = 0
+var facing_dir: Vector2i = Vector2i(0, -1)
 
 var has_moved: bool = false              # ?砍???血歇蝘餃?
 var has_acted: bool = false             # ?砍???血歇雿輻銝餉?銵?嚗????餅?嚗?
@@ -36,6 +37,7 @@ var action_indicator_label: Label = null
 var _wet_icon_bg: ColorRect = null
 var _wet_icon_label: Label = null
 var _body_polygon: Polygon2D = null
+var _facing_indicator: Polygon2D = null
 
 # ?????????????????????????????????????????????????????????????
 func _ready() -> void:
@@ -55,10 +57,29 @@ func _initialize_from_data() -> void:
 		ap_label.visible = false
 	_setup_action_indicator()
 	_setup_body_shape()
+	_setup_facing_indicator()
+	if data != null:
+		if int(data.team) == 0:
+			set_facing_dir(Vector2i(0, -1))
+		else:
+			set_facing_dir(Vector2i(0, 1))
 	_sync_depth()
 	_update_health_bar()
 	_update_ap_label()
 	_update_status_icons()
+
+func set_facing_dir(dir: Vector2i) -> void:
+	if dir == Vector2i.ZERO:
+		return
+	facing_dir = Vector2i(sign(dir.x), sign(dir.y))
+	_update_facing_indicator()
+
+func face_towards_cell(cell: Vector2i) -> void:
+	var delta: Vector2i = cell - grid_pos
+	set_facing_dir(delta)
+
+func get_facing_dir() -> Vector2i:
+	return facing_dir
 
 # ?? ????嚗???AP嚗??? AP嚗?銝??????????????????
 func start_turn() -> void:
@@ -175,9 +196,12 @@ func move_to_cell(new_cell: Vector2i, world_pos: Vector2, new_height: int = 0) -
 	var from = grid_pos
 	var from_depth = _depth_for(from, elevation_level)
 	var to_depth = _depth_for(new_cell, new_height)
+	var move_delta: Vector2i = new_cell - from
 
 	grid_pos = new_cell
 	elevation_level = new_height
+	if move_delta != Vector2i.ZERO:
+		set_facing_dir(move_delta)
 	z_as_relative = false
 	# 移動期間取兩端最大値，避免經過地板時底部被遺償
 	z_index = max(from_depth, to_depth)
@@ -395,6 +419,38 @@ func _setup_body_shape() -> void:
 	move_child(shine, 2)
 
 	_body_polygon = body
+
+func _setup_facing_indicator() -> void:
+	if _facing_indicator != null and is_instance_valid(_facing_indicator):
+		_facing_indicator.queue_free()
+
+	_facing_indicator = Polygon2D.new()
+	_facing_indicator.name = "FacingIndicator"
+	_facing_indicator.position = Vector2(0.0, 0.0)
+	_facing_indicator.color = Color(1.0, 0.96, 0.78, 0.82)
+	add_child(_facing_indicator)
+	move_child(_facing_indicator, 0)
+	_update_facing_indicator()
+
+func _update_facing_indicator() -> void:
+	if _facing_indicator == null or not is_instance_valid(_facing_indicator):
+		return
+	var dir: Vector2i = facing_dir
+	if dir == Vector2i.ZERO:
+		dir = Vector2i(0, -1)
+
+	# Build the marker directly in screen-space from iso-projected grid vectors.
+	var projected_forward: Vector2 = Vector2(float(dir.x - dir.y), float(dir.x + dir.y) * 0.5).normalized()
+	var right_grid: Vector2i = Vector2i(-dir.y, dir.x)
+	var projected_right: Vector2 = Vector2(float(right_grid.x - right_grid.y), float(right_grid.x + right_grid.y) * 0.5).normalized()
+
+	var offset: Vector2 = projected_forward * 18.0 + Vector2(0.0, 1.0)
+	var tip: Vector2 = offset + projected_forward * 7.0
+	var base_center: Vector2 = offset - projected_forward * 4.0
+	var base_left: Vector2 = base_center - projected_right * 5.0
+	var base_right: Vector2 = base_center + projected_right * 5.0
+	_facing_indicator.polygon = PackedVector2Array([tip, base_left, base_right])
+	_facing_indicator.rotation = 0.0
 
 ## 產生膠囊形頂點（上下各一個半圓；w=半寬, bot_y=下圓心y, top_y=上圓心y）
 func _make_capsule_points(w: float, bot_y: float, top_y: float, steps: int) -> PackedVector2Array:

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
+const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 
 # ═══════════════════════════════════════════════════════════════
 #  敵方 AI（簡易：移近 + 攻擊）
@@ -157,9 +158,12 @@ static func _enemy_try_basic_attack(manager, unit, target) -> bool:
 	if not manager._has_basic_attack_line_of_sight(unit, unit.grid_pos, target.grid_pos):
 		return false
 	unit.spend_ap(1)
+	unit.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(unit):
 		await manager._play_projectile(manager.iso_grid.cell_to_world(unit.grid_pos), manager.iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 	var dmg = unit.data.get_effective_attack()
-	await CombatResolver.apply_combat_damage(manager, unit, target, dmg)
+	var hit_result: Dictionary = await CombatResolver.apply_combat_damage(manager, unit, target, dmg)
+	var final_target = hit_result.get("final_target", target)
+	RogueSkillLogic.process_basic_attack_hit(manager, unit, final_target)
 	await manager.get_tree().create_timer(0.3).timeout
 	return true

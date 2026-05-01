@@ -17,6 +17,7 @@
 "mage_phase_mortar","法師","[projectile]|[armor_break]","physical","armor_break","detonator","[projectile]|[armor_break]","專職處理掩體與後排"
 "rogue_hook_pull","盜賊","[pull]|[breach]","none","none","primer","[pull]|[breach]","早期核心鋪陳技"
 "rogue_shadow_stab","盜賊","[backstab]|[finisher]","physical","bleed","detonator","[backstab]|[finisher]","只專注單體收割"
+"rogue_poison_edge","盜賊","[melee]|[poison]|[buff]","none","poison","primer","[poison]|[buff]","為普攻添加中毒前置"
 "rogue_oil_skate","盜賊","[dash]|[oil_surface]|[mobility]","oil","none","bridge","[dash]|[mobility]","切角與脫逃工具"
 "rogue_chain_drag","盜賊","[pull]|[pathing]|[off_balance]","none","off_balance","primer","[pull]|[off_balance]","讓拖拽本身就成為前置條件"
 "rogue_wire_trip","盜賊","[trap]|[zone_control]","trap","root","primer","[trap]|[zone_control]","以預判敵路徑為核心"

@@ -57,6 +57,7 @@ static func try_trigger_counter(manager, defender, attacker) -> void:
 		return
 	StatusSystem.clear_counter_rounds(manager, defender)
 	defender.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
+	defender.face_towards_cell(attacker.grid_pos)
 	var counter_damage: int = maxi(1, int(round(float(defender.data.get_effective_attack()) * 0.7)))
 	attacker.take_damage(counter_damage)
 	manager.EventBus.unit_attacked.emit(defender, attacker, counter_damage)

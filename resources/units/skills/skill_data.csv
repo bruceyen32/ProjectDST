@@ -20,6 +20,7 @@ mage_phase_mortar,4,4,7,1,area,single,fire,42,1.15,0,TRUE,TRUE,,
 # ── ROGUE ─────────────────────────────────────────────────────────────────
 rogue_hook_pull,2,2,3,0,single_enemy,single,physical,8,0.6,-2,FALSE,,,
 rogue_shadow_stab,2,1,1,0,single_enemy,single,physical,8,1.3,0,FALSE,,,
+rogue_poison_edge,1,2,0,0,self,single,physical,0,0.0,0,TRUE,,,
 rogue_oil_skate,1,1,0,0,self,single,physical,0,0.0,0,TRUE,,oil,
 rogue_chain_drag,2,2,4,0,line,single,physical,12,0.5,-2,FALSE,,,
 rogue_wire_trip,2,2,4,0,line,single,physical,0,0,0,TRUE,,,

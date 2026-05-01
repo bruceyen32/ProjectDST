@@ -22,3 +22,9 @@ mage,delayed_detonation,base_damage,22,base explosion damage
 mage,delayed_detonation,attack_multiplier,0.8,caster attack multiplier added to explosion damage
 mage,phase_mortar,armor_break_rounds,2,armor break status duration in rounds
 mage,phase_mortar,armor_break_damage_bonus_percent,25,extra incoming damage percent while armor break is active
+status,damage,bleed,10,bleed dot damage per turn
+status,damage,burning,12,burning dot damage per turn
+status,damage,poison,8,poison dot damage per turn
+rogue,night_harvest,ap_refund_on_execute,1,ap refunded on execute kill
+rogue,poison_edge,buff_duration_rounds,2,rounds before poison edge buff expires if not consumed
+rogue,poison_edge,poison_rounds_on_basic_hit,2,poison rounds applied by the next basic attack

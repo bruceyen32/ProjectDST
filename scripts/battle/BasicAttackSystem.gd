@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
+const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 
 # ═══════════════════════════════════════════════════════════════
 #  普攻執行
@@ -8,6 +9,8 @@ const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 
 static func execute_basic_attack(manager, attacker, target) -> void:
 	attacker.spend_ap(1)
+	if attacker != null and is_instance_valid(attacker):
+		attacker.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(attacker):
 		await manager._play_projectile(
 			manager.iso_grid.cell_to_world(attacker.grid_pos),
@@ -16,7 +19,9 @@ static func execute_basic_attack(manager, attacker, target) -> void:
 			850.0
 		)
 	var damage = attacker.data.get_effective_attack()
-	await CombatResolver.apply_combat_damage(manager, attacker, target, damage)
+	var hit_result: Dictionary = await CombatResolver.apply_combat_damage(manager, attacker, target, damage)
+	var final_target = hit_result.get("final_target", target)
+	RogueSkillLogic.process_basic_attack_hit(manager, attacker, final_target)
 	await manager.get_tree().create_timer(0.3).timeout
 
 # ═══════════════════════════════════════════════════════════════

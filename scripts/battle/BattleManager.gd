@@ -80,6 +80,9 @@ var _damage_transfer_target_by_guardian: Dictionary = _status_state.damage_trans
 var _damage_transfer_rounds_by_guardian: Dictionary = _status_state.damage_transfer_rounds_by_guardian
 var _reactive_guard_bonus_percent_by_unit: Dictionary = _status_state.reactive_guard_bonus_percent_by_unit
 var _delayed_detonation_markers: Dictionary = _status_state.delayed_detonation_markers  ## cell -> marker payload
+var _wire_trip_markers: Dictionary = _status_state.wire_trip_markers  ## cell -> tripwire payload
+var _poison_rounds_by_unit: Dictionary = _status_state.poison_rounds_by_unit
+var _rogue_poison_edge_rounds_by_unit: Dictionary = _status_state.rogue_poison_edge_rounds_by_unit
 var _team_passive_ids: Array[String] = []
 var _skill_runtime_context: Dictionary = {}
 
@@ -102,9 +105,6 @@ const TAG_RANGED := "[ranged]"
 const TAG_PROJECTILE := "[projectile]"
 const TAG_FIRE_SURFACE := "[fire_surface]"
 const TAG_SHOCK := "[shock]"
-
-const STATUS_DAMAGE_BLEED := 10
-const STATUS_DAMAGE_BURNING := 12
 
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -536,6 +536,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 		_enter_state(BattleState.ANIMATING)
 		EventBus.tile_highlight_cleared.emit()
 		selected_unit.spend_ap(pending_skill.ap_cost)
+		selected_unit.face_towards_cell(cell)
 		await SkillExecutor.execute_two_phase(self, selected_unit, pending_skill, cell)
 		if selected_unit.has_method("put_skill_on_cooldown"):
 			selected_unit.put_skill_on_cooldown(pending_skill)
@@ -572,6 +573,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
 	selected_unit.spend_ap(pending_skill.ap_cost)
+	selected_unit.face_towards_cell(cell)
 	await _execute_skill(selected_unit, pending_skill, cell)
 	if selected_unit.has_method("put_skill_on_cooldown"):
 		selected_unit.put_skill_on_cooldown(pending_skill)
@@ -758,6 +760,18 @@ func _get_mage_tuning_int(group: String, key: String, fallback: int) -> int:
 
 func _get_mage_tuning_float(group: String, key: String, fallback: float) -> float:
 	return BattleTuningCsvLoader.get_float("mage", group, key, fallback)
+
+func _get_status_tuning_int(group: String, key: String, fallback: int) -> int:
+	return BattleTuningCsvLoader.get_int("status", group, key, fallback)
+
+func get_status_damage_bleed() -> int:
+	return _get_status_tuning_int("damage", "bleed", 10)
+
+func get_status_damage_burning() -> int:
+	return _get_status_tuning_int("damage", "burning", 12)
+
+func get_status_damage_poison() -> int:
+	return _get_status_tuning_int("damage", "poison", 8)
 
 func _interrupt_unit_action(unit) -> void:
 	if unit == null or not is_instance_valid(unit):

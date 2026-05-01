@@ -17,7 +17,7 @@ const SKILL_POOL: Dictionary = {
 		"mage_ice_bridge", "mage_delayed_detonation", "mage_tempest_drop", "mage_phase_mortar",
 	],
 	"🗡 盜賊": [
-		"rogue_hook_pull", "rogue_shadow_stab", "rogue_oil_skate", "rogue_chain_drag",
+		"rogue_hook_pull", "rogue_shadow_stab", "rogue_poison_edge", "rogue_oil_skate", "rogue_chain_drag",
 		"rogue_wire_trip", "rogue_shadow_exchange", "rogue_predator_arc", "rogue_night_harvest",
 	],
 	"✝ 牧師": [

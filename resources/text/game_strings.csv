@@ -50,6 +50,8 @@ skill.rogue_hook_pull.name,鉤索牽引,Hook Pull
 skill.rogue_hook_pull.desc,向前方最多 3 格射出鉤索將目標強制拉至正前方 1 格並中斷其行動,Fire a hook up to 3 tiles to forcibly drag the target to your front and expose them for follow-up
 skill.rogue_shadow_stab.name,暗影刺擊,Shadow Stab
 skill.rogue_shadow_stab.desc,對單體敵人造成 8 + 130% 攻擊力物理傷害；側面或背面攻擊觸發背刺追加；目標低於 25% HP 可施加斬殺,Deal 8 + 130% attack physical damage; bonus backstab damage from the side or rear; execute targets below 25% HP
+skill.rogue_poison_edge.name,淬毒武器,Poison Edge
+skill.rogue_poison_edge.desc,為武器淬毒；持續期間內下一次普攻命中會施加中毒,Coat your weapon with poison; your next basic attack hit applies Poison while the buff lasts
 skill.rogue_oil_skate.name,油面滑步,Oil Skate
 skill.rogue_oil_skate.desc,高速衝刺 3 格並沿路徑鋪設油地表；本次衝刺不消耗行動序可立即接續下一個技能,Dash 3 tiles leaving oil surface along the path; this dash does not consume your action turn sequence
 skill.rogue_chain_drag.name,鎖鏈拖拽,Chain Drag

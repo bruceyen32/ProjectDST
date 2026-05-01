@@ -27,14 +27,20 @@ static func apply_turn_start_effects(manager, unit) -> void:
 	if unit == null or not is_instance_valid(unit) or not unit.is_alive:
 		return
 	if get_status_rounds(manager._bleed_rounds_by_unit, unit) > 0:
-		unit.apply_surface_damage(manager.STATUS_DAMAGE_BLEED, Color(0.95, 0.32, 0.36, 1.0))
+		unit.apply_surface_damage(manager.get_status_damage_bleed(), Color(0.95, 0.32, 0.36, 1.0))
 		unit.show_status_text(GameText.text("battle.status.bleed", "Bleed"), Color(1.0, 0.55, 0.55, 1.0))
 		await manager.get_tree().create_timer(0.1).timeout
 	if not is_instance_valid(unit) or not unit.is_alive:
 		return
 	if get_status_rounds(manager._burning_rounds_by_unit, unit) > 0:
-		unit.apply_surface_damage(manager.STATUS_DAMAGE_BURNING, Color(1.0, 0.52, 0.25, 1.0))
+		unit.apply_surface_damage(manager.get_status_damage_burning(), Color(1.0, 0.52, 0.25, 1.0))
 		unit.show_status_text(GameText.text("battle.status.burn", "Burn"), Color(1.0, 0.62, 0.28, 1.0))
+		await manager.get_tree().create_timer(0.1).timeout
+	if not is_instance_valid(unit) or not unit.is_alive:
+		return
+	if get_status_rounds(manager._poison_rounds_by_unit, unit) > 0:
+		unit.apply_surface_damage(manager.get_status_damage_poison(), Color(0.48, 0.88, 0.38, 1.0))
+		unit.show_status_text(GameText.text("battle.status.poison", "Poison"), Color(0.42, 0.95, 0.38, 1.0))
 		await manager.get_tree().create_timer(0.1).timeout
 	if not is_instance_valid(unit) or not unit.is_alive:
 		return
@@ -54,6 +60,7 @@ static func apply_turn_start_effects(manager, unit) -> void:
 	tick_status_for_unit(manager._armor_break_rounds_by_unit, unit)
 	tick_status_for_unit(manager._guard_rounds_by_unit, unit)
 	tick_status_for_unit(manager._counter_rounds_by_unit, unit)
+	tick_status_for_unit(manager._poison_rounds_by_unit, unit)
 	tick_damage_transfer_status_for_guardian(manager, unit)
 
 static func tick_damage_transfer_status_for_guardian(manager, guardian) -> void:
@@ -93,6 +100,7 @@ static func clear_all_skill_statuses(manager) -> void:
 	manager._armor_break_rounds_by_unit.clear()
 	manager._guard_rounds_by_unit.clear()
 	manager._counter_rounds_by_unit.clear()
+	manager._poison_rounds_by_unit.clear()
 	manager._damage_transfer_target_by_guardian.clear()
 	manager._damage_transfer_rounds_by_guardian.clear()
 	manager._reactive_guard_bonus_percent_by_unit.clear()
@@ -112,6 +120,7 @@ static func clear_unit_statuses(manager, unit) -> void:
 	manager._armor_break_rounds_by_unit.erase(unit_id)
 	manager._guard_rounds_by_unit.erase(unit_id)
 	manager._counter_rounds_by_unit.erase(unit_id)
+	manager._poison_rounds_by_unit.erase(unit_id)
 	manager._damage_transfer_target_by_guardian.erase(unit_id)
 	manager._damage_transfer_rounds_by_guardian.erase(unit_id)
 	manager._reactive_guard_bonus_percent_by_unit.erase(unit_id)
