@@ -131,6 +131,26 @@ func put_skill_on_cooldown(skill) -> void:
 		return
 	skill_cooldowns[key] = turns
 
+func reduce_skill_cooldowns(amount: int) -> int:
+	if amount <= 0 or skill_cooldowns.is_empty():
+		return 0
+	var reduced_count := 0
+	var to_clear: Array = []
+	for key in skill_cooldowns.keys():
+		var current_value := int(skill_cooldowns[key])
+		if current_value <= 0:
+			continue
+		var next_value := maxi(0, current_value - amount)
+		if next_value != current_value:
+			reduced_count += 1
+		if next_value <= 0:
+			to_clear.append(key)
+		else:
+			skill_cooldowns[key] = next_value
+	for key in to_clear:
+		skill_cooldowns.erase(key)
+	return reduced_count
+
 func _tick_skill_cooldowns() -> void:
 	if skill_cooldowns.is_empty():
 		return

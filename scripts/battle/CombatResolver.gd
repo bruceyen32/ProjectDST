@@ -8,17 +8,26 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return result
 	var final_target = target
+	var redirected_guardian = null
 	if attacker != null and is_instance_valid(attacker) and attacker.data != null:
 		var guardian = StatusSystem.find_damage_transfer_guardian_for_target(manager, target)
 		if guardian != null and guardian != target and guardian.data != null and guardian.data.team == target.data.team and attacker.data.team != target.data.team:
 			final_target = guardian
+			redirected_guardian = guardian
 			final_target.show_status_text(GameText.text("battle.status.link", "Linked"), Color(0.75, 0.92, 1.0, 1.0))
 			manager._trigger_reactive_guard_bonus(guardian)
+		if target.data != null and attacker.data.team != target.data.team and _is_attacker_on_friendly_holy_surface(manager, attacker):
+			StatusSystem.apply_status_rounds(manager._guard_rounds_by_unit, attacker, 1)
+			attacker.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
 
 	var final_damage: int = maxi(0, raw_damage)
 	if StatusSystem.get_status_rounds(manager._guard_rounds_by_unit, final_target) > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))
 		final_target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
+	if StatusSystem.get_status_rounds(manager._death_ward_rounds_by_unit, final_target) > 0 and final_target.current_hp > 0 and final_damage >= final_target.current_hp:
+		final_damage = maxi(0, final_target.current_hp - 1)
+		manager._death_ward_rounds_by_unit.erase(final_target.get_instance_id())
+		final_target.show_status_text(GameText.text("skill.tag.death_ward", "Death Ward"), Color(1.0, 0.96, 0.65, 1.0))
 	if StatusSystem.get_status_rounds(manager._armor_break_rounds_by_unit, final_target) > 0:
 		var bonus_pct: float = manager._get_mage_tuning_float("phase_mortar", "armor_break_damage_bonus_percent", 25.0)
 		if bonus_pct > 0.0:
@@ -31,6 +40,12 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 		final_damage = maxi(0, int(ceil(float(final_damage) * (1.0 + float(conductance_bonus_pct) / 100.0))))
 
 	final_target.take_damage(final_damage, defer_death, damage_color)
+	if redirected_guardian != null and is_instance_valid(redirected_guardian):
+		var guardian_id: int = redirected_guardian.get_instance_id()
+		if manager._intercept_counter_ready_by_guardian.has(guardian_id):
+			StatusSystem.apply_status_rounds(manager._counter_rounds_by_unit, redirected_guardian, 1)
+			manager._intercept_counter_ready_by_guardian.erase(guardian_id)
+			redirected_guardian.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
 	if conductance_bonus_pct > 0:
 		BattlePassiveSystem.consume_conductance_surface(manager, final_target)
 	result["final_target"] = final_target
@@ -39,6 +54,18 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 		manager.EventBus.unit_attacked.emit(attacker, final_target, final_damage)
 	await try_trigger_counter(manager, final_target, attacker)
 	return result
+
+static func _is_attacker_on_friendly_holy_surface(manager, attacker) -> bool:
+	if manager == null or attacker == null or not is_instance_valid(attacker) or attacker.data == null:
+		return false
+	if manager.iso_grid.get_cell_surface_id(attacker.grid_pos) != "holy":
+		return false
+	if not manager._skill_runtime_context.has("holy_surface_owner_by_cell"):
+		return false
+	var owners = manager._skill_runtime_context.get("holy_surface_owner_by_cell", {})
+	if typeof(owners) != TYPE_DICTIONARY:
+		return false
+	return int(owners.get(attacker.grid_pos, -1)) == int(attacker.data.team)
 
 static func try_trigger_counter(manager, defender, attacker) -> void:
 	if defender == null or not is_instance_valid(defender) or attacker == null or not is_instance_valid(attacker):

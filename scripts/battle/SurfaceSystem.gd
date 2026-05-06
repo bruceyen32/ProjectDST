@@ -90,11 +90,15 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 		return false
 
 	if surface_data.step_damage > 0:
-		var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
-		unit.apply_surface_damage(surface_data.step_damage, damage_color)
-		await manager.get_tree().create_timer(0.1).timeout
-		if not is_instance_valid(unit) or not unit.is_alive:
-			return true
+		var apply_step_damage := true
+		if surface_data.surface_id == "holy":
+			apply_step_damage = _is_holy_surface_hostile_to_unit(manager, unit)
+		if apply_step_damage:
+			var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
+			unit.apply_surface_damage(surface_data.step_damage, damage_color)
+			await manager.get_tree().create_timer(0.1).timeout
+			if not is_instance_valid(unit) or not unit.is_alive:
+				return true
 
 	if surface_data.surface_id == "electrified_water" and surface_data.paralysis_chance > 0.0:
 		if randf() < surface_data.paralysis_chance:
@@ -103,6 +107,24 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 				return true
 
 	return false
+
+static func _is_holy_surface_hostile_to_unit(manager, unit) -> bool:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return false
+	var owner_team := _get_holy_surface_owner_team(manager, unit.grid_pos)
+	if owner_team == -1:
+		return false
+	return int(unit.data.team) != owner_team
+
+static func _get_holy_surface_owner_team(manager, cell: Vector2i) -> int:
+	if manager == null or not manager._skill_runtime_context.has("holy_surface_owner_by_cell"):
+		return -1
+	var owners = manager._skill_runtime_context.get("holy_surface_owner_by_cell", {})
+	if typeof(owners) != TYPE_DICTIONARY:
+		return -1
+	if manager.iso_grid.get_cell_surface_id(cell) != "holy":
+		return -1
+	return int(owners.get(cell, -1))
 
 # ═══════════════════════════════════════════════════════════════
 #  地表轉換效果

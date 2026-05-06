@@ -60,6 +60,7 @@ static func apply_turn_start_effects(manager, unit) -> void:
 	tick_status_for_unit(manager._armor_break_rounds_by_unit, unit)
 	tick_status_for_unit(manager._guard_rounds_by_unit, unit)
 	tick_status_for_unit(manager._counter_rounds_by_unit, unit)
+	tick_status_for_unit(manager._death_ward_rounds_by_unit, unit)
 	tick_status_for_unit(manager._poison_rounds_by_unit, unit)
 	tick_damage_transfer_status_for_guardian(manager, unit)
 
@@ -73,6 +74,7 @@ static func tick_damage_transfer_status_for_guardian(manager, guardian) -> void:
 	if next_rounds <= 0:
 		manager._damage_transfer_rounds_by_guardian.erase(guardian_id)
 		manager._damage_transfer_target_by_guardian.erase(guardian_id)
+		manager._intercept_counter_ready_by_guardian.erase(guardian_id)
 	else:
 		manager._damage_transfer_rounds_by_guardian[guardian_id] = next_rounds
 
@@ -100,9 +102,11 @@ static func clear_all_skill_statuses(manager) -> void:
 	manager._armor_break_rounds_by_unit.clear()
 	manager._guard_rounds_by_unit.clear()
 	manager._counter_rounds_by_unit.clear()
+	manager._death_ward_rounds_by_unit.clear()
 	manager._poison_rounds_by_unit.clear()
 	manager._damage_transfer_target_by_guardian.clear()
 	manager._damage_transfer_rounds_by_guardian.clear()
+	manager._intercept_counter_ready_by_guardian.clear()
 	manager._reactive_guard_bonus_percent_by_unit.clear()
 	if manager.has_method("_clear_skill_executor_state_all"):
 		manager._clear_skill_executor_state_all()
@@ -120,14 +124,17 @@ static func clear_unit_statuses(manager, unit) -> void:
 	manager._armor_break_rounds_by_unit.erase(unit_id)
 	manager._guard_rounds_by_unit.erase(unit_id)
 	manager._counter_rounds_by_unit.erase(unit_id)
+	manager._death_ward_rounds_by_unit.erase(unit_id)
 	manager._poison_rounds_by_unit.erase(unit_id)
 	manager._damage_transfer_target_by_guardian.erase(unit_id)
 	manager._damage_transfer_rounds_by_guardian.erase(unit_id)
+	manager._intercept_counter_ready_by_guardian.erase(unit_id)
 	manager._reactive_guard_bonus_percent_by_unit.erase(unit_id)
 	for guardian_id in manager._damage_transfer_target_by_guardian.keys().duplicate():
 		if int(manager._damage_transfer_target_by_guardian[guardian_id]) == unit_id:
 			manager._damage_transfer_target_by_guardian.erase(guardian_id)
 			manager._damage_transfer_rounds_by_guardian.erase(guardian_id)
+			manager._intercept_counter_ready_by_guardian.erase(guardian_id)
 			manager._reactive_guard_bonus_percent_by_unit.erase(guardian_id)
 	if manager.has_method("_clear_skill_executor_state_for_unit"):
 		manager._clear_skill_executor_state_for_unit(unit)

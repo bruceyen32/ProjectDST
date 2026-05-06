@@ -16,6 +16,7 @@ const SURFACE_ICE: SurfaceData = preload("res://resources/surfaces/surface_ice.t
 const SURFACE_ELECTRIFIED_WATER: SurfaceData = preload("res://resources/surfaces/surface_electrified_water.tres")
 const SURFACE_STEAM: SurfaceData = preload("res://resources/surfaces/surface_steam.tres")
 const SURFACE_EXPLOSION: SurfaceData = preload("res://resources/surfaces/surface_explosion.tres")
+const SURFACE_HOLY: SurfaceData = preload("res://resources/surfaces/surface_holy.tres")
 const SURFACE_NONE := "none"
 const TERRAIN_PLAINS := "plains"
 const TERRAIN_BRUSH := "brush"
@@ -158,6 +159,7 @@ func _setup_surface_catalog() -> void:
 	_register_surface(SURFACE_ELECTRIFIED_WATER)
 	_register_surface(SURFACE_STEAM)
 	_register_surface(SURFACE_EXPLOSION)
+	_register_surface(SURFACE_HOLY)
 
 func _register_surface(surface: SurfaceData) -> void:
 	if surface == null:
