@@ -7,6 +7,7 @@ extends Node2D
 @onready var EventBus: Node = get_node("/root/EventBus")
 
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
+const EnemyAIFactory = preload("res://scripts/battle/enemies/EnemyAIFactory.gd")
 
 # ?? ?????????????????????????????????????????????????????
 @export var data: Resource  # UnitData
@@ -38,12 +39,29 @@ var _wet_icon_bg: ColorRect = null
 var _wet_icon_label: Label = null
 var _body_polygon: Polygon2D = null
 var _facing_indicator: Polygon2D = null
+var _enemy_ai_node: Node = null
 
 # ?????????????????????????????????????????????????????????????
 func _ready() -> void:
 	_setup_status_icons()
 	if data:
 		_initialize_from_data()
+		_attach_enemy_ai()
+
+func get_enemy_ai() -> Node:
+	return _enemy_ai_node
+
+func _attach_enemy_ai() -> void:
+	if data == null or int(data.team) != 1:
+		return
+	if _enemy_ai_node != null and is_instance_valid(_enemy_ai_node):
+		return
+	var ai_node = EnemyAIFactory.create_ai(String(data.ai_behavior_tag))
+	if ai_node == null:
+		return
+	ai_node.owner_unit = self
+	add_child(ai_node)
+	_enemy_ai_node = ai_node
 
 func _initialize_from_data() -> void:
 	current_hp = data.get_effective_max_hp()

@@ -332,6 +332,36 @@ func request_delay_action() -> void:
 
 	_begin_next_turn()
 
+## Debug: 移除所有敵方單位並注入新的敵人列表（僅 Debug 用）
+## new_units: 已在 units_layer 中建立並設好 grid_pos 的 BattleUnit 陣列
+func debug_inject_enemies(new_units: Array) -> void:
+	# 移除現有敵方（team == 1）
+	for unit in all_units.duplicate():
+		if unit == null or not is_instance_valid(unit):
+			continue
+		if unit.data == null or unit.data.team != 1:
+			continue
+		iso_grid.set_unit_on_cell(unit.grid_pos, null)
+		all_units.erase(unit)
+		turn_order.erase(unit)
+		unit.queue_free()
+	# 注入新敵人
+	for unit in new_units:
+		if unit == null or not is_instance_valid(unit):
+			continue
+		iso_grid.set_unit_on_cell(unit.grid_pos, unit)
+		all_units.append(unit)
+	# 重建當前輪行動順序（含新敵人）並從頭開始
+	turn_order.clear()
+	for u: Node in all_units:
+		if is_instance_valid(u) and u.is_alive:
+			turn_order.append(u)
+	turn_order.sort_custom(func(a, b): return a.data.get_effective_speed() > b.data.get_effective_speed())
+	turn_index = 0
+	for u: Node in turn_order:
+		if is_instance_valid(u):
+			u.reset_done_visual()
+
 ## Debug: 強制結束戰鬥並發出既有 battle_ended 事件流程。
 func force_end_battle(winner: String) -> void:
 	if state == BattleState.BATTLE_END:
@@ -719,6 +749,12 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 # ═══════════════════════════════════════════════════════════════
 
 func _run_enemy_ai(unit) -> void:
+	var custom_ai: Node = null
+	if unit != null and is_instance_valid(unit) and unit.has_method("get_enemy_ai"):
+		custom_ai = unit.get_enemy_ai()
+	if custom_ai != null and is_instance_valid(custom_ai) and custom_ai.has_method("run_turn"):
+		await custom_ai.run_turn(self)
+		return
 	await EnemyAI.run_enemy_ai(self, unit)
 
 func _can_displace_target(target) -> bool:

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://24pvforgbbjs" path="res://scripts/battle/LevelConfigData.gd" id="1"]
 [ext_resource type="Script" uid="uid://cgjmyto2ir73a" path="res://scripts/battle/LevelRegionData.gd" id="2"]
+[ext_resource type="Script" uid="uid://dvmoaid3j1ayu" path="res://scripts/battle/LevelObjectData.gd" id="2_2dhfk"]
 [ext_resource type="Script" uid="uid://ck4o0wxbb1uii" path="res://scripts/battle/LevelTileData.gd" id="3"]
 [ext_resource type="Script" uid="uid://bmmkjabephbgk" path="res://scripts/battle/LevelSpawnData.gd" id="4"]
 

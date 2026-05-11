@@ -15,15 +15,15 @@ static func run_enemy_ai(manager, unit) -> void:
 
 	var decisions_taken: int = 0
 	while decisions_taken < 2 and is_instance_valid(unit) and unit.is_alive and unit.current_ap > 0:
-		var nearest = _get_nearest_player_unit(manager, unit)
-		if nearest == null:
+		var target = _select_target_by_behavior(manager, unit)
+		if target == null:
 			break
 
-		if await _enemy_try_basic_attack(manager, unit, nearest):
+		if await _enemy_try_basic_attack(manager, unit, target):
 			decisions_taken += 1
 			continue
 
-		if await _enemy_move_toward_target(manager, unit, nearest):
+		if await _enemy_move_toward_target(manager, unit, target):
 			decisions_taken += 1
 			if not is_instance_valid(unit) or not unit.is_alive:
 				await manager.get_tree().create_timer(0.1).timeout
@@ -42,6 +42,21 @@ static func run_enemy_ai(manager, unit) -> void:
 	if manager.state != manager.BattleState.BATTLE_END:
 		manager.advance_turn()
 
+static func _select_target_by_behavior(manager, unit):
+	var behavior_tag: String = ""
+	if unit != null and unit.data != null:
+		behavior_tag = String(unit.data.ai_behavior_tag)
+
+	match behavior_tag:
+		"anti_mobility":
+			return _get_high_mobility_player_unit(manager, unit)
+		"resource_lock":
+			return _get_high_ap_player_unit(manager, unit)
+		"trap_thrower":
+			return _get_edge_exposed_player_unit(manager, unit)
+		_:
+			return _get_nearest_player_unit(manager, unit)
+
 static func _get_nearest_player_unit(manager, unit):
 	var player_units = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
 	if player_units.is_empty():
@@ -51,6 +66,49 @@ static func _get_nearest_player_unit(manager, unit):
 		if manager._manhattan(unit.grid_pos, pu.grid_pos) < manager._manhattan(unit.grid_pos, nearest.grid_pos):
 			nearest = pu
 	return nearest
+
+static func _get_high_mobility_player_unit(manager, unit):
+	var player_units: Array = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	if player_units.is_empty():
+		return null
+
+	var best = player_units[0]
+	for pu in player_units:
+		var pu_score: int = int(pu.data.move_range) + int(pu.data.speed)
+		var best_score: int = int(best.data.move_range) + int(best.data.speed)
+		if pu_score > best_score:
+			best = pu
+	return best
+
+static func _get_high_ap_player_unit(manager, unit):
+	var player_units: Array = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	if player_units.is_empty():
+		return null
+
+	var best = player_units[0]
+	for pu in player_units:
+		if int(pu.current_ap) > int(best.current_ap):
+			best = pu
+	return best
+
+static func _get_edge_exposed_player_unit(manager, unit):
+	var player_units: Array = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	if player_units.is_empty():
+		return null
+
+	if manager.iso_grid == null:
+		return _get_nearest_player_unit(manager, unit)
+
+	var map_w: int = int(manager.iso_grid.map_width)
+	var map_h: int = int(manager.iso_grid.map_height)
+	var margin: int = 2
+	for pu in player_units:
+		var x: int = int(pu.grid_pos.x)
+		var y: int = int(pu.grid_pos.y)
+		if x <= margin or y <= margin or x >= map_w - 1 - margin or y >= map_h - 1 - margin:
+			return pu
+
+	return _get_nearest_player_unit(manager, unit)
 
 static func _enemy_move_toward_target(manager, unit, target) -> bool:
 	var ai_tiered = manager.iso_grid.get_reachable_tiered(

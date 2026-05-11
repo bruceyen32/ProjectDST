@@ -15,4 +15,11 @@ applyTo: "**"
 	- Dynamic, deeply nested, or external-integration data should use `.json`.
 
 - CSV import configuration:
-	- For non-localization CSVs (pure data files), always create a corresponding `.import` file with `importer="keep"` to prevent Godot from auto-treating them as translation files and generating unwanted metadata.
+	- For non-localization CSVs (pure data files), always create a corresponding `.import` file to prevent Godot from auto-treating them as translation files and generating unwanted metadata.
+	- The `.import` file must contain **exactly** these three lines with no variations:
+		```
+		[remap]
+
+		importer="keep"
+		```
+	- Do NOT write only `importer="keep"` as a single line — Godot requires the `[remap]` section header.

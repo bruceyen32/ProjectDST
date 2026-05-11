@@ -59,6 +59,11 @@ var _btn_debug_force_defeat: Button = null
 var _btn_debug_skill_picker: Button = null
 var _debug_skill_picker = null
 const DebugSkillPickerScript = preload("res://scripts/ui/DebugSkillPicker.gd")
+var _btn_debug_enemy_reset: Button = null
+var _debug_enemy_reset_panel = null
+const DebugEnemyResetPanelScript = preload("res://scripts/ui/DebugEnemyResetPanel.gd")
+var debug_enemy_reset_provider: Callable
+var debug_enemy_position_provider: Callable
 var _active_loadout_overlay: PartyLoadoutOverlay = null
 var _active_passive_overlay: RoguelitePassiveOverlay = null
 var _skill_tooltip_panel: PanelContainer = null
@@ -114,6 +119,7 @@ func _ready() -> void:
 	_ensure_passives_button()
 	_ensure_debug_force_result_buttons()
 	_ensure_debug_skill_picker()
+	_ensure_debug_enemy_reset_panel()
 
 	# EventBus 訊號
 	EventBus.turn_started.connect(_on_turn_started)
@@ -139,6 +145,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F2:
 			if _debug_skill_picker != null:
 				_debug_skill_picker.toggle(_focus_unit, _on_debug_skill_picker_skills_changed, _get_debug_skill_picker_target_units)
+				get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_F3:
+			if _debug_enemy_reset_panel != null:
+				_debug_enemy_reset_panel.toggle(debug_enemy_reset_provider, debug_enemy_position_provider)
 				get_viewport().set_input_as_handled()
 
 func _configure_non_overlapping_layout() -> void:
@@ -390,6 +400,29 @@ func _ensure_debug_skill_picker() -> void:
 		_debug_skill_picker.toggle(_focus_unit, _on_debug_skill_picker_skills_changed, _get_debug_skill_picker_target_units)
 	)
 	main_hud.add_child(_btn_debug_skill_picker)
+
+func _ensure_debug_enemy_reset_panel() -> void:
+	if _debug_enemy_reset_panel != null:
+		return
+	_debug_enemy_reset_panel = DebugEnemyResetPanelScript.new()
+	add_child(_debug_enemy_reset_panel)
+
+	# 右上角快捷按鈕（F2 下方）
+	_btn_debug_enemy_reset = Button.new()
+	_btn_debug_enemy_reset.text = "[F3] 敵人重置"
+	_btn_debug_enemy_reset.custom_minimum_size = Vector2(120, 34)
+	_btn_debug_enemy_reset.anchor_left = 1.0
+	_btn_debug_enemy_reset.anchor_top = 0.0
+	_btn_debug_enemy_reset.anchor_right = 1.0
+	_btn_debug_enemy_reset.anchor_bottom = 0.0
+	_btn_debug_enemy_reset.offset_left = -110
+	_btn_debug_enemy_reset.offset_top = 124
+	_btn_debug_enemy_reset.offset_right = 10
+	_btn_debug_enemy_reset.offset_bottom = 158
+	_btn_debug_enemy_reset.pressed.connect(func():
+		_debug_enemy_reset_panel.toggle(debug_enemy_reset_provider, debug_enemy_position_provider)
+	)
+	main_hud.add_child(_btn_debug_enemy_reset)
 
 func _on_debug_skill_picker_skills_changed(_changed_unit) -> void:
 	# Debug 注入技能後，HUD 一律維持顯示當前行動角色，避免被非焦點角色覆蓋。

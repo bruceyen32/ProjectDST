@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="LevelConfigData" format=3]
+[gd_resource type="Resource" script_class="LevelConfigData" format=3 uid="uid://ccq8loep7nif6"]
 
-[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/LevelSpawnData.gd" id="3"]
+[ext_resource type="Script" uid="uid://24pvforgbbjs" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" uid="uid://ck4o0wxbb1uii" path="res://scripts/battle/LevelTileData.gd" id="2"]
+[ext_resource type="Script" uid="uid://dvmoaid3j1ayu" path="res://scripts/battle/LevelObjectData.gd" id="2_dbgl1"]
+[ext_resource type="Script" uid="uid://bmmkjabephbgk" path="res://scripts/battle/LevelSpawnData.gd" id="3"]
 
 [sub_resource type="Resource" id="Spawn_3"]
 script = ExtResource("3")

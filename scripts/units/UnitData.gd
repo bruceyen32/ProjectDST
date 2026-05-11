@@ -48,6 +48,13 @@ enum AttackTrajectory {
 @export_group("Class System")
 @export var class_id: String = ""        # 職業 ID（對應 class_data.csv）；空 = 無職業
 
+# ── 敵人設計層標籤（Roguelite 出題/生成）────────────────────
+@export_group("Enemy Design")
+@export var enemy_family: String = ""     # 敵人家族（壓迫型/防禦型/控場型...）
+@export var core_question_rel: String = "" # 核心考題（REL-001 ~ REL-009）
+@export var level_band: String = ""       # 出現段位（early/mid/late）
+@export var ai_behavior_tag: String = ""  # AI 行為標籤（warrior/trap_thrower/...）
+
 # ── 核心屬性（對應 GDD 4.1 六大屬性門檻系統）─────────────────
 @export_group("Attributes")
 @export var str_stat: int = 0            # 力量（重甲/巨劍門檻、影響物理負重）

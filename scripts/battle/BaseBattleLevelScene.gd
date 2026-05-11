@@ -146,6 +146,8 @@ func _ready() -> void:
 	_spawn_units_from_config()
 	_apply_runtime_combat_init_payload()
 	battle_ui.battle_manager = battle_manager
+	battle_ui.debug_enemy_reset_provider = Callable(self, "debug_reset_enemies")
+	battle_ui.debug_enemy_position_provider = Callable(self, "debug_get_original_enemy_positions")
 	battle_manager.start_battle()
 
 func _consume_runtime_combat_init_payload() -> void:
@@ -797,11 +799,51 @@ func _spawn_unit(unit_data, grid_pos: Vector2i):
 	unit.grid_pos = grid_pos
 	unit.elevation_level = iso_grid.get_cell_height(grid_pos)
 	unit.position = iso_grid.cell_to_world(grid_pos)
-
 	units_layer.add_child(unit)
 	unit.z_as_relative = false
 	unit.z_index = GridDepthScript.unit(grid_pos, unit.elevation_level)
 	return unit
+
+## Debug: 清除當前所有敵方並依 enemy_ids / spawn_positions 重新生成（僅 Debug 用）
+## enemy_ids 為空時，回退為 level_config.enemy_spawns 的原始設定
+func debug_reset_enemies(enemy_ids: Array, spawn_positions: Array) -> void:
+	var ids: Array = enemy_ids
+	var positions: Array = spawn_positions
+
+	# 空 ids = 使用關卡原始配置
+	if ids.is_empty() and level_config != null:
+		ids = []
+		positions = []
+		for spawn in level_config.enemy_spawns:
+			if spawn != null:
+				ids.append(spawn.unit_id)
+				positions.append(spawn.cell)
+
+	var new_units: Array = []
+	var count: int = mini(ids.size(), positions.size())
+	for i: int in range(count):
+		var unit_id: String = ids[i]
+		var cell: Vector2i = positions[i]
+		if not _unit_data_by_id.has(unit_id):
+			push_warning("[Debug] Enemy unit id not found: %s" % unit_id)
+			continue
+		var unit = _spawn_unit(_unit_data_by_id[unit_id], cell)
+		if unit != null:
+			unit.set_meta("unit_id", unit_id)
+			new_units.append(unit)
+
+	if battle_manager != null and battle_manager.has_method("debug_inject_enemies"):
+		battle_manager.debug_inject_enemies(new_units)
+
+## Debug: 回傳關卡原始敵人出生格座標列表（供 DebugEnemyResetPanel 使用）
+func debug_get_original_enemy_positions() -> Array:
+	if level_config == null:
+		return []
+	var positions: Array = []
+	for spawn in level_config.enemy_spawns:
+		if spawn != null:
+			positions.append(spawn.cell)
+	return positions
 
 func _setup_level_editor_ui() -> void:
 	var layer = CanvasLayer.new()
@@ -1100,6 +1142,8 @@ func _enter_editor_playtest() -> void:
 	if battle_ui != null:
 		battle_ui.visible = true
 		battle_ui.battle_manager = battle_manager
+		battle_ui.debug_enemy_reset_provider = Callable(self, "debug_reset_enemies")
+		battle_ui.debug_enemy_position_provider = Callable(self, "debug_get_original_enemy_positions")
 	battle_manager.start_battle()
 
 func _exit_editor_playtest() -> void:

@@ -1,0 +1,11 @@
+enemy_id,skill_id,usage_phase,priority,trigger_condition,expected_question_rel,notes
+enemy_warrior,enemy_warrior_heavy_charge,opening,100,target_in_attack_range,REL-001,前2回合主動壓迫用
+enemy_warrior,enemy_warrior_guard,cooldown,70,after_opening_cycle,REL-001,壓迫後冷卻回合防守
+enemy_archer_scout,enemy_scout_suppressing_shot,mid,90,target_high_mobility,REL-006,鎖定高機動角色
+enemy_archer_scout,enemy_scout_retreat_step,reposition,60,player_in_melee_range,REL-006,近戰貼身時拉開距離
+enemy_goblin_shaman,enemy_shaman_ap_tax,mid,95,target_high_ap,REL-007,對高AP目標施加行動稅
+enemy_goblin_shaman,enemy_shaman_hex,mid,70,target_has_buff,REL-004,削弱玩家增益節奏
+enemy_trap_thrower,enemy_trap_push,setup,90,target_not_edge_exposed,REL-008,先推向邊界
+enemy_trap_thrower,enemy_trap_heavy_throw,execute,100,target_edge_exposed,REL-008,第二段投擲處刑
+enemy_resonance_core,enemy_resonance_mark,setup,85,reaction_count_below_2,REL-009,低反應時鋪標記
+enemy_resonance_core,enemy_resonance_retaliate,execute,100,reaction_count_at_least_2,REL-009,高反應時反噬收束
