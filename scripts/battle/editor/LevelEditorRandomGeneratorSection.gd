@@ -20,7 +20,7 @@ static func build_random_gen_section(scene, root: VBoxContainer) -> void:
 	scene._rng_width_input.min_value = 5
 	scene._rng_width_input.max_value = 60
 	scene._rng_width_input.step = 1
-	scene._rng_width_input.value = 15
+	scene._rng_width_input.value = 12
 	scene._rng_width_input.custom_minimum_size = Vector2(64, 0)
 	size_row.add_child(scene._rng_width_input)
 	var h_label = Label.new()
@@ -30,7 +30,7 @@ static func build_random_gen_section(scene, root: VBoxContainer) -> void:
 	scene._rng_height_input.min_value = 5
 	scene._rng_height_input.max_value = 60
 	scene._rng_height_input.step = 1
-	scene._rng_height_input.value = 15
+	scene._rng_height_input.value = 12
 	scene._rng_height_input.custom_minimum_size = Vector2(64, 0)
 	size_row.add_child(scene._rng_height_input)
 	var elev_label2 = Label.new()
@@ -86,9 +86,9 @@ static func build_random_gen_section(scene, root: VBoxContainer) -> void:
 	hill_row.add_child(hill_label)
 	scene._rng_hill_density_input = SpinBox.new()
 	scene._rng_hill_density_input.min_value = 10
-	scene._rng_hill_density_input.max_value = 200
+	scene._rng_hill_density_input.max_value = 100
 	scene._rng_hill_density_input.step = 10
-	scene._rng_hill_density_input.value = 150
+	scene._rng_hill_density_input.value = 50
 	scene._rng_hill_density_input.custom_minimum_size = Vector2(68, 0)
 	hill_row.add_child(scene._rng_hill_density_input)
 
@@ -101,7 +101,7 @@ static func build_random_gen_section(scene, root: VBoxContainer) -> void:
 	valley_row.add_child(valley_label)
 	scene._rng_valley_density_input = SpinBox.new()
 	scene._rng_valley_density_input.min_value = 0
-	scene._rng_valley_density_input.max_value = 200
+	scene._rng_valley_density_input.max_value = 100
 	scene._rng_valley_density_input.step = 10
 	scene._rng_valley_density_input.value = 0
 	scene._rng_valley_density_input.custom_minimum_size = Vector2(68, 0)

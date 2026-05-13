@@ -64,14 +64,14 @@ var smooth_enclosed_chance: float = 0.70
 ## cliff_edge_chance  = chance to drop one adjacent side cell straight to height 0.
 ## These allow abrupt height jumps (e.g. 0 adjacent to 3).
 var cliff_edge_density: float = 0.22
-var cliff_edge_chance: float = 0.55
+var cliff_edge_chance: float = 0.3
 
 ## Controls how abrupt adjacent height differences can be (0.0–1.0).
 ## High value: allows steep cliffs; disables smoothing and injects cliff-cuts.
 ## Low value:  smooths terrain aggressively and erodes isolated peaks.
 ## This parameter overrides smooth_enclosed_chance / cliff_edge_density / cliff_edge_chance
 ## at generation time, so those fields act as internal implementation details.
-var cliffiness: float = 0.5
+var cliffiness: float = 0.3
 
 ## Unit IDs (team == 0) to place as player spawns.
 var player_unit_ids: Array[String] = []
@@ -221,15 +221,7 @@ func _generate_height_map() -> void:
 		var cy: int    = _rng.randi_range(0, hill_max_y)
 		var radius: int = _rng.randi_range(2, maxi(2, mini(map_width, map_height) / 3))
 		var peak: int  = _rng.randi_range(1, max_elevation)
-		for dx in range(-radius, radius + 1):
-			for dy in range(-radius, radius + 1):
-				var nx: int = cx + dx
-				var ny: int = cy + dy
-				if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
-					continue
-				var h: int = maxi(0, peak - (abs(dx) + abs(dy)))
-				if h > _height_map[nx][ny]:
-					_height_map[nx][ny] = h
+		_apply_hill_blob(cx, cy, radius, peak)
 
 	# Fix pits and concavities produced by overlapping blobs.
 	_smooth_enclosed_cells()
@@ -263,6 +255,65 @@ func _generate_height_map() -> void:
 
 	# ── Cliffiness post-processing ───────────────────────────────────────
 	_apply_cliffiness(clampf(cliffiness, 0.0, 1.0))
+	_expand_lonely_highland_cells()
+
+func _apply_hill_blob(cx: int, cy: int, radius: int, peak: int) -> void:
+	var plateau_radius: int = maxi(1, int(round(float(radius) * 0.45)))
+	var peak_span: int = maxi(1, radius - plateau_radius)
+	for dx in range(-radius, radius + 1):
+		for dy in range(-radius, radius + 1):
+			var nx: int = cx + dx
+			var ny: int = cy + dy
+			if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
+				continue
+
+			var dist: int = abs(dx) + abs(dy)
+			if dist > radius:
+				continue
+
+			var height_value: int = 1
+			if peak > 1:
+				var progress: float = float(maxi(0, dist - plateau_radius)) / float(peak_span)
+				progress = clampf(progress, 0.0, 1.0)
+				var extra_levels: int = int(round((1.0 - progress) * float(peak - 1)))
+				height_value += extra_levels
+
+			if height_value > _height_map[nx][ny]:
+				_height_map[nx][ny] = mini(height_value, max_elevation)
+
+func _expand_lonely_highland_cells() -> void:
+	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var expansions: Array[Dictionary] = []
+	for x in range(map_width):
+		for y in range(map_height):
+			var h: int = _height_map[x][y]
+			if h <= 0:
+				continue
+
+			var cell: Vector2i = Vector2i(x, y)
+			var high_neighbours: int = 0
+			var flat_candidates: Array[Vector2i] = []
+			for dir in DIRS:
+				var nb: Vector2i = cell + dir
+				if not _is_valid_cell(nb):
+					continue
+				var nb_h: int = _height_map[nb.x][nb.y]
+				if nb_h > 0:
+					high_neighbours += 1
+				elif nb_h == 0 and _tile_type_map[nb.x][nb.y] != LevelTileDataScript.TileType.OBSTACLE:
+					flat_candidates.append(nb)
+
+			if high_neighbours > 0 or flat_candidates.is_empty():
+				continue
+
+			var target: Vector2i = flat_candidates[_rng.randi_range(0, flat_candidates.size() - 1)]
+			expansions.append({"cell": target, "height": maxi(1, h)})
+
+	for expansion in expansions:
+		var target_cell: Vector2i = expansion["cell"]
+		var target_height: int = int(expansion["height"])
+		if _height_map[target_cell.x][target_cell.y] == 0:
+			_height_map[target_cell.x][target_cell.y] = mini(target_height, max_elevation)
 
 # ── Obstacle placement ────────────────────────────────────────────────────────
 

@@ -22,15 +22,15 @@ func _build_runtime_random_level() -> LevelConfigData:
 	_rng_default_difficulty_idx = clampi(difficulty_index, 0, _rng_difficulty_defs.size() - 1)
 
 	var gen = RandomMapGeneratorScript.new()
-	gen.map_width = 15
-	gen.map_height = 15
+	gen.map_width = 12
+	gen.map_height = 12
 	gen.max_elevation = 3
-	gen.hill_density = 1.5
+	gen.hill_density = 0.8
 	gen.allow_obstacles = false
 	gen.obstacle_density = 0.12
 	gen.ramp_density = 0.60
 	gen.surface_coverage = 0.25
-	gen.cluster_strength = 0.80
+	gen.cluster_strength = 0.20
 	var allowed_surfaces: Array[String] = ["oil", "water"]
 	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
 	var enemy_ids: Array[String] = _build_random_enemy_ids(_get_selected_enemy_count())
