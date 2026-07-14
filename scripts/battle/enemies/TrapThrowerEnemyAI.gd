@@ -2,6 +2,9 @@ extends BaseEnemyAI
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 const EDGE_MARGIN: int = 2
 const EXECUTE_KNOCKBACK_FORCE: int = 1
 const EXECUTE_DECISION_BUDGET: int = 1
@@ -92,7 +95,7 @@ func _try_trap_throw(manager, target) -> bool:
 	owner_unit.spend_ap(1)
 	owner_unit.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(owner_unit):
-		await manager._play_projectile(manager.iso_grid.cell_to_world(owner_unit.grid_pos), manager.iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
+		await manager._play_projectile(_grid(manager).cell_to_world(owner_unit.grid_pos), _grid(manager).cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 
 	var damage: int = int(owner_unit.data.get_effective_attack())
 	var hit_result: Dictionary = await CombatResolver.apply_combat_damage(manager, owner_unit, target, damage, true)
@@ -103,19 +106,29 @@ func _try_trap_throw(manager, target) -> bool:
 	return true
 
 func _is_edge_exposed(manager, target) -> bool:
-	if target == null or not is_instance_valid(target) or manager.iso_grid == null:
+	if target == null or not is_instance_valid(target):
 		return false
-	var map_w: int = int(manager.iso_grid.map_width)
-	var map_h: int = int(manager.iso_grid.map_height)
+	var g = _grid(manager)
+	if g == null:
+		return false
+	if "map_radius" in g:
+		return g.get_neighbors(target.grid_pos).size() < 6
+	var map_w: int = int(g.map_width)
+	var map_h: int = int(g.map_height)
 	var x: int = int(target.grid_pos.x)
 	var y: int = int(target.grid_pos.y)
 	return x <= EDGE_MARGIN or y <= EDGE_MARGIN or x >= map_w - 1 - EDGE_MARGIN or y >= map_h - 1 - EDGE_MARGIN
 
 func _edge_score(manager, target) -> int:
-	if target == null or not is_instance_valid(target) or manager.iso_grid == null:
+	if target == null or not is_instance_valid(target):
 		return 999999
-	var map_w: int = int(manager.iso_grid.map_width)
-	var map_h: int = int(manager.iso_grid.map_height)
+	var g = _grid(manager)
+	if g == null:
+		return 999999
+	if "map_radius" in g:
+		return g.map_radius - g.hex_distance(Vector2i.ZERO, target.grid_pos)
+	var map_w: int = int(g.map_width)
+	var map_h: int = int(g.map_height)
 	var x: int = int(target.grid_pos.x)
 	var y: int = int(target.grid_pos.y)
 	var left_dist: int = x

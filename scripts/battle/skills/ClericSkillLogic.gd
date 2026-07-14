@@ -2,6 +2,9 @@ extends RefCounted
 
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 const SKILL_CLERIC_HOLY_MEND := "skill.cleric_holy_mend.name"
 const SKILL_CLERIC_AP_TITHE := "skill.cleric_ap_tithe.name"
 const SKILL_CLERIC_GUIDING_LIFT := "skill.cleric_guiding_lift.name"
@@ -53,7 +56,7 @@ static func execute_pre_damage(_manager, _caster, _skill, _target_cell: Vector2i
 	return
 
 static func _execute_holy_mend(manager, caster, skill, target_cell: Vector2i) -> void:
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if not _is_valid_ally_target(caster, target):
 		return
 	var heal_amt := int(skill.base_damage + caster.data.get_effective_attack() * float(skill.damage_multiplier))
@@ -65,7 +68,7 @@ static func _execute_holy_mend(manager, caster, skill, target_cell: Vector2i) ->
 	await manager.get_tree().create_timer(0.2).timeout
 
 static func _execute_ap_tithe(manager, caster, skill, target_cell: Vector2i) -> void:
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if not _is_valid_ally_target(caster, target):
 		return
 	if target.data == null:
@@ -78,7 +81,7 @@ static func _execute_ap_tithe(manager, caster, skill, target_cell: Vector2i) -> 
 	await manager.get_tree().create_timer(0.2).timeout
 
 static func _execute_vow_of_intercept(manager, caster, skill, target_cell: Vector2i) -> void:
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if not _is_valid_ally_target(caster, target):
 		return
 	if target == caster:
@@ -93,23 +96,23 @@ static func _execute_vow_of_intercept(manager, caster, skill, target_cell: Vecto
 
 static func _execute_consecrated_lane(manager, caster, skill, target_cell: Vector2i) -> void:
 	var affected_cells: Array = []
-	var line_cells: Array = manager.iso_grid.get_line_cells(caster.grid_pos, target_cell)
+	var line_cells: Array = _grid(manager).get_line_cells(caster.grid_pos, target_cell)
 	for cell in line_cells:
 		if cell == caster.grid_pos:
 			continue
-		if manager.iso_grid.is_obstacle_cell(cell):
+		if _grid(manager).is_obstacle_cell(cell):
 			continue
-		manager.iso_grid.set_cell_surface(cell, "holy")
+		_grid(manager).set_cell_surface(cell, "holy")
 		_mark_holy_surface_owner(manager, cell, int(caster.data.team))
 		affected_cells.append(cell)
 		if affected_cells.size() >= 4:
 			break
-	manager.iso_grid.draw_base_map()
+	_grid(manager).draw_base_map()
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
 	await manager.get_tree().create_timer(0.2).timeout
 
 static func _execute_guiding_lift(manager, caster, skill, target_cell: Vector2i) -> void:
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if not _is_valid_ally_target(caster, target):
 		return
 	if target == caster:
@@ -120,10 +123,10 @@ static func _execute_guiding_lift(manager, caster, skill, target_cell: Vector2i)
 	var destination := _find_adjacent_rescue_cell(manager, caster, target)
 	var affected_cells: Array = [origin_cell]
 	if destination != Vector2i(-1, -1) and destination != origin_cell:
-		manager.iso_grid.set_unit_on_cell(origin_cell, null)
-		manager.iso_grid.set_unit_on_cell(destination, target)
-		await target.move_to_cell(destination, manager.iso_grid.cell_to_world(destination), manager.iso_grid.get_cell_height(destination))
-		manager.iso_grid.set_temporary_block(origin_cell, 1)
+		_grid(manager).set_unit_on_cell(origin_cell, null)
+		_grid(manager).set_unit_on_cell(destination, target)
+		await target.move_to_cell(destination, _grid(manager).cell_to_world(destination), _grid(manager).get_cell_height(destination))
+		_grid(manager).set_temporary_block(origin_cell, 1)
 		affected_cells.append(destination)
 		await manager._apply_surface_on_enter_effects(target, false)
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
@@ -144,7 +147,7 @@ static func _execute_clockwork_benediction(manager, caster, skill, target_cell: 
 	await manager.get_tree().create_timer(0.2).timeout
 
 static func _execute_last_light(manager, caster, skill, target_cell: Vector2i) -> void:
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if not _is_valid_ally_target(caster, target):
 		return
 	if target == caster:
@@ -157,39 +160,39 @@ static func _execute_last_light(manager, caster, skill, target_cell: Vector2i) -
 	var destination := _find_adjacent_rescue_cell(manager, caster, target)
 	var affected_cells: Array = [origin_cell]
 	if destination != Vector2i(-1, -1) and destination != origin_cell:
-		manager.iso_grid.set_unit_on_cell(origin_cell, null)
-		manager.iso_grid.set_unit_on_cell(destination, target)
-		await target.move_to_cell(destination, manager.iso_grid.cell_to_world(destination), manager.iso_grid.get_cell_height(destination))
+		_grid(manager).set_unit_on_cell(origin_cell, null)
+		_grid(manager).set_unit_on_cell(destination, target)
+		await target.move_to_cell(destination, _grid(manager).cell_to_world(destination), _grid(manager).get_cell_height(destination))
 		affected_cells.append(destination)
 		await manager._apply_surface_on_enter_effects(target, false)
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
 	await manager.get_tree().create_timer(0.2).timeout
 
 static func _find_adjacent_rescue_cell(manager, caster, target) -> Vector2i:
-	for cell in manager.iso_grid.get_cells_in_range_8(caster.grid_pos, 1, 1):
+	for cell in _grid(manager).get_cells_in_range_8(caster.grid_pos, 1, 1):
 		if cell == target.grid_pos:
 			return cell
-		if not manager.iso_grid.is_valid_cell(cell):
+		if not _grid(manager).is_valid_cell(cell):
 			continue
-		if manager.iso_grid.is_obstacle_cell(cell):
+		if _grid(manager).is_obstacle_cell(cell):
 			continue
-		if manager.iso_grid.is_temporary_blocked(cell):
+		if _grid(manager).is_temporary_blocked(cell):
 			continue
-		if manager.iso_grid.get_unit_on_cell(cell) != null:
+		if _grid(manager).get_unit_on_cell(cell) != null:
 			continue
 		return cell
 	return Vector2i(-1, -1)
 
 static func _collect_clockwork_targets(manager, caster, skill, target_cell: Vector2i) -> Array:
 	var cells: Array = [target_cell]
-	for cell in manager.iso_grid.get_cells_in_range_8(target_cell, int(skill.area_radius), 0):
+	for cell in _grid(manager).get_cells_in_range_8(target_cell, int(skill.area_radius), 0):
 		if cell == target_cell:
 			continue
 		cells.append(cell)
 	var targets: Array = []
 	var seen_units: Dictionary = {}
 	for cell in cells:
-		var unit = manager.iso_grid.get_unit_on_cell(cell)
+		var unit = _grid(manager).get_unit_on_cell(cell)
 		if not _is_valid_ally_target(caster, unit):
 			continue
 		var unit_id: int = unit.get_instance_id()

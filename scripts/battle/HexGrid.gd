@@ -20,6 +20,7 @@ const TERRAIN_DEEP_WATER := "deep_water"
 const TERRAIN_CHASM := "chasm"
 const TERRAIN_WALL := "wall"
 const TERRAIN_MOUNTAIN := "mountain"
+const SURFACE_NONE := "none"
 
 const DIRS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1),
@@ -31,8 +32,55 @@ var terrain_variant_map: Dictionary = {}
 var obstacle_cells: Dictionary = {}
 var blocked_cells: Dictionary = {}
 
+var unit_on_cell: Dictionary = {}
+var cell_surfaces: Dictionary = {}
+var surface_duration_rounds: Dictionary = {}
+var temporary_block_cells: Dictionary = {}
+var spawned_walls: Dictionary = {}
+var object_map: Dictionary = {}
+var EventBus = null
+var obstacle_layer: Node2D = null
+
 var _hovered_cell: Vector2i = Vector2i(-999, -999)
 var _highlight_polys: Array = []
+var _cursor_polys: Array = []
+
+const COLOR_MOVE   := Color(0.2, 0.6, 1.0, 0.5)
+const COLOR_ATTACK := Color(1.0, 0.2, 0.2, 0.5)
+const COLOR_SKILL  := Color(0.8, 0.2, 1.0, 0.5)
+const COLOR_SELECT := Color(1.0, 1.0, 0.0, 0.6)
+const COLOR_PATH      := Color(0.2, 1.0, 0.5, 0.4)
+const COLOR_CURSOR    := Color(1.0, 1.0, 1.0, 0.3)
+const COLOR_MOVE_PREVIEW := Color(0.62, 0.82, 1.0, 0.38)
+const COLOR_MOVE_UNREACHABLE := Color(0.0, 0.0, 0.0, 0.3)
+const COLOR_ATTACKABLE_ENEMY := Color(1.0, 0.25, 0.25, 0.45)
+
+func _ready() -> void:
+	if not Engine.is_editor_hint():
+		if not has_node("TileContainer"):
+			var tc = Node2D.new()
+			tc.name = "TileContainer"
+			add_child(tc)
+			tile_container = tc
+
+		if not has_node("HighlightLayer"):
+			var hl = Node2D.new()
+			hl.name = "HighlightLayer"
+			add_child(hl)
+			highlight_layer = hl
+
+		if not has_node("ObstacleLayer"):
+			var layer = Node2D.new()
+			layer.name = "ObstacleLayer"
+			add_child(layer)
+			move_child(layer, highlight_layer.get_index())
+		obstacle_layer = $ObstacleLayer
+
+		if has_node("/root/EventBus"):
+			EventBus = get_node("/root/EventBus")
+			EventBus.tile_highlight_requested.connect(_on_highlight_requested)
+			EventBus.tile_highlight_cleared.connect(clear_highlights)
+			EventBus.cell_hovered.connect(_on_cell_hovered)
 
 func hex_to_world(hex: Vector2i) -> Vector2:
 	var x = hex_size * 1.5 * hex.x
@@ -108,9 +156,11 @@ func set_obstacle(hex: Vector2i) -> void:
 		obstacle_cells[hex] = true
 		blocked_cells[hex] = true
 
-func remove_obstacle(hex: Vector2i) -> void:
+func remove_obstacle(hex: Vector2i, redraw: bool = true) -> void:
 	obstacle_cells.erase(hex)
 	blocked_cells.erase(hex)
+	if redraw:
+		draw_base_map()
 
 func is_walkable(hex: Vector2i) -> bool:
 	if not is_valid_hex(hex):
@@ -296,11 +346,41 @@ func clear_map() -> void:
 	terrain_variant_map.clear()
 	obstacle_cells.clear()
 	blocked_cells.clear()
+	unit_on_cell.clear()
+	cell_surfaces.clear()
+	surface_duration_rounds.clear()
+	temporary_block_cells.clear()
+	spawned_walls.clear()
+	object_map.clear()
 
-func find_path(from_hex: Vector2i, to_hex: Vector2i) -> Array[Vector2i]:
+func reset_level_layout() -> void:
+	clear_highlights()
+	cell_surfaces.clear()
+	surface_duration_rounds.clear()
+	temporary_block_cells.clear()
+	obstacle_cells.clear()
+	terrain_height.clear()
+	terrain_variant_map.clear()
+	blocked_cells.clear()
+	unit_on_cell.clear()
+	object_map.clear()
+	spawned_walls.clear()
+	if obstacle_layer != null:
+		for child in obstacle_layer.get_children():
+			child.queue_free()
+
+func find_path(from_hex: Vector2i, to_hex: Vector2i, ignore_unit = null, allow_pass_through_allies: bool = false) -> Array[Vector2i]:
 	if from_hex == to_hex:
 		return []
-	if not is_valid_hex(to_hex) or not is_walkable(to_hex):
+	if not is_valid_hex(to_hex):
+		return []
+	if obstacle_cells.has(to_hex) or temporary_block_cells.has(to_hex):
+		return []
+	var terrain = get_terrain_variant(to_hex)
+	if terrain == TERRAIN_DEEP_WATER or terrain == TERRAIN_CHASM:
+		return []
+	var dest_occupant = unit_on_cell.get(to_hex, null)
+	if dest_occupant != null and dest_occupant != ignore_unit:
 		return []
 
 	var best_cost: Dictionary = {from_hex: 0}
@@ -322,11 +402,9 @@ func find_path(from_hex: Vector2i, to_hex: Vector2i) -> Array[Vector2i]:
 			break
 
 		for n in get_neighbors(current):
-			if not is_walkable(n):
+			if not can_traverse(current, n, ignore_unit, allow_pass_through_allies):
 				continue
-			var step_cost = 1
-			if get_hex_height(n) > get_hex_height(current):
-				step_cost = 2
+			var step_cost = get_step_buffer_cost(current, n)
 			var new_cost = current_cost + step_cost
 			if best_cost.has(n) and int(best_cost[n]) <= new_cost:
 				continue
@@ -346,6 +424,9 @@ func find_path(from_hex: Vector2i, to_hex: Vector2i) -> Array[Vector2i]:
 	return path
 
 func get_reachable_hexes(origin: Vector2i, max_cost: int) -> Array[Vector2i]:
+	return get_reachable_cells(origin, max_cost)
+
+func get_reachable_cells(origin: Vector2i, max_cost: int, ignore_unit = null, allow_pass_through_allies: bool = false) -> Array[Vector2i]:
 	var reachable: Array[Vector2i] = []
 	var best_cost: Dictionary = {origin: 0}
 	var queue: Array = [[origin, 0]]
@@ -355,15 +436,15 @@ func get_reachable_hexes(origin: Vector2i, max_cost: int) -> Array[Vector2i]:
 		var hex: Vector2i = entry[0]
 		var cost: int = entry[1]
 
-		if cost > 0 and not reachable.has(hex):
-			reachable.append(hex)
+		if cost > 0:
+			var occupant = unit_on_cell.get(hex, null)
+			if (occupant == null or occupant == ignore_unit) and not reachable.has(hex):
+				reachable.append(hex)
 
 		for n in get_neighbors(hex):
-			if not is_walkable(n):
+			if not can_traverse(hex, n, ignore_unit, allow_pass_through_allies):
 				continue
-			var step_cost = 1
-			if get_hex_height(n) > get_hex_height(hex):
-				step_cost = 2
+			var step_cost = get_step_buffer_cost(hex, n)
 			var new_cost = cost + step_cost
 			if new_cost > max_cost:
 				continue
@@ -384,7 +465,7 @@ func _z_face(hex: Vector2i, h: int) -> int:
 func _z_obstacle(hex: Vector2i, h: int) -> int:
 	return _z_tile(hex, h) + 10
 
-func highlight_hexes(hexes: Array[Vector2i], color: Color) -> void:
+func highlight_hexes(hexes: Array, color: Color) -> void:
 	clear_highlights()
 	for hex in hexes:
 		var center = hex_to_world(hex)
@@ -401,3 +482,556 @@ func clear_highlights() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	_highlight_polys.clear()
+
+func _clear_cursor_highlight() -> void:
+	for p in _cursor_polys:
+		if is_instance_valid(p):
+			p.queue_free()
+	_cursor_polys.clear()
+
+# ═══════════════════════════════════════════════════════════════
+#  Compatibility aliases (IsoGrid duck-typing)
+# ═══════════════════════════════════════════════════════════════
+
+func is_valid_cell(cell: Vector2i) -> bool:
+	return is_valid_hex(cell)
+
+func get_cell_height(cell: Vector2i) -> int:
+	return get_hex_height(cell)
+
+func set_cell_height(cell: Vector2i, height: int) -> void:
+	set_hex_height(cell, height)
+
+func get_cell_terrain_variant(cell: Vector2i) -> String:
+	return get_terrain_variant(cell)
+
+func set_cell_terrain_variant(cell: Vector2i, variant: String) -> void:
+	set_terrain_variant(cell, variant)
+
+func is_obstacle_cell(cell: Vector2i) -> bool:
+	return is_obstacle(cell)
+
+func get_all_cells() -> Array:
+	return get_all_hexes()
+
+func get_cell_center(cell: Vector2i) -> Vector2:
+	return hex_to_world(cell)
+
+func get_tile_polygon(cell: Vector2i) -> PackedVector2Array:
+	return get_hex_polygon(cell)
+
+func get_display_polygon(cell: Vector2i) -> PackedVector2Array:
+	return get_hex_polygon(cell)
+
+func cell_to_world(cell: Vector2i) -> Vector2:
+	return hex_to_world(cell)
+
+func world_to_cell(world: Vector2) -> Vector2i:
+	return world_to_hex(world)
+
+func is_displacement_blocked(cell: Vector2i) -> bool:
+	return false
+
+func is_ramp_cell(cell: Vector2i) -> bool:
+	return false
+
+func get_ramp_uphill_dir(cell: Vector2i) -> Vector2i:
+	return Vector2i.ZERO
+
+var map_width: int:
+	get: return map_radius * 2 + 1
+var map_height: int:
+	get: return map_radius * 2 + 1
+
+var tile_width: float:
+	get: return hex_size * 2.0
+var tile_height: float:
+	get: return hex_size * sqrt(3.0)
+
+func set_ramp_cell(cell: Vector2i, dir: Vector2i) -> void:
+	pass
+
+func clear_ramp_cell(cell: Vector2i) -> void:
+	pass
+
+func get_obstacle_cells() -> Array:
+	return obstacle_cells.keys()
+
+# ═══════════════════════════════════════════════════════════════
+#  Hex distance
+# ═══════════════════════════════════════════════════════════════
+
+static func hex_distance(a: Vector2i, b: Vector2i) -> int:
+	var dq = a.x - b.x
+	var dr = a.y - b.y
+	return (abs(dq) + abs(dr) + abs(dq + dr)) / 2
+
+# ═══════════════════════════════════════════════════════════════
+#  Targeting / AoE (hex-distance based)
+# ═══════════════════════════════════════════════════════════════
+
+func get_cells_in_range(origin: Vector2i, max_range: int, min_range: int = 1) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for hex in get_all_hexes():
+		var dist = hex_distance(origin, hex)
+		if dist >= min_range and dist <= max_range:
+			result.append(hex)
+	return result
+
+func get_cells_in_range_8(origin: Vector2i, max_range: int, min_range: int = 1) -> Array[Vector2i]:
+	return get_cells_in_range(origin, max_range, min_range)
+
+func get_aoe_cells(origin: Vector2i, radius: int) -> Array[Vector2i]:
+	return get_cells_in_range(origin, radius, 0)
+
+# ═══════════════════════════════════════════════════════════════
+#  Hex line drawing (cube coordinate interpolation)
+# ═══════════════════════════════════════════════════════════════
+
+func _hex_round_cube(q: float, r: float, s: float) -> Vector2i:
+	var rq = roundi(q)
+	var rr = roundi(r)
+	var rs = roundi(s)
+	var q_diff = abs(rq - q)
+	var r_diff = abs(rr - r)
+	var s_diff = abs(rs - s)
+	if q_diff > r_diff and q_diff > s_diff:
+		rq = -rr - rs
+	elif r_diff > s_diff:
+		rr = -rq - rs
+	return Vector2i(rq, rr)
+
+func get_line_cells(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not is_valid_hex(from_cell) or not is_valid_hex(to_cell):
+		return result
+	var dist = hex_distance(from_cell, to_cell)
+	if dist == 0:
+		result.append(from_cell)
+		return result
+
+	var fq = float(from_cell.x)
+	var fr = float(from_cell.y)
+	var tq = float(to_cell.x)
+	var tr = float(to_cell.y)
+	var fs = -fq - fr
+	var ts = -tq - tr
+
+	for i in range(dist + 1):
+		var t = float(i) / float(dist)
+		var lq = fq + (tq - fq) * t
+		var lr = fr + (tr - fr) * t
+		var ls = fs + (ts - fs) * t
+		var cell = _hex_round_cube(lq, lr, ls)
+		if result.is_empty() or result[result.size() - 1] != cell:
+			result.append(cell)
+
+	return result
+
+# ═══════════════════════════════════════════════════════════════
+#  Line of sight
+# ═══════════════════════════════════════════════════════════════
+
+func has_linear_trajectory_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if not is_valid_hex(from_cell) or not is_valid_hex(to_cell):
+		return false
+	if from_cell == to_cell:
+		return true
+
+	var line = get_line_cells(from_cell, to_cell)
+	if line.size() <= 2:
+		return true
+	var shot_height = get_hex_height(from_cell)
+	for i in range(1, line.size() - 1):
+		var cell = line[i]
+		if is_obstacle(cell):
+			return false
+		if get_hex_height(cell) > shot_height:
+			return false
+		var surface_id = cell_surfaces.get(cell, "")
+		if surface_id != "" and surface_id != "none":
+			pass
+	return true
+
+func has_ranged_target_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	return has_linear_trajectory_line_of_sight(from_cell, to_cell)
+
+# ═══════════════════════════════════════════════════════════════
+#  Movement / pathfinding
+# ═══════════════════════════════════════════════════════════════
+
+func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, allow_pass_through_allies: bool = false) -> bool:
+	if from_cell == to_cell:
+		return false
+	if not is_valid_hex(to_cell):
+		return false
+	if obstacle_cells.has(to_cell):
+		return false
+	if temporary_block_cells.has(to_cell):
+		return false
+
+	var terrain = get_terrain_variant(to_cell)
+	if terrain == TERRAIN_DEEP_WATER or terrain == TERRAIN_CHASM:
+		return false
+
+	var neighbors = get_neighbors(from_cell)
+	if not to_cell in neighbors:
+		return false
+
+	var from_h = get_hex_height(from_cell)
+	var to_h = get_hex_height(to_cell)
+	if abs(from_h - to_h) > 1:
+		return false
+
+	var occupant = unit_on_cell.get(to_cell, null)
+	if occupant != null and occupant != ignore_unit:
+		if allow_pass_through_allies:
+			if is_instance_valid(occupant) and is_instance_valid(ignore_unit):
+				var ignore_team = ignore_unit.data.team if ignore_unit.data != null else null
+				var occ_team = occupant.data.team if occupant.data != null else null
+				if occ_team != null and ignore_team != null and occ_team == ignore_team:
+					return true
+		return false
+
+	return true
+
+func get_step_buffer_cost(from_cell: Vector2i, to_cell: Vector2i) -> int:
+	var from_h = get_hex_height(from_cell)
+	var to_h = get_hex_height(to_cell)
+	var base_cost = 1
+	if to_h > from_h:
+		base_cost = 2
+	var move_multiplier = 1.0
+	var surface_id = cell_surfaces.get(to_cell, "")
+	if surface_id != "" and surface_id != "none":
+		pass
+	return maxi(1, ceili(float(base_cost) * move_multiplier))
+
+func get_step_ap_cost(from_cell: Vector2i, to_cell: Vector2i) -> int:
+	return get_step_buffer_cost(from_cell, to_cell)
+
+func get_reachable_tiered(origin: Vector2i, buffer: int, move_rate: int,
+		max_ap: int, ignore_unit = null, allow_pass_through_allies: bool = false) -> Dictionary:
+	var max_buf_cost: int = buffer + max_ap * move_rate
+	var best_buf: Dictionary = {origin: 0}
+	var queue: Array = [[origin, 0]]
+	var result: Dictionary = {}
+
+	while queue.size() > 0:
+		var item = queue.pop_front()
+		var cell: Vector2i = item[0]
+		var buf_cost: int = item[1]
+
+		if buf_cost > 0:
+			var ap_tier: int = 0
+			if buf_cost > buffer:
+				var shortfall = buf_cost - buffer
+				ap_tier = mini((shortfall + move_rate - 1) / move_rate, 2)
+			var occupant = unit_on_cell.get(cell, null)
+			if (occupant == null or occupant == ignore_unit) and (not result.has(cell) or int(result[cell]) > ap_tier):
+				result[cell] = ap_tier
+
+		for n in get_neighbors(cell):
+			if not can_traverse(cell, n, ignore_unit, allow_pass_through_allies):
+				continue
+			var step_cost = get_step_buffer_cost(cell, n)
+			var new_buf_cost = buf_cost + step_cost
+			if new_buf_cost > max_buf_cost:
+				continue
+			if best_buf.has(n) and int(best_buf[n]) <= new_buf_cost:
+				continue
+			best_buf[n] = new_buf_cost
+			queue.append([n, new_buf_cost])
+
+	return result
+
+# ═══════════════════════════════════════════════════════════════
+#  Highlight event handlers
+# ═══════════════════════════════════════════════════════════════
+
+func _on_highlight_requested(cells: Array, mode: String) -> void:
+	var color := Color.WHITE
+	match mode:
+		"move":   color = COLOR_MOVE
+		"attack": color = COLOR_ATTACK
+		"skill":  color = COLOR_SKILL
+		"select": color = COLOR_SELECT
+		"path":   color = COLOR_PATH
+		"move_unreachable": color = COLOR_MOVE_UNREACHABLE
+		"attackable_enemy": color = COLOR_ATTACKABLE_ENEMY
+	highlight_hexes(cells, color)
+
+func _on_cell_hovered(cell: Vector2i) -> void:
+	_hovered_cell = cell
+	_clear_cursor_highlight()
+	if not is_valid_hex(cell):
+		return
+	var poly = get_hex_polygon(cell)
+	var line = Line2D.new()
+	line.points = poly
+	line.closed = true
+	line.width = 2.0
+	line.default_color = Color.WHITE
+	line.z_as_relative = false
+	line.z_index = _z_tile(cell, get_hex_height(cell)) + 1
+	highlight_layer.add_child(line)
+	_cursor_polys.append(line)
+
+# ═══════════════════════════════════════════════════════════════
+#  Unit tracking
+# ═══════════════════════════════════════════════════════════════
+
+func set_unit_on_cell(cell: Vector2i, unit) -> void:
+	if unit:
+		unit_on_cell[cell] = unit
+		blocked_cells[cell] = true
+	else:
+		unit_on_cell.erase(cell)
+		if obstacle_cells.has(cell):
+			blocked_cells[cell] = true
+		else:
+			blocked_cells.erase(cell)
+
+func get_unit_on_cell(cell: Vector2i):
+	return unit_on_cell.get(cell, null)
+
+# ═══════════════════════════════════════════════════════════════
+#  Surface storage (basic)
+# ═══════════════════════════════════════════════════════════════
+
+func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: bool = true, override_duration_rounds: int = -1) -> void:
+	if not is_valid_hex(cell):
+		return
+	if get_terrain_variant(cell) == TERRAIN_CHASM and surface_id != "" and surface_id != "none":
+		return
+	if surface_id == "" or surface_id == "none":
+		cell_surfaces.erase(cell)
+		surface_duration_rounds.erase(cell)
+		return
+	cell_surfaces[cell] = surface_id
+	if override_duration_rounds > 0:
+		surface_duration_rounds[cell] = override_duration_rounds
+	elif surface_id == "fire" or surface_id == "steam" or surface_id == "electrified_water":
+		surface_duration_rounds[cell] = 3
+	else:
+		surface_duration_rounds.erase(cell)
+
+func clear_cell_surface(cell: Vector2i) -> void:
+	if is_valid_hex(cell):
+		cell_surfaces.erase(cell)
+		surface_duration_rounds.erase(cell)
+
+func clear_all_surfaces() -> void:
+	cell_surfaces.clear()
+	surface_duration_rounds.clear()
+	temporary_block_cells.clear()
+
+func get_cell_surface_id(cell: Vector2i) -> String:
+	if not is_valid_hex(cell):
+		return "none"
+	return String(cell_surfaces.get(cell, "none"))
+
+func get_surface_move_multiplier(cell: Vector2i) -> float:
+	var surface_id = get_cell_surface_id(cell)
+	if surface_id == "" or surface_id == "none":
+		return 1.0
+	return 1.0
+
+func get_cell_hover_text(cell: Vector2i) -> String:
+	var lines: Array[String] = []
+	lines.append("地形: %s" % get_terrain_variant(cell))
+	lines.append("高度: %d" % get_hex_height(cell))
+	return "\n".join(lines)
+
+func get_surface_data(surface_id: String):
+	return null
+
+func get_cell_surface_data(cell: Vector2i):
+	return null
+
+# ═══════════════════════════════════════════════════════════════
+#  Temporary blocks
+# ═══════════════════════════════════════════════════════════════
+
+func set_temporary_block(cell: Vector2i, rounds: int = 1) -> void:
+	if not is_valid_hex(cell):
+		return
+	if rounds <= 0 or obstacle_cells.has(cell):
+		return
+	temporary_block_cells[cell] = maxi(int(temporary_block_cells.get(cell, 0)), rounds)
+
+func clear_temporary_block(cell: Vector2i) -> void:
+	temporary_block_cells.erase(cell)
+
+func is_temporary_blocked(cell: Vector2i) -> bool:
+	if not is_valid_hex(cell):
+		return false
+	return temporary_block_cells.has(cell)
+
+func advance_temporary_blocks_round() -> void:
+	for cell in temporary_block_cells.keys().duplicate():
+		var next_rounds := int(temporary_block_cells[cell]) - 1
+		if next_rounds <= 0:
+			temporary_block_cells.erase(cell)
+		else:
+			temporary_block_cells[cell] = next_rounds
+
+# ═══════════════════════════════════════════════════════════════
+#  Spawned walls
+# ═══════════════════════════════════════════════════════════════
+
+func set_spawned_wall(cell: Vector2i, hp: int = 2, rounds: int = 3) -> void:
+	if not is_valid_hex(cell):
+		return
+	if hp <= 0 or rounds <= 0:
+		return
+	set_obstacle(cell)
+	spawned_walls[cell] = {
+		"hp": hp,
+		"rounds": rounds,
+	}
+
+func has_spawned_wall(cell: Vector2i) -> bool:
+	if not is_valid_hex(cell):
+		return false
+	return spawned_walls.has(cell)
+
+func damage_spawned_wall(cell: Vector2i, damage: int) -> Dictionary:
+	var result := {
+		"hit": false,
+		"destroyed": false,
+		"hp": 0,
+		"rounds": 0,
+	}
+	if not has_spawned_wall(cell):
+		return result
+	var wall: Dictionary = (spawned_walls[cell] as Dictionary).duplicate(true)
+	var applied := maxi(1, damage)
+	wall["hp"] = maxi(0, int(wall.get("hp", 0)) - applied)
+	result["hit"] = true
+	result["hp"] = int(wall.get("hp", 0))
+	result["rounds"] = int(wall.get("rounds", 0))
+	if int(wall.get("hp", 0)) <= 0:
+		spawned_walls.erase(cell)
+		remove_obstacle(cell)
+		result["destroyed"] = true
+		draw_base_map()
+	else:
+		spawned_walls[cell] = wall
+	return result
+
+func advance_spawned_walls_round() -> void:
+	var changed := false
+	for cell in spawned_walls.keys().duplicate():
+		var wall: Dictionary = (spawned_walls[cell] as Dictionary).duplicate(true)
+		var next_rounds := int(wall.get("rounds", 0)) - 1
+		if next_rounds <= 0:
+			spawned_walls.erase(cell)
+			remove_obstacle(cell)
+			changed = true
+		else:
+			wall["rounds"] = next_rounds
+			spawned_walls[cell] = wall
+	if changed:
+		draw_base_map()
+
+# ═══════════════════════════════════════════════════════════════
+#  Surface utility (BFS flood fill)
+# ═══════════════════════════════════════════════════════════════
+
+func find_connected_surfaces(origin: Vector2i, search_surface_id: String) -> Array[Vector2i]:
+	if not is_valid_hex(origin):
+		return []
+	if get_cell_surface_id(origin) != search_surface_id:
+		return []
+
+	var visited: Dictionary = {origin: true}
+	var queue: Array[Vector2i] = [origin]
+	var result: Array[Vector2i] = [origin]
+
+	while queue.size() > 0:
+		var cell = queue.pop_front()
+		for n in get_neighbors(cell):
+			if visited.has(n):
+				continue
+			if not is_valid_hex(n):
+				continue
+			if get_cell_surface_id(n) != search_surface_id:
+				continue
+			visited[n] = true
+			queue.append(n)
+			result.append(n)
+
+	return result
+
+func convert_surfaces(cells: Array, from_surface_id: String, to_surface_id: String) -> void:
+	for cell in cells:
+		if is_valid_hex(cell) and get_cell_surface_id(cell) == from_surface_id:
+			set_cell_surface(cell, to_surface_id)
+
+# ═══════════════════════════════════════════════════════════════
+#  Object map
+# ═══════════════════════════════════════════════════════════════
+
+func set_cell_object(cell: Vector2i, object_type: int) -> void:
+	if is_valid_hex(cell):
+		object_map[cell] = object_type
+
+func clear_cell_object(cell: Vector2i) -> void:
+	object_map.erase(cell)
+
+func get_cell_object_type(cell: Vector2i) -> int:
+	return int(object_map.get(cell, -1))
+
+func has_cell_object(cell: Vector2i) -> bool:
+	return object_map.has(cell)
+
+# ═══════════════════════════════════════════════════════════════
+#  Round advancement
+# ═══════════════════════════════════════════════════════════════
+
+func advance_surface_round() -> void:
+	var fire_to_clear: Array = []
+	var steam_to_clear: Array = []
+	var electrified_to_water: Array = []
+	for cell in cell_surfaces.keys():
+		var sid := get_cell_surface_id(cell)
+		if sid == "fire":
+			var rounds_left = int(surface_duration_rounds.get(cell, 3)) - 1
+			if rounds_left <= 0:
+				fire_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = rounds_left
+		elif sid == "steam":
+			var rounds_left = int(surface_duration_rounds.get(cell, 3)) - 1
+			if rounds_left <= 0:
+				steam_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = rounds_left
+		elif sid == "electrified_water":
+			var rounds_left = int(surface_duration_rounds.get(cell, 3)) - 1
+			if rounds_left <= 0:
+				electrified_to_water.append(cell)
+			else:
+				surface_duration_rounds[cell] = rounds_left
+
+	for cell in fire_to_clear:
+		clear_cell_surface(cell)
+	for cell in steam_to_clear:
+		clear_cell_surface(cell)
+	for cell in electrified_to_water:
+		set_cell_surface(cell, "water", false)
+
+	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty():
+		draw_base_map()
+
+# ═══════════════════════════════════════════════════════════════
+#  Highlight cells (with occlusion sorting)
+# ═══════════════════════════════════════════════════════════════
+
+func highlight_cells(cells: Array, color: Color) -> void:
+	highlight_hexes(cells, color)
+
+func highlight_move_tiered(tiered: Dictionary) -> void:
+	var cells: Array = tiered.keys()
+	highlight_cells(cells, COLOR_MOVE_PREVIEW)

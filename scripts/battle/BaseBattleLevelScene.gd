@@ -6,6 +6,7 @@ extends Node2D
 @onready var EventBus: Node = get_node("/root/EventBus")
 @onready var battle_manager: Node = $BattleManager
 @onready var iso_grid = $BattleManager/IsoGrid
+@onready var hex_grid = $BattleManager/HexGrid
 @onready var units_layer: Node2D = $BattleManager/UnitsLayer
 @onready var battle_ui = $BattleManager/BattleUI
 @onready var input_handler = $GridInputHandler
@@ -97,6 +98,9 @@ var _invalid_ramp_layer: Node2D
 var _rng_difficulty_option: OptionButton
 var _show_connectivity_btn: CheckButton
 
+func _grid():
+	return hex_grid if hex_grid else iso_grid
+
 const PLAYER_SPAWN_MARKER_COLOR := Color(0.2, 0.65, 1.0, 0.9)
 const ENEMY_SPAWN_MARKER_COLOR := Color(1.0, 0.35, 0.22, 0.9)
 const CONNECTIVITY_COLOR := Color(0.3, 1.0, 0.45, 0.3)
@@ -128,7 +132,7 @@ func _ready() -> void:
 	_load_rng_settings()
 
 	_apply_level_and_redraw()
-	input_handler.grid = iso_grid
+	input_handler.grid = _grid()
 	_center_camera_to_map()
 
 	if enable_level_edit_mode:
@@ -224,7 +228,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	var cell = _mouse_to_cell()
-	if not iso_grid.is_valid_cell(cell):
+	if not _grid().is_valid_cell(cell):
 		return
 
 	if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -241,8 +245,8 @@ func _is_pointer_on_editor_ui() -> bool:
 	return hovered != null and _editor_panel.is_ancestor_of(hovered)
 
 func _mouse_to_cell() -> Vector2i:
-	var local_pos = iso_grid.to_local(get_global_mouse_position())
-	return iso_grid.world_to_cell(local_pos)
+	var local_pos = _grid().to_local(get_global_mouse_position())
+	return _grid().world_to_cell(local_pos)
 
 func _apply_editor_action(cell: Vector2i) -> void:
 	if editor_mode == 0:
@@ -389,7 +393,7 @@ func _paint_prefab(center_cell: Vector2i) -> void:
 	# Stamp each tile from the prefab onto the current config.
 	for pt in prefab.tiles:
 		var target_cell := pt.cell + offset
-		if not iso_grid.is_valid_cell(target_cell):
+		if not _grid().is_valid_cell(target_cell):
 			continue
 		var existing: LevelTileData = tile_by_cell.get(target_cell, null)
 		if existing == null:
@@ -423,7 +427,7 @@ func _paint_prefab_from_record(record: Dictionary) -> void:
 		tile_by_cell[t.cell] = t
 	for pt in prefab.tiles:
 		var target_cell := pt.cell + offset
-		if not iso_grid.is_valid_cell(target_cell):
+		if not _grid().is_valid_cell(target_cell):
 			continue
 		var existing: LevelTileData = tile_by_cell.get(target_cell, null)
 		if existing == null:
@@ -463,18 +467,18 @@ func _get_effective_cell_height(cell: Vector2i) -> int:
 	var tile = _find_tile_override(cell)
 	if tile != null:
 		return clampi(tile.height, -1, 6)
-	if iso_grid != null and iso_grid.is_valid_cell(cell):
-		return clampi(iso_grid.get_cell_height(cell), -1, 6)
+	if _grid().is_valid_cell(cell):
+		return clampi(_grid().get_cell_height(cell), -1, 6)
 	return clampi(brush_height, -1, 6)
 
 func _get_effective_tile_type(cell: Vector2i) -> int:
 	var tile = _find_tile_override(cell)
 	if tile != null:
 		return tile.tile_type
-	if iso_grid != null and iso_grid.is_valid_cell(cell):
-		if iso_grid.is_ramp_cell(cell):
+	if _grid().is_valid_cell(cell):
+		if _grid().is_ramp_cell(cell):
 			return LevelTileData.TileType.RAMP
-		if iso_grid.is_obstacle_cell(cell):
+		if _grid().is_obstacle_cell(cell):
 			return LevelTileData.TileType.OBSTACLE
 	return LevelTileData.TileType.NORMAL
 
@@ -482,16 +486,16 @@ func _get_effective_terrain_variant(cell: Vector2i) -> String:
 	var tile = _find_tile_override(cell)
 	if tile != null:
 		return tile.terrain_variant
-	if iso_grid != null and iso_grid.is_valid_cell(cell):
-		return iso_grid.get_cell_terrain_variant(cell)
+	if _grid().is_valid_cell(cell):
+		return _grid().get_cell_terrain_variant(cell)
 	return "plains"
 
 func _get_effective_ramp_dir(cell: Vector2i) -> Vector2i:
 	var tile = _find_tile_override(cell)
 	if tile != null and tile.tile_type == LevelTileData.TileType.RAMP:
 		return _normalize_ramp_dir(tile.ramp_uphill_dir)
-	if iso_grid != null and iso_grid.is_valid_cell(cell) and iso_grid.is_ramp_cell(cell):
-		return _normalize_ramp_dir(iso_grid.get_ramp_uphill_dir(cell))
+	if _grid().is_valid_cell(cell) and _grid().is_ramp_cell(cell):
+		return _normalize_ramp_dir(_grid().get_ramp_uphill_dir(cell))
 	return _normalize_ramp_dir(brush_ramp_uphill_dir)
 
 func _rotate_ramp_dir(dir: Vector2i) -> Vector2i:
@@ -559,8 +563,27 @@ func _remove_spawn_at_cell(spawn_list: Array, cell: Vector2i) -> void:
 			spawn_list.remove_at(i)
 
 func _apply_level_and_redraw() -> void:
-	LevelConfigRuntimeScript.apply_to_grid(iso_grid, level_config)
-	iso_grid.draw_base_map()
+	var is_hex = level_config.map_radius > 0
+	if is_hex:
+		if hex_grid == null:
+			hex_grid = preload("res://scripts/battle/HexGrid.gd").new()
+			hex_grid.name = "HexGrid"
+			$BattleManager.add_child(hex_grid)
+		battle_manager.hex_grid = hex_grid
+		GridDepthScript.current_hex_size = hex_grid.hex_size
+		iso_grid.visible = false
+		LevelConfigRuntimeScript.apply_to_hex_grid(hex_grid, level_config)
+		_grid().draw_base_map()
+		if camera.has_method("set_grid_ref"):
+			camera.set_grid_ref(hex_grid)
+	else:
+		iso_grid.visible = true
+		if hex_grid != null:
+			hex_grid.visible = false
+		LevelConfigRuntimeScript.apply_to_grid(iso_grid, level_config)
+		_grid().draw_base_map()
+		if camera.has_method("set_grid_ref"):
+			camera.set_grid_ref(iso_grid)
 	_draw_invalid_ramp_overlays()
 	_update_connectivity_overlay()
 
@@ -588,9 +611,17 @@ func _refresh_spawn_preview_units() -> void:
 			_spawn_unit_by_id(spawn.unit_id, spawn.cell)
 
 func _center_camera_to_map() -> void:
-	var p0 = iso_grid.cell_to_world(Vector2i(0, 0))
-	var p1 = iso_grid.cell_to_world(Vector2i(iso_grid.map_width - 1, iso_grid.map_height - 1))
-	camera.position = (p0 + p1) * 0.5
+	var g = _grid()
+	var is_hex = level_config.map_radius > 0
+	if is_hex:
+		var r = g.map_radius
+		var p0 = g.cell_to_world(Vector2i(-r, -r))
+		var p1 = g.cell_to_world(Vector2i(r, r))
+		camera.position = (p0 + p1) * 0.5
+	else:
+		var p0 = g.cell_to_world(Vector2i(0, 0))
+		var p1 = g.cell_to_world(Vector2i(g.map_width - 1, g.map_height - 1))
+		camera.position = (p0 + p1) * 0.5
 	if camera.has_method("refresh_limits"):
 		camera.refresh_limits()
 
@@ -599,7 +630,7 @@ func _ensure_spawn_marker_layer() -> void:
 		return
 	_spawn_marker_layer = Node2D.new()
 	_spawn_marker_layer.name = "SpawnMarkerLayer"
-	iso_grid.add_child(_spawn_marker_layer)
+	_grid().add_child(_spawn_marker_layer)
 	_spawn_marker_layer.z_as_relative = false
 	_spawn_marker_layer.z_index = 9999
 
@@ -608,12 +639,12 @@ func _ensure_invalid_ramp_layer() -> void:
 		return
 	_invalid_ramp_layer = Node2D.new()
 	_invalid_ramp_layer.name = "InvalidRampLayer"
-	iso_grid.add_child(_invalid_ramp_layer)
+	_grid().add_child(_invalid_ramp_layer)
 	_invalid_ramp_layer.z_as_relative = false
 	_invalid_ramp_layer.z_index = 600
 
 func _update_connectivity_overlay() -> void:
-	iso_grid.clear_highlights()
+	_grid().clear_highlights()
 	if not enable_level_edit_mode:
 		return
 	if _show_connectivity_btn == null or not _show_connectivity_btn.button_pressed:
@@ -627,14 +658,14 @@ func _update_connectivity_overlay() -> void:
 		if spawn == null:
 			continue
 		var c: Vector2i = spawn.cell
-		if iso_grid.is_valid_cell(c) and not visited.has(c):
+		if _grid().is_valid_cell(c) and not visited.has(c):
 			visited[c] = true
 			queue.append(c)
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
 		for dir in dirs_4:
 			var nb: Vector2i = cur + dir
-			if not iso_grid.is_valid_cell(nb):
+			if not _grid().is_valid_cell(nb):
 				continue
 			if visited.has(nb):
 				continue
@@ -642,29 +673,29 @@ func _update_connectivity_overlay() -> void:
 				continue
 			visited[nb] = true
 			queue.append(nb)
-	iso_grid.highlight_cells(visited.keys(), CONNECTIVITY_COLOR)
+	_grid().highlight_cells(visited.keys(), CONNECTIVITY_COLOR)
 
 ## Terrain-only traversal (no unit blocking), strict 4-directional + ramp rules.
 func _terrain_can_traverse(from_cell: Vector2i, to_cell: Vector2i) -> bool:
-	if iso_grid.is_obstacle_cell(to_cell):
+	if _grid().is_obstacle_cell(to_cell):
 		return false
-	var to_variant = iso_grid.get_cell_terrain_variant(to_cell)
+	var to_variant = _grid().get_cell_terrain_variant(to_cell)
 	if to_variant == "deep_water" or to_variant == "chasm":
 		return false
-	if iso_grid.is_ramp_cell(from_cell):
-		var d: Vector2i = iso_grid.get_ramp_uphill_dir(from_cell)
+	if _grid().is_ramp_cell(from_cell):
+		var d: Vector2i = _grid().get_ramp_uphill_dir(from_cell)
 		if to_cell != from_cell + d and to_cell != from_cell - d:
 			return false
-	if iso_grid.is_ramp_cell(to_cell):
-		var d: Vector2i = iso_grid.get_ramp_uphill_dir(to_cell)
+	if _grid().is_ramp_cell(to_cell):
+		var d: Vector2i = _grid().get_ramp_uphill_dir(to_cell)
 		if from_cell != to_cell + d and from_cell != to_cell - d:
 			return false
-	var from_h: int = iso_grid.get_cell_height(from_cell)
-	var to_h: int = iso_grid.get_cell_height(to_cell)
+	var from_h: int = _grid().get_cell_height(from_cell)
+	var to_h: int = _grid().get_cell_height(to_cell)
 	if from_h == to_h:
 		return true
 	if abs(from_h - to_h) == 1:
-		return iso_grid.is_ramp_cell(from_cell) or iso_grid.is_ramp_cell(to_cell)
+		return _grid().is_ramp_cell(from_cell) or _grid().is_ramp_cell(to_cell)
 	return false
 
 func _clear_invalid_ramp_overlays() -> void:
@@ -683,9 +714,9 @@ func _draw_invalid_ramp_overlays() -> void:
 			continue
 		if tile.tile_type != LevelTileData.TileType.RAMP:
 			continue
-		if not iso_grid.is_valid_cell(tile.cell):
+		if not _grid().is_valid_cell(tile.cell):
 			continue
-		if iso_grid.is_ramp_cell(tile.cell):
+		if _grid().is_ramp_cell(tile.cell):
 			continue
 		_draw_invalid_ramp_marker(tile)
 
@@ -693,9 +724,9 @@ func _draw_invalid_ramp_marker(tile) -> void:
 	if _invalid_ramp_layer == null:
 		return
 	var marker = Node2D.new()
-	marker.position = iso_grid.cell_to_world(tile.cell)
+	marker.position = _grid().cell_to_world(tile.cell)
 	marker.z_as_relative = false
-	marker.z_index = GridDepthScript.invalid_ramp_overlay(tile.cell, iso_grid.get_cell_height(tile.cell))
+	marker.z_index = GridDepthScript.invalid_ramp_overlay(tile.cell, _grid().get_cell_height(tile.cell))
 
 	var poly = Polygon2D.new()
 	poly.polygon = _build_ramp_polygon_local(_normalize_ramp_dir(tile.ramp_uphill_dir))
@@ -705,13 +736,13 @@ func _draw_invalid_ramp_marker(tile) -> void:
 	_invalid_ramp_layer.add_child(marker)
 
 func _build_ramp_polygon_local(dir: Vector2i) -> PackedVector2Array:
-	var hw = iso_grid.tile_width / 2.0
-	var hh = iso_grid.tile_height / 2.0
+	var hw = _grid().tile_width / 2.0
+	var hh = _grid().tile_height / 2.0
 	var v0 = Vector2(0, -hh)
 	var v1 = Vector2(hw, 0)
 	var v2 = Vector2(0, hh)
 	var v3 = Vector2(-hw, 0)
-	var step = iso_grid.elevation_step
+	var step = _grid().elevation_step
 
 	match dir:
 		Vector2i(1, 0):
@@ -731,7 +762,7 @@ func _clear_spawn_markers() -> void:
 
 func _draw_spawn_markers(spawns: Array, is_player: bool) -> void:
 	for spawn in spawns:
-		if spawn == null or not iso_grid.is_valid_cell(spawn.cell):
+		if spawn == null or not _grid().is_valid_cell(spawn.cell):
 			continue
 		_draw_spawn_marker(spawn.cell, is_player)
 
@@ -741,7 +772,7 @@ func _draw_spawn_marker(cell: Vector2i, is_player: bool) -> void:
 
 	var color = PLAYER_SPAWN_MARKER_COLOR if is_player else ENEMY_SPAWN_MARKER_COLOR
 	var marker = Node2D.new()
-	marker.position = iso_grid.cell_to_world(cell)
+	marker.position = _grid().cell_to_world(cell)
 	marker.z_as_relative = false
 	marker.z_index = GridDepthScript.spawn_marker(cell)
 
@@ -792,16 +823,20 @@ func _spawn_unit_by_id(unit_id: String, grid_pos: Vector2i) -> void:
 		unit.set_meta("unit_id", unit_id)
 
 func _spawn_unit(unit_data, grid_pos: Vector2i):
-	if not iso_grid.is_valid_cell(grid_pos):
+	if not _grid().is_valid_cell(grid_pos):
 		return null
 	var unit = UNIT_SCENE.instantiate()
 	unit.data = unit_data
 	unit.grid_pos = grid_pos
-	unit.elevation_level = iso_grid.get_cell_height(grid_pos)
-	unit.position = iso_grid.cell_to_world(grid_pos)
+	unit.elevation_level = _grid().get_cell_height(grid_pos)
+	unit.hex_mode = hex_grid != null
+	unit.position = _grid().cell_to_world(grid_pos)
 	units_layer.add_child(unit)
 	unit.z_as_relative = false
-	unit.z_index = GridDepthScript.unit(grid_pos, unit.elevation_level)
+	if unit.hex_mode:
+		unit.z_index = GridDepthScript.hex_unit(grid_pos, unit.elevation_level, GridDepthScript.current_hex_size)
+	else:
+		unit.z_index = GridDepthScript.unit(grid_pos, unit.elevation_level)
 	return unit
 
 ## Debug: 清除當前所有敵方並依 enemy_ids / spawn_positions 重新生成（僅 Debug 用）
@@ -1113,9 +1148,11 @@ func _clear_units_and_occupancy() -> void:
 	for child in units_layer.get_children():
 		if is_instance_valid(child):
 			child.free()
-	for x in range(iso_grid.map_width):
-		for y in range(iso_grid.map_height):
-			iso_grid.set_unit_on_cell(Vector2i(x, y), null)
+	for x in range(_grid().map_width):
+		for y in range(_grid().map_height):
+			var cell = Vector2i(x, y)
+			if _grid().is_valid_cell(cell):
+				_grid().set_unit_on_cell(cell, null)
 
 func _enter_editor_playtest() -> void:
 	if _editor_is_playtesting:
@@ -1133,7 +1170,7 @@ func _enter_editor_playtest() -> void:
 	_editor_is_playtesting = true
 	_update_playtest_ui_state()
 
-	iso_grid.clear_highlights()
+	_grid().clear_highlights()
 	_clear_units_and_occupancy()
 	_spawn_units_from_config()
 
@@ -1160,7 +1197,7 @@ func _exit_editor_playtest() -> void:
 	if battle_ui != null:
 		battle_ui.visible = false
 
-	iso_grid.clear_highlights()
+	_grid().clear_highlights()
 	_clear_units_and_occupancy()
 	_apply_level_and_redraw()
 	_refresh_spawn_preview_units()

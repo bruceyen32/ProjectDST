@@ -92,6 +92,34 @@ const ATTACK_DIR_RANDOM: int = 8  ## Random direction; enemies scatter everywher
 var attack_direction: int = ATTACK_DIR_RANDOM
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# Hex mode: when true, uses 6-direction connectivity and outputs hex-format data.
+var hex_mode: bool = false
+
+const DIRS_4: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+]
+const DIRS_6: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, -1), Vector2i(-1, 1),
+]
+
+func _dirs() -> Array:
+	return DIRS_6 if hex_mode else DIRS_4
+
+static func _hex_manhattan(dx: int, dy: int) -> int:
+	return (abs(dx) + abs(dy) + abs(dx + dy)) / 2
+
+func _blob_dist(dx: int, dy: int) -> int:
+	return _hex_manhattan(dx, dy) if hex_mode else abs(dx) + abs(dy)
+
+## Check whether two cells are adjacent (4-dir or 6-dir depending on mode).
+func _adjacent(a: Vector2i, b: Vector2i) -> bool:
+	var dx = abs(a.x - b.x)
+	var dy = abs(a.y - b.y)
+	if hex_mode:
+		return _hex_manhattan(dx, dy) == 1
+	return dx + dy == 1
 # 2-D arrays indexed as [x][y].
 var _height_map: Array = []
 var _tile_type_map: Array = []
@@ -110,7 +138,10 @@ func generate() -> LevelConfigData:
 		attempt += 1
 		_rng.randomize()
 		_resolve_attack_direction()
-		config.map_size = Vector2i(map_width, map_height)
+		if hex_mode:
+			config.map_radius = maxi(map_width, map_height) / 2 + 1
+		else:
+			config.map_size = Vector2i(map_width, map_height)
 		config.regions.clear()
 		config.tiles.clear()
 		config.player_spawns.clear()
@@ -138,7 +169,10 @@ func generate() -> LevelConfigData:
 func apply_new_terrain(config: LevelConfigData) -> void:
 	_rng.randomize()
 	_resolve_attack_direction()
-	config.map_size = Vector2i(map_width, map_height)
+	if hex_mode:
+		config.map_radius = maxi(map_width, map_height) / 2 + 1
+	else:
+		config.map_size = Vector2i(map_width, map_height)
 	config.regions.clear()
 	config.tiles.clear()
 	config.player_spawns.clear()
@@ -153,8 +187,12 @@ func apply_new_terrain(config: LevelConfigData) -> void:
 ## Re-randomize surfaces without touching terrain or ramps.
 func apply_new_surfaces(config: LevelConfigData) -> void:
 	_rng.randomize()
-	map_width  = config.map_size.x
-	map_height = config.map_size.y
+	if hex_mode:
+		map_width = config.map_radius * 2
+		map_height = config.map_radius * 2
+	else:
+		map_width  = config.map_size.x
+		map_height = config.map_size.y
 	_load_maps_from_config(config)
 	for x in range(map_width):
 		for y in range(map_height):
@@ -165,6 +203,8 @@ func apply_new_surfaces(config: LevelConfigData) -> void:
 ## Clear existing ramps and re-place them using heights read from config.
 func apply_new_ramps(config: LevelConfigData) -> void:
 	_rng.randomize()
+	if hex_mode:
+		return
 	map_width  = config.map_size.x
 	map_height = config.map_size.y
 	_load_maps_from_config(config)
@@ -247,7 +287,7 @@ func _generate_height_map() -> void:
 					var ny: int = cy + dy
 					if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
 						continue
-					var drop: int = maxi(0, depth - (abs(dx) + abs(dy)))
+					var drop: int = maxi(0, depth - _blob_dist(dx, dy))
 					if drop == 0:
 						continue
 					var new_h: int = _height_map[nx][ny] - drop
@@ -267,7 +307,7 @@ func _apply_hill_blob(cx: int, cy: int, radius: int, peak: int) -> void:
 			if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
 				continue
 
-			var dist: int = abs(dx) + abs(dy)
+			var dist: int = _blob_dist(dx, dy)
 			if dist > radius:
 				continue
 
@@ -282,7 +322,7 @@ func _apply_hill_blob(cx: int, cy: int, radius: int, peak: int) -> void:
 				_height_map[nx][ny] = mini(height_value, max_elevation)
 
 func _expand_lonely_highland_cells() -> void:
-	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 	var expansions: Array[Dictionary] = []
 	for x in range(map_width):
 		for y in range(map_height):
@@ -293,7 +333,7 @@ func _expand_lonely_highland_cells() -> void:
 			var cell: Vector2i = Vector2i(x, y)
 			var high_neighbours: int = 0
 			var flat_candidates: Array[Vector2i] = []
-			for dir in DIRS:
+			for dir in dirs:
 				var nb: Vector2i = cell + dir
 				if not _is_valid_cell(nb):
 					continue
@@ -324,7 +364,7 @@ func _expand_lonely_highland_cells() -> void:
 ## Rule 2 – exactly 3 neighbours strictly higher: raise one step with smooth_enclosed_chance.
 ## Two passes allow already-raised cells to influence their neighbours.
 func _smooth_enclosed_cells() -> void:
-	const SDIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	for _pass in range(2):
 		for x in range(map_width):
@@ -334,7 +374,7 @@ func _smooth_enclosed_cells() -> void:
 				var valid_nb: int = 0
 				var min_higher: int = max_elevation + 1
 
-				for dir in SDIRS:
+				for dir in dirs:
 					var nx: int = x + dir.x
 					var ny: int = y + dir.y
 					if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
@@ -355,7 +395,7 @@ func _smooth_enclosed_cells() -> void:
 ## Erode isolated height peaks: if a cell is higher than ALL its valid neighbours by 2+,
 ## reduce it by one step. Used at low cliffiness to produce gentler slope transitions.
 func _erode_height_peaks() -> void:
-	const EDIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 	for x in range(map_width):
 		for y in range(map_height):
 			var h: int = _height_map[x][y]
@@ -363,7 +403,7 @@ func _erode_height_peaks() -> void:
 				continue  # Only erode above the valley floor.
 			var has_nb: bool = false
 			var all_low: bool = true
-			for dir in EDIRS:
+			for dir in dirs:
 				var nx: int = x + dir.x
 				var ny: int = y + dir.y
 				if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
@@ -380,7 +420,7 @@ func _erode_height_peaks() -> void:
 ## c = 1.0: each connected region of elevated/depressed cells is plateau-ified to its extremum.
 ## c = 0.0: isolated single-cell non-baseline cells are guaranteed to be removed.
 func _apply_cliffiness(c: float) -> void:
-	const DIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	# ── Pass 1: Plateau-ification ─────────────────────────────────────
 	# BFS-flood-fill each connected block of elevated (h>0) or depressed (h<0) cells.
@@ -403,7 +443,7 @@ func _apply_cliffiness(c: float) -> void:
 				while not queue.is_empty():
 					var curr: Vector2i = queue.pop_front()
 					component.append(curr)
-					for dir in DIRS:
+					for dir in dirs:
 						var nb: Vector2i = curr + dir
 						if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
 							continue
@@ -437,7 +477,7 @@ func _apply_cliffiness(c: float) -> void:
 				if h == 0:
 					continue
 				var isolated: bool = true
-				for dir in DIRS:
+				for dir in dirs:
 					var nx: int = x + dir.x
 					var ny: int = y + dir.y
 					if nx < 0 or nx >= map_width or ny < 0 or ny >= map_height:
@@ -467,7 +507,7 @@ func _inject_cliff_edges() -> void:
 	_shuffle(high_cells)
 	var target_cuts: int = maxi(1, int(high_cells.size() * cliff_edge_density))
 	var cuts_done: int = 0
-	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	for cell in high_cells:
 		if cuts_done >= target_cuts:
@@ -475,9 +515,9 @@ func _inject_cliff_edges() -> void:
 		if _rng.randf() > cliff_edge_chance:
 			continue
 
-		var dirs: Array = DIRS.duplicate()
-		_shuffle(dirs)
-		for dir in dirs:
+		var dirs_local: Array = dirs.duplicate()
+		_shuffle(dirs_local)
+		for dir in dirs_local:
 			var nb: Vector2i = cell + dir
 			if not _is_valid_cell(nb):
 				continue
@@ -497,7 +537,7 @@ func _place_obstacles() -> void:
 	if not allow_obstacles:
 		return
 
-	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 	var player_zone_y: int = int(map_height * 0.65)
 	var enemy_zone_y: int  = int(map_height * 0.35)
 
@@ -537,7 +577,7 @@ func _place_obstacles() -> void:
 		var grow_prob: float = cluster_strength * 0.85
 		while placed < target_count and not grow_queue.is_empty():
 			var cur: Vector2i = grow_queue.pop_front()
-			for dir in DIRS:
+			for dir in dirs:
 				if placed >= target_count:
 					break
 				var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
@@ -573,8 +613,9 @@ func _fix_blocked_corridors() -> void:
 	visited[start] = true
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
-		for nb in [Vector2i(cur.x + 1, cur.y), Vector2i(cur.x - 1, cur.y),
-				Vector2i(cur.x, cur.y + 1), Vector2i(cur.x, cur.y - 1)]:
+		var dirs = _dirs()
+		for nb_dir in dirs:
+			var nb: Vector2i = cur + nb_dir
 			if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
 				continue
 			if visited.has(nb):
@@ -603,6 +644,8 @@ func _fix_blocked_corridors() -> void:
 ## No extras — keeps terrain clean; manual editing can add more.
 
 func _place_ramps() -> void:
+	if hex_mode:
+		return
 	_clear_all_ramps()
 	_place_ramps_core()
 	_prune_invalid_ramps()
@@ -614,7 +657,7 @@ func _place_ramps_core() -> void:
 	if not allow_ramps or ramp_density <= 0.0:
 		return
 
-	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 	var mandatory_prob: float = 1.0
 	var extra_prob: float = 0.0
 	if ramp_density < 0.5:
@@ -644,7 +687,7 @@ func _place_ramps_core() -> void:
 			while not queue.is_empty():
 				var cur: Vector2i = queue.pop_front()
 				island.append(cur)
-				for dir in DIRS:
+				for dir in dirs:
 					var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
 					if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
 						continue
@@ -666,7 +709,7 @@ func _place_ramps_core() -> void:
 			var ramp_seen: Dictionary = {}
 			var ramp_candidates: Array = []
 			for island_cell in island:
-				for dir in DIRS:
+				for dir in dirs:
 					var nb := Vector2i(island_cell.x + dir.x, island_cell.y + dir.y)
 					if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
 						continue
@@ -753,7 +796,7 @@ func _count_large_passable_gaps() -> int:
 func _get_passable_components() -> Array:
 	var components: Array = []
 	var visited: Dictionary = {}
-	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 	for x in range(map_width):
 		for y in range(map_height):
 			var start := Vector2i(x, y)
@@ -1008,7 +1051,7 @@ func _has_diagonal_highland_pinch(low_cell: Vector2i, uphill_dir: Vector2i) -> b
 ## (flatten the cheapest border cell to reachable height) and re-place ramps.
 ## Repeats up to 4 times so multi-step cliffs are handled.
 func _ensure_spawn_zone_connectivity() -> bool:
-	const DIRS = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	for _attempt in range(4):
 		# BFS flood from all player-zone passable cells.
@@ -1022,7 +1065,7 @@ func _ensure_spawn_zone_connectivity() -> bool:
 					queue.append(c)
 		while not queue.is_empty():
 			var cur: Vector2i = queue.pop_front()
-			for dir in DIRS:
+			for dir in dirs:
 				var nb: Vector2i = cur + dir
 				if not _is_valid_cell(nb) or reachable.has(nb) or not _is_passable_cell(nb):
 					continue
@@ -1049,7 +1092,7 @@ func _ensure_spawn_zone_connectivity() -> bool:
 		var best_u := Vector2i(-1, -1)
 		var best_diff: int = 9999
 		for rcell: Vector2i in reachable.keys():
-			for dir in DIRS:
+			for dir in dirs:
 				var nb: Vector2i = rcell + dir
 				if not _is_valid_cell(nb) or reachable.has(nb):
 					continue
@@ -1157,7 +1200,16 @@ func _place_ramp(cell: Vector2i, uphill_dir: Vector2i) -> void:
 	_ramp_dir_map[cell.x][cell.y] = uphill_dir
 
 func _is_valid_cell(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.x < map_width and cell.y >= 0 and cell.y < map_height
+	if cell.x < 0 or cell.x >= map_width or cell.y < 0 or cell.y >= map_height:
+		return false
+	if hex_mode:
+		var mid_x: int = map_width / 2
+		var mid_y: int = map_height / 2
+		var q: int = cell.x - mid_x
+		var r: int = cell.y - mid_y
+		var hradius: int = maxi(map_width, map_height) / 2 + 1
+		return abs(q) + abs(r) + abs(-q - r) <= hradius * 2
+	return true
 
 # ── Zone helpers (attack direction) ──────────────────────────────────────────
 
@@ -1227,22 +1279,25 @@ func _is_ramp_height_transition_sim(from_cell: Vector2i, to_cell: Vector2i, extr
 
 func _can_traverse_sim(from_cell: Vector2i, to_cell: Vector2i, extra_ramp_cell: Vector2i = Vector2i(-1, -1), extra_ramp_dir: Vector2i = Vector2i.ZERO) -> bool:
 	var delta: Vector2i = to_cell - from_cell
-	if abs(delta.x) + abs(delta.y) != 1:
+	if not _adjacent(from_cell, to_cell):
 		return false
 	if not _is_valid_cell(to_cell):
 		return false
 	if _tile_type_map[to_cell.x][to_cell.y] == LevelTileDataScript.TileType.OBSTACLE:
 		return false
-	if _is_ramp_cell_sim(from_cell, extra_ramp_cell) and not _ramp_allows_step_sim(from_cell, to_cell, extra_ramp_cell, extra_ramp_dir):
-		return false
-	if _is_ramp_cell_sim(to_cell, extra_ramp_cell) and not _ramp_allows_step_sim(to_cell, from_cell, extra_ramp_cell, extra_ramp_dir):
-		return false
+	if not hex_mode:
+		if _is_ramp_cell_sim(from_cell, extra_ramp_cell) and not _ramp_allows_step_sim(from_cell, to_cell, extra_ramp_cell, extra_ramp_dir):
+			return false
+		if _is_ramp_cell_sim(to_cell, extra_ramp_cell) and not _ramp_allows_step_sim(to_cell, from_cell, extra_ramp_cell, extra_ramp_dir):
+			return false
 	var from_h: int = _height_map[from_cell.x][from_cell.y]
 	var to_h: int = _height_map[to_cell.x][to_cell.y]
 	if from_h == to_h:
 		return true
 	if abs(from_h - to_h) != 1:
 		return false
+	if hex_mode:
+		return true
 	return _is_ramp_height_transition_sim(from_cell, to_cell, extra_ramp_cell, extra_ramp_dir)
 
 func _has_path_sim(start: Vector2i, goal: Vector2i, extra_ramp_cell: Vector2i, extra_ramp_dir: Vector2i) -> bool:
@@ -1297,7 +1352,7 @@ func _assign_surfaces() -> void:
 	if paintable.is_empty() or surface_coverage <= 0.0:
 		return
 
-	const DIRS: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	# Collect all passable cells.
 	var passable: Array = []
@@ -1336,7 +1391,7 @@ func _assign_surfaces() -> void:
 			var entry: Dictionary = grow_queue.pop_front()
 			var cur: Vector2i = entry["cell"]
 			var surf: String  = entry["surf"]
-			for dir in DIRS:
+			for dir in dirs:
 				if placed >= target_count:
 					break
 				var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
@@ -1364,12 +1419,18 @@ func _write_tiles_to_config(config: LevelConfigData) -> void:
 			if h == base_height and tt == LevelTileDataScript.TileType.NORMAL and surf == "none" and terrain_variant == "plains":
 				continue
 			var tile := LevelTileDataScript.new()
-			tile.cell            = Vector2i(x, y)
+			if hex_mode:
+				tile.cell = Vector2i(x - map_width / 2, y - map_height / 2)
+			else:
+				tile.cell = Vector2i(x, y)
 			tile.height          = h
 			tile.tile_type       = tt
 			tile.surface_id      = surf
 			tile.terrain_variant = terrain_variant
-			tile.ramp_uphill_dir = _get_ramp_dir(x, y) if tt == LevelTileDataScript.TileType.RAMP else Vector2i(1, 0)
+			if hex_mode:
+				tile.ramp_uphill_dir = Vector2i(1, 0)
+			else:
+				tile.ramp_uphill_dir = _get_ramp_dir(x, y) if tt == LevelTileDataScript.TileType.RAMP else Vector2i(1, 0)
 			config.tiles.append(tile)
 
 func _get_ramp_dir(x: int, y: int) -> Vector2i:
@@ -1448,13 +1509,19 @@ func _place_spawns(config: LevelConfigData) -> void:
 	for i in range(mini(need_player, player_cands.size())):
 		var s := LevelSpawnDataScript.new()
 		s.unit_id = player_unit_ids[i]
-		s.cell    = player_cands[i]
+		var cell: Vector2i = player_cands[i]
+		if hex_mode:
+			cell = Vector2i(cell.x - map_width / 2, cell.y - map_height / 2)
+		s.cell    = cell
 		config.player_spawns.append(s)
 
 	for i in range(mini(need_enemy, enemy_cands.size())):
 		var s := LevelSpawnDataScript.new()
 		s.unit_id = enemy_unit_ids[i]
-		s.cell    = enemy_cands[i]
+		var cell: Vector2i = enemy_cands[i]
+		if hex_mode:
+			cell = Vector2i(cell.x - map_width / 2, cell.y - map_height / 2)
+		s.cell    = cell
 		config.enemy_spawns.append(s)
 
 
@@ -1463,7 +1530,7 @@ func _place_spawns(config: LevelConfigData) -> void:
 func _filter_reachable(sources: Array, candidates: Array) -> Array:
 	if sources.is_empty() or candidates.is_empty():
 		return candidates
-	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 	var visited: Dictionary = {}
 	var queue: Array = []
 	for src: Vector2i in sources:
@@ -1511,7 +1578,7 @@ func _select_clustered_spawn_positions(candidates: Array, count: int, max_distan
 			var candidate: Vector2i = remaining[i]
 			var valid = true
 			for sel: Vector2i in selected:
-				var dist = maxi(absi(candidate.x - sel.x), absi(candidate.y - sel.y))
+				var dist = _hex_manhattan(abs(candidate.x - sel.x), abs(candidate.y - sel.y)) if hex_mode else maxi(absi(candidate.x - sel.x), absi(candidate.y - sel.y))
 				if dist > max_distance:
 					valid = false
 					break
@@ -1534,7 +1601,7 @@ func _select_clustered_spawn_positions(candidates: Array, count: int, max_distan
 func _get_elevated_player_spawn_cells(min_size: int) -> Dictionary:
 	var eligible: Dictionary = {}
 	var visited: Dictionary = {}
-	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	for x in range(map_width):
 		for y in range(map_height):
@@ -1580,7 +1647,7 @@ func _get_elevated_player_spawn_cells(min_size: int) -> Dictionary:
 func _build_spawn_components(elevated_player_cells: Dictionary = {}) -> Array:
 	var comps: Array = []
 	var visited: Dictionary = {}
-	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs = _dirs()
 
 	for x in range(map_width):
 		for y in range(map_height):

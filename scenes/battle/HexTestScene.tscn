@@ -13,7 +13,7 @@ zoom = Vector2(2.0, 2.0)
 [node name="HexGrid" type="Node2D" parent="."]
 script = ExtResource("2_hexgrid")
 hex_size = 20
-map_radius = 5
+map_radius = 8
 elevation_step = 14
 
 [node name="TileContainer" type="Node2D" parent="HexGrid"]

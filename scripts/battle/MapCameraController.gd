@@ -20,7 +20,14 @@ var _follow_enabled: bool = false
 
 func _ready() -> void:
 	make_current()
+	_setup_grid_ref()
+	refresh_limits()
+
+func _setup_grid_ref() -> void:
 	_grid = get_node_or_null(grid_path)
+
+func set_grid_ref(g) -> void:
+	_grid = g
 	refresh_limits()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,6 +66,14 @@ func refresh_limits() -> void:
 		_grid = get_node_or_null(grid_path)
 	if _grid == null:
 		return
+
+	# Duck-typing: detect hex grid by map_radius, IsoGrid by map_width
+	if "map_radius" in _grid and _grid.map_radius > 0:
+		_refresh_limits_hex()
+	else:
+		_refresh_limits_iso()
+
+func _refresh_limits_iso() -> void:
 	if _grid.map_width <= 0 or _grid.map_height <= 0:
 		return
 
@@ -79,12 +94,35 @@ func refresh_limits() -> void:
 		min_y = minf(min_y, p.y)
 		max_y = maxf(max_y, p.y)
 
-	var pad_x = float(_grid.tile_width)
-	var pad_y = float(_grid.tile_height) * 2.0
+	var pad_x = float(_grid.tile_width) if "tile_width" in _grid else 64.0
+	var pad_y = float(_grid.tile_height) if "tile_height" in _grid else 64.0
 	limit_left = int(min_x - pad_x)
 	limit_right = int(max_x + pad_x)
 	limit_top = int(min_y - pad_y)
 	limit_bottom = int(max_y + pad_y)
+
+func _refresh_limits_hex() -> void:
+	var hexes = _grid.get_all_hexes()
+	if hexes.is_empty():
+		return
+
+	var min_x := INF
+	var max_x := -INF
+	var min_y := INF
+	var max_y := -INF
+	for hex in hexes:
+		var world = _grid.to_global(_grid.cell_to_world(hex))
+		min_x = minf(min_x, world.x)
+		max_x = maxf(max_x, world.x)
+		min_y = minf(min_y, world.y)
+		max_y = maxf(max_y, world.y)
+
+	var hs = _grid.hex_size if "hex_size" in _grid else 20.0
+	var pad = hs * 3.0
+	limit_left = int(min_x - pad)
+	limit_right = int(max_x + pad)
+	limit_top = int(min_y - pad)
+	limit_bottom = int(max_y + pad)
 
 func _apply_edge_scroll(delta: float) -> void:
 	var viewport_rect = get_viewport_rect()

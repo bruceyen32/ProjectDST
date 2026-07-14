@@ -3,6 +3,9 @@ extends RefCounted
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 # ═══════════════════════════════════════════════════════════════
 #  被動技能讀取
 # ═══════════════════════════════════════════════════════════════
@@ -119,7 +122,7 @@ static func get_conductance_bonus_percent(manager, skill, target) -> int:
 		return 0
 	if not skill_has_tag(skill, manager.TAG_SHOCK):
 		return 0
-	var surface_id: String = manager.iso_grid.get_cell_surface_id(target.grid_pos)
+	var surface_id: String = _grid(manager).get_cell_surface_id(target.grid_pos)
 	if surface_id != "water" and surface_id != "electrified_water":
 		return 0
 	return passive_count * manager._get_mage_tuning_int("conductance", "damage_bonus_percent_per_stack", 20)
@@ -127,11 +130,12 @@ static func get_conductance_bonus_percent(manager, skill, target) -> int:
 static func consume_conductance_surface(manager, target) -> void:
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return
-	var surface_id: String = manager.iso_grid.get_cell_surface_id(target.grid_pos)
+	var g = _grid(manager)
+	var surface_id: String = g.get_cell_surface_id(target.grid_pos)
 	if surface_id != "water" and surface_id != "electrified_water":
 		return
-	manager.iso_grid.clear_cell_surface(target.grid_pos)
-	manager.iso_grid.draw_base_map()
+	g.clear_cell_surface(target.grid_pos)
+	g.draw_base_map()
 
 static func trigger_shockwave_on_collision(manager, source_unit, collided_target, center_cell: Vector2i) -> void:
 	var wave_count := count_team_passive(manager, manager.PASSIVE_SHOCKWAVE)
@@ -139,10 +143,11 @@ static func trigger_shockwave_on_collision(manager, source_unit, collided_target
 		return
 	if source_unit == null or not is_instance_valid(source_unit) or source_unit.data == null:
 		return
+	var g = _grid(manager)
 	var radius := 1 + maxi(0, wave_count - 1)
-	var nearby_cells: Array = manager.iso_grid.get_cells_in_range_8(center_cell, radius, 0)
+	var nearby_cells: Array = g.get_cells_in_range(center_cell, radius) if "map_radius" in g else g.get_cells_in_range_8(center_cell, radius, 0)
 	for cell in nearby_cells:
-		var unit = manager.iso_grid.get_unit_on_cell(cell)
+		var unit = g.get_unit_on_cell(cell)
 		if unit == null or not is_instance_valid(unit) or not unit.is_alive:
 			continue
 		if unit == collided_target:
@@ -153,20 +158,29 @@ static func trigger_shockwave_on_collision(manager, source_unit, collided_target
 		unit.show_status_text(GameText.text("battle.status.off_balance", "Off Balance"), Color(1.0, 0.82, 0.5, 1.0))
 
 static func apply_iron_pin_zone_lock(manager, center_cell: Vector2i) -> void:
-	if not manager.iso_grid.is_valid_cell(center_cell):
+	var g = _grid(manager)
+	if not g.is_valid_cell(center_cell):
 		return
-	for dx in range(-1, 2):
-		for dy in range(-1, 2):
-			if dx == 0 and dy == 0:
+	if "map_radius" in g:
+		for cell in g.get_neighbors(center_cell):
+			if g.is_obstacle_cell(cell):
 				continue
-			var cell := center_cell + Vector2i(dx, dy)
-			if not manager.iso_grid.is_valid_cell(cell):
+			if g.get_unit_on_cell(cell) != null:
 				continue
-			if manager.iso_grid.is_obstacle_cell(cell):
-				continue
-			if manager.iso_grid.get_unit_on_cell(cell) != null:
-				continue
-			manager.iso_grid.set_temporary_block(cell, 1)
+			g.set_temporary_block(cell, 1)
+	else:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				if dx == 0 and dy == 0:
+					continue
+				var cell := center_cell + Vector2i(dx, dy)
+				if not g.is_valid_cell(cell):
+					continue
+				if g.is_obstacle_cell(cell):
+					continue
+				if g.get_unit_on_cell(cell) != null:
+					continue
+				g.set_temporary_block(cell, 1)
 
 static func trigger_reactive_guard_bonus(manager, guardian) -> void:
 	if guardian == null or not is_instance_valid(guardian):

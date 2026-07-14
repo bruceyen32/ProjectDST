@@ -3,6 +3,7 @@ extends "res://scripts/battle/BaseBattleLevelScene.gd"
 const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
 
 @export var difficulty_index: int = 1
+@export var enable_hex_mode: bool = true
 
 func _ready() -> void:
 	level_config = _build_runtime_random_level()
@@ -22,10 +23,11 @@ func _build_runtime_random_level() -> LevelConfigData:
 	_rng_default_difficulty_idx = clampi(difficulty_index, 0, _rng_difficulty_defs.size() - 1)
 
 	var gen = RandomMapGeneratorScript.new()
+	gen.hex_mode = enable_hex_mode
 	gen.map_width = 12
 	gen.map_height = 12
-	gen.max_elevation = 3
-	gen.hill_density = 0.8
+	gen.max_elevation = 0
+	gen.hill_density = 0.0
 	gen.allow_obstacles = false
 	gen.obstacle_density = 0.12
 	gen.ramp_density = 0.60
@@ -37,4 +39,5 @@ func _build_runtime_random_level() -> LevelConfigData:
 	gen.allowed_surfaces = allowed_surfaces
 	gen.player_unit_ids = player_ids
 	gen.enemy_unit_ids = enemy_ids
+	gen.attack_direction = RandomMapGeneratorScript.ATTACK_DIR_RANDOM
 	return gen.generate()

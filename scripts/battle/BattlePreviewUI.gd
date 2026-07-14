@@ -3,6 +3,9 @@ extends RefCounted
 const TargetingSystem = preload("res://scripts/battle/TargetingSystem.gd")
 const SkillExecutor = preload("res://scripts/battle/skills/SkillExecutor.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 # ═══════════════════════════════════════════════════════════════
 #  玩家指令階段預覽刷新
 # ═══════════════════════════════════════════════════════════════
@@ -25,11 +28,10 @@ static func refresh_player_command_preview(manager) -> void:
 	manager._reachable_tiered = build_reachable_tiered_for_selected_unit(manager)
 	manager._reachable_cells.assign(manager._reachable_tiered.keys())
 	if not manager._reachable_tiered.is_empty():
-		for x in range(manager.iso_grid.map_width):
-			for y in range(manager.iso_grid.map_height):
-				var cell := Vector2i(x, y)
-				if not manager._reachable_tiered.has(cell):
-					manager._cached_unreachable_cells.append(cell)
+		var g = _grid(manager)
+		for cell in g.get_all_cells():
+			if not manager._reachable_tiered.has(cell):
+				manager._cached_unreachable_cells.append(cell)
 	manager._cached_basic_attack_range_cells = get_basic_attack_range_cells_from_unit(manager, manager.selected_unit)
 	manager._cached_attackable_enemy_cells = build_attackable_enemy_cells_fast(manager)
 	for enemy_cell in manager._cached_attackable_enemy_cells:
@@ -39,7 +41,8 @@ static func refresh_player_command_preview(manager) -> void:
 static func build_reachable_tiered_for_selected_unit(manager) -> Dictionary:
 	if manager.selected_unit == null or not is_instance_valid(manager.selected_unit):
 		return {}
-	var tiered: Dictionary = manager.iso_grid.get_reachable_tiered(
+	var g = _grid(manager)
+	var tiered: Dictionary = g.get_reachable_tiered(
 		manager.selected_unit.grid_pos,
 		manager.selected_unit.movement_buffer,
 		manager.selected_unit.data.move_rate,
@@ -49,7 +52,7 @@ static func build_reachable_tiered_for_selected_unit(manager) -> Dictionary:
 	)
 	var filtered_tiered: Dictionary = {}
 	for cell in tiered.keys():
-		var path = manager.iso_grid.find_path(manager.selected_unit.grid_pos, cell, manager.selected_unit, true)
+		var path = g.find_path(manager.selected_unit.grid_pos, cell, manager.selected_unit, true)
 		if not path.is_empty():
 			filtered_tiered[cell] = tiered[cell]
 	return filtered_tiered
@@ -71,7 +74,8 @@ static func refresh_skill_preview(manager, hovered_cell: Vector2i) -> void:
 			if hovered_cell in manager._targetable_cells:
 				manager.EventBus.tile_highlight_requested.emit([hovered_cell], "select")
 		else:
-			var teleport_range_cells = manager.iso_grid.get_cells_in_range_8(manager.selected_unit.grid_pos, manager.pending_skill.range, 0)
+			var g = _grid(manager)
+			var teleport_range_cells = g.get_cells_in_range(manager.selected_unit.grid_pos, manager.pending_skill.range) if "map_radius" in g else g.get_cells_in_range_8(manager.selected_unit.grid_pos, manager.pending_skill.range, 0)
 			if not teleport_range_cells.is_empty():
 				manager.EventBus.tile_highlight_requested.emit(teleport_range_cells, "skill")
 			if not manager._targetable_cells.is_empty():
@@ -97,7 +101,7 @@ static func sync_player_turn_cursor(manager, cell: Vector2i) -> void:
 	if manager.selected_unit == null or not is_instance_valid(manager.selected_unit) or manager.selected_unit.data == null or manager.selected_unit.data.team != 0:
 		manager.EventBus.set_cursor_mode("move")
 		return
-	var hovered_unit = manager.iso_grid.get_unit_on_cell(cell)
+	var hovered_unit = _grid(manager).get_unit_on_cell(cell)
 	if hovered_unit != null and hovered_unit != manager.selected_unit and hovered_unit.data != null and hovered_unit.data.team != manager.selected_unit.data.team and manager._cached_attackable_enemy_cell_set.has(hovered_unit.grid_pos):
 		manager.EventBus.set_cursor_mode("battle")
 		var target_unit_id: int = hovered_unit.get_instance_id()
@@ -145,7 +149,8 @@ static func get_basic_attack_range_cells_from_unit(manager, attacker) -> Array[V
 	var attack_query_range: int = attacker.data.attack_range
 	if manager._is_ranged_basic_attack(attacker):
 		attack_query_range += manager._get_max_downhill_range_bonus(attacker.grid_pos)
-	cells = manager.iso_grid.get_cells_in_range_8(attacker.grid_pos, attack_query_range)
+	var g = _grid(manager)
+	cells = g.get_cells_in_range(attacker.grid_pos, attack_query_range) if "map_radius" in g else g.get_cells_in_range_8(attacker.grid_pos, attack_query_range)
 	if manager._is_ranged_basic_attack(attacker):
 		cells = cells.filter(func(cell):
 			return manager._is_in_effective_range_with_high_ground_bonus(attacker.grid_pos, cell, attacker.data.attack_range)
@@ -183,7 +188,7 @@ static func build_attackable_enemy_cells_fast(manager) -> Array[Vector2i]:
 		for cell: Vector2i in manager._reachable_tiered.keys():
 			if cell == u.grid_pos:
 				continue
-			var occupant = manager.iso_grid.get_unit_on_cell(cell)
+			var occupant = _grid(manager).get_unit_on_cell(cell)
 			if occupant != null and occupant != manager.selected_unit:
 				continue
 			if int(manager._reachable_tiered[cell]) > max_move_ap:

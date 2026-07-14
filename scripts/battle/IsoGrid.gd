@@ -140,6 +140,13 @@ func get_tile_polygon(cell: Vector2i) -> PackedVector2Array:
 		center + Vector2(-hw, 0),
 	])
 
+func get_all_cells() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for x in range(map_width):
+		for y in range(map_height):
+			result.append(Vector2i(x, y))
+	return result
+
 # ═══════════════════════════════════════════════════════════════
 #  格子狀態管理
 # ═══════════════════════════════════════════════════════════════

@@ -1,11 +1,11 @@
 ## CampPathfinder.gd — 營地 / 城鎮 / 探索地圖專用尋路器
 ##
 ## 設計原則（與戰鬥 IsoGrid.find_path 的差異）：
-##   • 永遠使用 8 方向移動，不受 IsoGrid.movement_directions 設定影響
+##   • 永遠使用 8 方向移動（等距）或 6 方向移動（六角），不受 IsoGrid.movement_directions 設定影響
 ##   • 無 AP / 移動配額限制，一次可走完整段路徑
 ##   • 不阻擋於佔位單位（營地角色可以互相穿越）
 ##   • 維持所有地形規則：障礙物碰撞、深水/深淵不可通行、斜坡方向性、對角切角防穿牆
-##   • 使用 A*（Chebyshev 距離啟發式）提高尋路效率
+##   • 使用 A*（Chebyshev 距離啟發式 or hex distance）提高尋路效率
 ##   • find_smooth_waypoints()：路徑簡化，讓角色盡量直線移動，遇障才轉折
 
 class_name CampPathfinder
@@ -24,7 +24,7 @@ const DIRS_8: Array[Vector2i] = [
 ## 無障礙時只有一個元素（終點），有障礙時才有中間轉折點。
 ## 角色應在每兩個相鄰轉折點之間做像素直線插值，產生平滑移動感。
 static func find_smooth_waypoints(
-		grid: IsoGrid,
+		grid,
 		origin: Vector2i,
 		destination: Vector2i,
 		ignore_unit = null
@@ -40,7 +40,7 @@ static func find_smooth_waypoints(
 
 ## 向下相容別名（CampScene 舊呼叫），行為等同 _find_cell_path。
 static func find_path(
-		grid: IsoGrid,
+		grid,
 		origin: Vector2i,
 		destination: Vector2i,
 		ignore_unit = null
@@ -53,7 +53,7 @@ static func find_path(
 
 ## 回傳完整格子路徑（不含起點 origin）。
 static func _find_cell_path(
-		grid: IsoGrid,
+		grid,
 		origin: Vector2i,
 		destination: Vector2i,
 		ignore_unit = null
@@ -66,6 +66,10 @@ static func _find_cell_path(
 		return []
 
 	var can_fly: bool = _can_fly(ignore_unit)
+
+	if "map_radius" in grid:
+		return _find_cell_path_hex(grid, origin, destination, ignore_unit)
+
 	if grid._is_cell_walk_blocked_by_terrain(destination, can_fly):
 		return []
 
@@ -103,6 +107,9 @@ static func _find_cell_path(
 
 	return []
 
+static func _find_cell_path_hex(grid, origin: Vector2i, destination: Vector2i, ignore_unit) -> Array[Vector2i]:
+	return grid.find_path(origin, destination, ignore_unit)
+
 # ════════════════════════════════════════════════════════════════
 #  路徑簡化（Waypoint Reduction / String-Pulling）
 # ════════════════════════════════════════════════════════════════
@@ -111,7 +118,7 @@ static func _find_cell_path(
 ## 貪心策略：從當前錨點出發，盡量跳到最遠可直達的格子。
 ## 「可直達」= 兩格之間的 Bresenham 直線上每段都通過 _can_traverse。
 static func _simplify_path(
-		grid: IsoGrid,
+		grid,
 		path: Array[Vector2i],
 		can_fly: bool
 ) -> Array[Vector2i]:
@@ -139,14 +146,23 @@ static func _simplify_path(
 
 ## 檢查從 from_cell 到 to_cell 的 Bresenham 直線上每一步是否全部可通行。
 static func _line_of_walk(
-		grid: IsoGrid,
+		grid,
 		from_cell: Vector2i,
 		to_cell: Vector2i,
 		can_fly: bool
 ) -> bool:
 	if from_cell == to_cell:
 		return true
+	if "map_radius" in grid:
+		return _line_of_walk_hex(grid, from_cell, to_cell, can_fly)
 	var cells := _bresenham_cells(from_cell, to_cell)
+	for i in range(cells.size() - 1):
+		if not _can_traverse(grid, cells[i], cells[i + 1], can_fly):
+			return false
+	return true
+
+static func _line_of_walk_hex(grid, from_cell: Vector2i, to_cell: Vector2i, can_fly: bool) -> bool:
+	var cells := grid.get_line_cells(from_cell, to_cell)
 	for i in range(cells.size() - 1):
 		if not _can_traverse(grid, cells[i], cells[i + 1], can_fly):
 			return false
@@ -215,11 +231,32 @@ static func _can_fly(unit) -> bool:
 		return false
 	return bool(unit.data.is_flying)
 
-## 營地穿越判斷——
-##   維持：障礙物碰撞、地形阻擋、斜坡方向性、對角切角防穿牆
-##   忽略：單位佔位（營地角色可互相穿越）、movement_directions 設定
 static func _can_traverse(
-		grid: IsoGrid,
+		grid,
+		from_cell: Vector2i,
+		to_cell: Vector2i,
+		can_fly: bool
+) -> bool:
+	if "map_radius" in grid:
+		return _can_traverse_hex(grid, from_cell, to_cell, can_fly)
+	return _can_traverse_iso(grid, from_cell, to_cell, can_fly)
+
+## 六角格穿越判斷：無斜坡/對角邏輯，使用簡化版 HexGrid 規則
+static func _can_traverse_hex(grid, from_cell: Vector2i, to_cell: Vector2i, can_fly: bool) -> bool:
+	if not grid.is_valid_cell(to_cell):
+		return false
+	if grid.obstacle_cells.has(to_cell):
+		return false
+	var terrain = grid.get_terrain_variant(to_cell)
+	if terrain == "deep_water" or terrain == "chasm":
+		if not can_fly:
+			return false
+	return true
+
+## 等距格穿越判斷——維持：障礙物碰撞、地形阻擋、斜坡方向性、對角切角防穿牆
+##   忽略：單位佔位（營地角色可互相穿越）、movement_directions 設定
+static func _can_traverse_iso(
+		grid,
 		from_cell: Vector2i,
 		to_cell: Vector2i,
 		can_fly: bool
@@ -245,9 +282,9 @@ static func _can_traverse(
 
 		# 需至少有一條雙正交路可行（防斜坡/高地邊角穿越）
 		var via_a: bool = grid._can_traverse_terrain_only(from_cell, ortho_a, can_fly) \
-		               and grid._can_traverse_terrain_only(ortho_a, to_cell, can_fly)
+					   and grid._can_traverse_terrain_only(ortho_a, to_cell, can_fly)
 		var via_b: bool = grid._can_traverse_terrain_only(from_cell, ortho_b, can_fly) \
-		               and grid._can_traverse_terrain_only(ortho_b, to_cell, can_fly)
+					   and grid._can_traverse_terrain_only(ortho_b, to_cell, can_fly)
 		if not (via_a or via_b):
 			return false
 

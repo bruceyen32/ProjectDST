@@ -1,17 +1,18 @@
 extends RefCounted
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 static func get_skill_targetable_cells(manager, caster, skill) -> Array:
-	# Default rule: skills use 8-direction range.
-	# Explicit exception: front-sweep keeps orthogonal targeting for design intent.
 	var base_range = manager._get_effective_skill_range(skill)
 	var query_range = base_range
 	if manager._is_ranged_skill(skill):
 		query_range += manager._get_max_downhill_range_bonus(caster.grid_pos)
 	var cells: Array = []
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
-		cells = manager.iso_grid.get_cells_in_range(caster.grid_pos, query_range)
+		cells = _grid(manager).get_cells_in_range(caster.grid_pos, query_range)
 	else:
-		cells = manager.iso_grid.get_cells_in_range_8(caster.grid_pos, query_range)
+		cells = _grid(manager).get_cells_in_range_8(caster.grid_pos, query_range)
 
 	if manager._is_ranged_skill(skill):
 		cells = cells.filter(func(cell):
@@ -27,7 +28,6 @@ static func get_skill_targetable_cells(manager, caster, skill) -> Array:
 
 	if _uses_linear_trajectory_skill(skill):
 		cells = cells.filter(func(cell):
-			# Can target empty cell skills allow direct steam-cell targeting; blockers still apply on path.
 			return has_skill_target_line_of_sight(manager, caster, skill, cell)
 		)
 
@@ -39,8 +39,8 @@ static func has_skill_target_line_of_sight(manager, caster, skill, target_cell: 
 	if skill.ignore_line_of_sight:
 		return true
 	if skill.can_target_empty_cell:
-		return manager.iso_grid.has_linear_trajectory_line_of_sight(caster.grid_pos, target_cell)
-	return manager.iso_grid.has_ranged_target_line_of_sight(caster.grid_pos, target_cell)
+		return _grid(manager).has_linear_trajectory_line_of_sight(caster.grid_pos, target_cell)
+	return _grid(manager).has_ranged_target_line_of_sight(caster.grid_pos, target_cell)
 
 static func get_skill_affected_cells(manager, caster, skill, target_cell: Vector2i) -> Array:
 	var area_bonus: int = manager._get_effective_area_bonus(skill)
@@ -50,7 +50,7 @@ static func get_skill_affected_cells(manager, caster, skill, target_cell: Vector
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
 		return get_front_sweep_cells(manager, caster.grid_pos, target_cell, area_bonus)
 	if skill.area_radius > 0:
-		return manager.iso_grid.get_cells_in_range_8(target_cell, skill.area_radius + area_bonus, 0)
+		return _grid(manager).get_cells_in_range_8(target_cell, skill.area_radius + area_bonus, 0)
 	return [target_cell]
 
 static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Vector2i, max_range: int) -> Array:
@@ -62,7 +62,7 @@ static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Ve
 		return []
 
 	var end_cell = origin_cell + direction * max_range
-	var line_cells: Array = manager.iso_grid.get_line_cells(origin_cell, end_cell)
+	var line_cells: Array = _grid(manager).get_line_cells(origin_cell, end_cell)
 	if line_cells.is_empty():
 		return []
 
@@ -77,15 +77,15 @@ static func get_front_sweep_cells(manager, origin_cell: Vector2i, target_cell: V
 	if direction == Vector2i.ZERO:
 		return []
 
-	var origin_height = manager.iso_grid.get_cell_height(origin_cell)
+	var origin_height = _grid(manager).get_cell_height(origin_cell)
 	var front_cell = origin_cell + direction
 	var perpendicular = Vector2i(direction.y, -direction.x)
 	var cells: Array = []
 	for offset in range(-1 - extra_radius, 2 + extra_radius):
 		var sweep_cell = front_cell + perpendicular * offset
-		if not manager.iso_grid.is_valid_cell(sweep_cell):
+		if not _grid(manager).is_valid_cell(sweep_cell):
 			continue
-		var can_hit: bool = manager.iso_grid.get_cell_height(sweep_cell) <= origin_height
+		var can_hit: bool = _grid(manager).get_cell_height(sweep_cell) <= origin_height
 		if not can_hit:
 			can_hit = manager._can_melee_target_from_cell(origin_cell, sweep_cell)
 		if can_hit and not cells.has(sweep_cell):

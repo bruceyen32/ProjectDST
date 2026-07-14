@@ -3,6 +3,9 @@ extends RefCounted
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 static func apply_combat_damage(manager, attacker, target, raw_damage: int, defer_death: bool = false, damage_color: Color = Color.WHITE, skill = null) -> Dictionary:
 	var result: Dictionary = {"final_target": target, "damage": 0}
 	if target == null or not is_instance_valid(target) or not target.is_alive:
@@ -58,7 +61,7 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 static func _is_attacker_on_friendly_holy_surface(manager, attacker) -> bool:
 	if manager == null or attacker == null or not is_instance_valid(attacker) or attacker.data == null:
 		return false
-	if manager.iso_grid.get_cell_surface_id(attacker.grid_pos) != "holy":
+	if _grid(manager).get_cell_surface_id(attacker.grid_pos) != "holy":
 		return false
 	if not manager._skill_runtime_context.has("holy_surface_owner_by_cell"):
 		return false

@@ -17,6 +17,7 @@ var current_hp: int = 0
 var current_ap: int = 0
 var grid_pos: Vector2i = Vector2i.ZERO   # ?冽摮????頛臬漣璅?
 var elevation_level: int = 0
+var hex_mode: bool = false
 var facing_dir: Vector2i = Vector2i(0, -1)
 
 var has_moved: bool = false              # ?砍???血歇蝘餃?
@@ -530,8 +531,13 @@ func _play_slip_stagger() -> void:
 	await tween.finished
 
 func _depth_for(cell: Vector2i, height: int) -> int:
+	if hex_mode:
+		return GridDepthScript.hex_unit(cell, height, GridDepthScript.current_hex_size)
 	return GridDepthScript.unit(cell, height)
 
 func _sync_depth() -> void:
 	z_as_relative = false
-	z_index = GridDepthScript.unit(grid_pos, elevation_level)
+	if hex_mode:
+		z_index = GridDepthScript.hex_unit(grid_pos, elevation_level, GridDepthScript.current_hex_size)
+	else:
+		z_index = GridDepthScript.unit(grid_pos, elevation_level)

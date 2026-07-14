@@ -138,13 +138,13 @@ static func apply_runtime_surfaces(scene, raw_surfaces: Variant) -> void:
 		if surface_id.is_empty():
 			continue
 		var cell := parse_payload_cell(placement.get("cell", null))
-		if not scene.iso_grid.is_valid_cell(cell):
+		if not scene._grid().is_valid_cell(cell):
 			continue
 		var duration_rounds := int(placement.get("duration_rounds", -1))
-		scene.iso_grid.set_cell_surface(cell, surface_id, true, duration_rounds)
+		scene._grid().set_cell_surface(cell, surface_id, true, duration_rounds)
 		applied += 1
 	if applied > 0:
-		scene.iso_grid.draw_base_map()
+		scene._grid().draw_base_map()
 		print("[CombatInit] Applied %d preplaced surfaces" % applied)
 
 static func apply_runtime_unit_modifiers(scene, raw_modifiers: Variant) -> void:

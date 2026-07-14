@@ -3,6 +3,9 @@ extends RefCounted
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 # ═══════════════════════════════════════════════════════════════
 #  普攻執行
 # ═══════════════════════════════════════════════════════════════
@@ -13,8 +16,8 @@ static func execute_basic_attack(manager, attacker, target) -> void:
 		attacker.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(attacker):
 		await manager._play_projectile(
-			manager.iso_grid.cell_to_world(attacker.grid_pos),
-			manager.iso_grid.cell_to_world(target.grid_pos),
+			_grid(manager).cell_to_world(attacker.grid_pos),
+			_grid(manager).cell_to_world(target.grid_pos),
 			Color(0.96, 0.92, 0.78, 1.0),
 			850.0
 		)
@@ -51,7 +54,7 @@ static func get_basic_attack_plan(manager, attacker, target) -> Dictionary:
 	var best_path_len := 2147483647
 	var best_path: Array = []
 	for goal in get_basic_attack_goal_cells(manager, attacker, target):
-		var path = manager.iso_grid.find_path(attacker.grid_pos, goal, attacker, true)
+		var path = _grid(manager).find_path(attacker.grid_pos, goal, attacker, true)
 		if goal != attacker.grid_pos and path.is_empty():
 			continue
 		var move_ap_cost := get_path_move_ap_cost(manager, attacker, path)
@@ -76,22 +79,21 @@ static func get_basic_attack_plan(manager, attacker, target) -> Dictionary:
 	return plan
 
 static func get_basic_attack_goal_cells(manager, attacker, target) -> Array[Vector2i]:
+	var g = _grid(manager)
+	if g == null or target == null or not is_instance_valid(target):
+		return []
 	var goals: Array[Vector2i] = []
-	if manager.iso_grid == null or target == null or not is_instance_valid(target):
-		return goals
-	for x in range(manager.iso_grid.map_width):
-		for y in range(manager.iso_grid.map_height):
-			var cell := Vector2i(x, y)
-			if cell == target.grid_pos:
-				continue
-			if manager.iso_grid.is_obstacle_cell(cell):
-				continue
-			var occupant = manager.iso_grid.get_unit_on_cell(cell)
-			if occupant != null and occupant != attacker:
-				continue
-			if not can_basic_attack_target_from_cell(manager, attacker, cell, target.grid_pos):
-				continue
-			goals.append(cell)
+	for cell in g.get_all_cells():
+		if cell == target.grid_pos:
+			continue
+		if g.is_obstacle_cell(cell):
+			continue
+		var occupant = g.get_unit_on_cell(cell)
+		if occupant != null and occupant != attacker:
+			continue
+		if not can_basic_attack_target_from_cell(manager, attacker, cell, target.grid_pos):
+			continue
+		goals.append(cell)
 	return goals
 
 static func can_basic_attack_target_from_cell(manager, attacker, from_cell: Vector2i, target_cell: Vector2i) -> bool:
@@ -105,9 +107,8 @@ static func has_basic_attack_line_of_sight(manager, attacker, from_cell: Vector2
 	if not manager._is_linear_trajectory_basic_attack(attacker):
 		return true
 	if manager._is_ranged_basic_attack(attacker):
-		return manager.iso_grid.has_ranged_target_line_of_sight(from_cell, target_cell)
-	# 近戰普攻不受蒸氣雲目標格封鎖，只檢查路徑中間阻擋。
-	return manager.iso_grid.has_linear_trajectory_line_of_sight(from_cell, target_cell)
+		return _grid(manager).has_ranged_target_line_of_sight(from_cell, target_cell)
+	return _grid(manager).has_linear_trajectory_line_of_sight(from_cell, target_cell)
 
 static func get_path_move_ap_cost(manager, unit, path: Array) -> int:
 	if unit == null or not is_instance_valid(unit) or unit.data == null:
@@ -116,7 +117,7 @@ static func get_path_move_ap_cost(manager, unit, path: Array) -> int:
 	var prev_cell: Vector2i = unit.grid_pos
 	for step_variant in path:
 		var step: Vector2i = step_variant
-		buffer_cost += manager.iso_grid.get_step_buffer_cost(prev_cell, step)
+		buffer_cost += _grid(manager).get_step_buffer_cost(prev_cell, step)
 		prev_cell = step
 	if buffer_cost <= unit.movement_buffer:
 		return 0

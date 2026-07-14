@@ -6,6 +6,9 @@ const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 const TargetingSystem = preload("res://scripts/battle/TargetingSystem.gd")
 const BattleTuningCsvLoader = preload("res://scripts/battle/BattleTuningCsvLoader.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 const SKILL_ROGUE_HOOK_PULL := "skill.rogue_hook_pull.name"
 const SKILL_ROGUE_SHADOW_STAB := "skill.rogue_shadow_stab.name"
 const SKILL_ROGUE_POISON_EDGE := "skill.rogue_poison_edge.name"
@@ -145,7 +148,7 @@ static func filter_targetable_cells(manager, caster, skill, cells: Array) -> Arr
 		return _get_oil_skate_targetable_cells(manager, caster)
 	if _is_skill_key(skill, SKILL_ROGUE_NIGHT_HARVEST):
 		return cells.filter(func(cell):
-			var target = manager.iso_grid.get_unit_on_cell(cell)
+			var target = _grid(manager).get_unit_on_cell(cell)
 			if target == null or not is_instance_valid(target) or not target.is_alive:
 				return false
 			if target.data == null or caster.data == null or target.data.team == caster.data.team:
@@ -160,14 +163,14 @@ static func _execute_hook_pull(manager, caster, skill, target_cell: Vector2i) ->
 	var valid_cells: Array = _get_hook_pull_targetable_cells(manager, caster, skill)
 	if not valid_cells.has(target_cell):
 		return
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return
 	if target.data == null or caster.data == null or target.data.team == caster.data.team:
 		return
 	await manager._play_projectile(
-		manager.iso_grid.cell_to_world(caster.grid_pos),
-		manager.iso_grid.cell_to_world(target_cell),
+		_grid(manager).cell_to_world(caster.grid_pos),
+		_grid(manager).cell_to_world(target_cell),
 		Color(0.92, 0.84, 0.56, 1.0),
 		900.0
 	)
@@ -179,22 +182,22 @@ static func _execute_hook_pull(manager, caster, skill, target_cell: Vector2i) ->
 	manager._interrupt_unit_action(final_target)
 	# 拉至施法者正前方格
 	var front_cell: Vector2i = caster.grid_pos + caster.facing_dir
-	if not manager.iso_grid.is_valid_cell(front_cell):
+	if not _grid(manager).is_valid_cell(front_cell):
 		manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
 		await manager.get_tree().create_timer(0.2).timeout
 		return
-	if manager.iso_grid.is_obstacle_cell(front_cell):
+	if _grid(manager).is_obstacle_cell(front_cell):
 		manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
 		await manager.get_tree().create_timer(0.2).timeout
 		return
-	var occupant = manager.iso_grid.get_unit_on_cell(front_cell)
+	var occupant = _grid(manager).get_unit_on_cell(front_cell)
 	if occupant != null and occupant != final_target:
 		manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
 		await manager.get_tree().create_timer(0.2).timeout
 		return
-	manager.iso_grid.set_unit_on_cell(final_target.grid_pos, null)
-	manager.iso_grid.set_unit_on_cell(front_cell, final_target)
-	await final_target.move_to_cell(front_cell, manager.iso_grid.cell_to_world(front_cell), manager.iso_grid.get_cell_height(front_cell))
+	_grid(manager).set_unit_on_cell(final_target.grid_pos, null)
+	_grid(manager).set_unit_on_cell(front_cell, final_target)
+	await final_target.move_to_cell(front_cell, _grid(manager).cell_to_world(front_cell), _grid(manager).get_cell_height(front_cell))
 	await manager._apply_surface_on_enter_effects(final_target, false)
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell, front_cell])
 	await manager.get_tree().create_timer(0.2).timeout
@@ -216,16 +219,16 @@ static func _execute_oil_skate(manager, caster, skill, target_cell: Vector2i) ->
 	var valid_cells: Array = _get_oil_skate_targetable_cells(manager, caster)
 	if not valid_cells.has(target_cell):
 		return
-	var path: Array[Vector2i] = manager.iso_grid.find_path(caster.grid_pos, target_cell, caster)
+	var path: Array[Vector2i] = _grid(manager).find_path(caster.grid_pos, target_cell, caster)
 	if path.is_empty():
 		return
 
 	var oil_cells: Array = [caster.grid_pos]
 	var previous_cell: Vector2i = caster.grid_pos
 	for step in path:
-		manager.iso_grid.set_unit_on_cell(previous_cell, null)
-		manager.iso_grid.set_unit_on_cell(step, caster)
-		await caster.move_to_cell(step, manager.iso_grid.cell_to_world(step), manager.iso_grid.get_cell_height(step))
+		_grid(manager).set_unit_on_cell(previous_cell, null)
+		_grid(manager).set_unit_on_cell(step, caster)
+		await caster.move_to_cell(step, _grid(manager).cell_to_world(step), _grid(manager).get_cell_height(step))
 		if not is_instance_valid(caster) or not caster.is_alive:
 			return
 		oil_cells.append(step)
@@ -238,9 +241,9 @@ static func _execute_oil_skate(manager, caster, skill, target_cell: Vector2i) ->
 		previous_cell = step
 
 	for cell in oil_cells:
-		if manager.iso_grid.is_valid_cell(cell):
-			manager.iso_grid.set_cell_surface(cell, skill.surface_effect)
-	manager.iso_grid.draw_base_map()
+		if _grid(manager).is_valid_cell(cell):
+			_grid(manager).set_cell_surface(cell, skill.surface_effect)
+	_grid(manager).draw_base_map()
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, oil_cells)
 	await manager.get_tree().create_timer(0.2).timeout
 
@@ -297,6 +300,12 @@ static func _process_night_harvest_hit(manager, caster, target) -> void:
 		manager.EventBus.unit_ap_changed.emit(caster, old_ap, caster.current_ap)
 		caster.show_status_text("+%d AP" % [caster.current_ap - old_ap], Color(0.98, 0.95, 0.58, 1.0))
 
+static func _get_range_cells_duck(manager, center: Vector2i, range_val: int) -> Array:
+	var g = _grid(manager)
+	if "map_radius" in g:
+		return g.get_cells_in_range(center, range_val)
+	return g.get_cells_in_range_8(center, range_val, 1)
+
 static func _get_hook_pull_targetable_cells(manager, caster, skill) -> Array:
 	if manager == null or caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return []
@@ -309,11 +318,11 @@ static func _get_hook_pull_targetable_cells(manager, caster, skill) -> Array:
 	var result: Array = []
 	for step in range(1, max_range + 1):
 		var cell: Vector2i = caster.grid_pos + dir * step
-		if not manager.iso_grid.is_valid_cell(cell):
+		if not _grid(manager).is_valid_cell(cell):
 			break
-		if manager.iso_grid.is_obstacle_cell(cell):
+		if _grid(manager).is_obstacle_cell(cell):
 			break
-		var occupant = manager.iso_grid.get_unit_on_cell(cell)
+		var occupant = _grid(manager).get_unit_on_cell(cell)
 		if occupant == null:
 			continue
 		if occupant.data != null and occupant.data.team != caster.data.team and occupant.is_alive:
@@ -325,14 +334,15 @@ static func _get_oil_skate_targetable_cells(manager, caster) -> Array:
 	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return []
 	var result: Array = []
-	for cell in manager.iso_grid.get_cells_in_range_8(caster.grid_pos, OIL_SKATE_RANGE, 1):
-		if not manager.iso_grid.is_valid_cell(cell):
+	var all_cells = _get_range_cells_duck(manager, caster.grid_pos, OIL_SKATE_RANGE)
+	for cell in all_cells:
+		if not _grid(manager).is_valid_cell(cell):
 			continue
-		if manager.iso_grid.is_obstacle_cell(cell):
+		if _grid(manager).is_obstacle_cell(cell):
 			continue
-		if manager.iso_grid.get_unit_on_cell(cell) != null:
+		if _grid(manager).get_unit_on_cell(cell) != null:
 			continue
-		var path: Array[Vector2i] = manager.iso_grid.find_path(caster.grid_pos, cell, caster)
+		var path: Array[Vector2i] = _grid(manager).find_path(caster.grid_pos, cell, caster)
 		if path.is_empty() or path.size() > OIL_SKATE_RANGE:
 			continue
 		result.append(cell)
@@ -341,15 +351,15 @@ static func _get_oil_skate_targetable_cells(manager, caster) -> Array:
 static func _execute_chain_drag(manager, caster, skill, target_cell: Vector2i) -> void:
 	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return
 	if target.data == null or caster.data == null or target.data.team == caster.data.team:
 		return
 
 	await manager._play_projectile(
-		manager.iso_grid.cell_to_world(caster.grid_pos),
-		manager.iso_grid.cell_to_world(target_cell),
+		_grid(manager).cell_to_world(caster.grid_pos),
+		_grid(manager).cell_to_world(target_cell),
 		Color(0.78, 0.86, 0.92, 1.0),
 		900.0
 	)
@@ -369,7 +379,7 @@ static func _execute_chain_drag(manager, caster, skill, target_cell: Vector2i) -
 static func _execute_shadow_exchange(manager, caster, skill, target_cell: Vector2i) -> void:
 	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return
-	var target = manager.iso_grid.get_unit_on_cell(target_cell)
+	var target = _grid(manager).get_unit_on_cell(target_cell)
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return
 	if target == caster:
@@ -377,17 +387,17 @@ static func _execute_shadow_exchange(manager, caster, skill, target_cell: Vector
 
 	var caster_cell: Vector2i = caster.grid_pos
 	var target_original_cell: Vector2i = target.grid_pos
-	manager.iso_grid.set_unit_on_cell(caster_cell, target)
-	manager.iso_grid.set_unit_on_cell(target_original_cell, caster)
-	await target.move_to_cell(caster_cell, manager.iso_grid.cell_to_world(caster_cell), manager.iso_grid.get_cell_height(caster_cell))
-	await caster.move_to_cell(target_original_cell, manager.iso_grid.cell_to_world(target_original_cell), manager.iso_grid.get_cell_height(target_original_cell))
+	_grid(manager).set_unit_on_cell(caster_cell, target)
+	_grid(manager).set_unit_on_cell(target_original_cell, caster)
+	await target.move_to_cell(caster_cell, _grid(manager).cell_to_world(caster_cell), _grid(manager).get_cell_height(caster_cell))
+	await caster.move_to_cell(target_original_cell, _grid(manager).cell_to_world(target_original_cell), _grid(manager).get_cell_height(target_original_cell))
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
 	await manager.get_tree().create_timer(0.2).timeout
 
 static func _execute_wire_trip(manager, caster, skill, target_cell: Vector2i) -> void:
 	if manager == null or caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return
-	if not manager.iso_grid.is_valid_cell(target_cell):
+	if not _grid(manager).is_valid_cell(target_cell):
 		return
 	var affected_cells: Array = TargetingSystem.get_skill_affected_cells(manager, caster, skill, target_cell)
 	if affected_cells.is_empty():
@@ -401,7 +411,7 @@ static func _execute_wire_trip(manager, caster, skill, target_cell: Vector2i) ->
 		"cells": affected_cells.duplicate(),
 	}
 	for cell in affected_cells:
-		if not manager.iso_grid.is_valid_cell(cell):
+		if not _grid(manager).is_valid_cell(cell):
 			continue
 		manager._wire_trip_markers[cell] = trap_payload.duplicate(true)
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
@@ -416,10 +426,10 @@ static func _apply_wire_trip_trigger(manager, unit, payload: Dictionary) -> void
 	unit.show_status_text(GameText.text("battle.status.root", "Root"), Color(1.0, 0.75, 0.52, 1.0))
 	for cell_variant in trap_cells:
 		var cell: Vector2i = cell_variant
-		if not manager.iso_grid.is_valid_cell(cell):
+		if not _grid(manager).is_valid_cell(cell):
 			continue
-		manager.iso_grid.set_temporary_block(cell, WIRE_TRIP_BLOCK_ROUNDS)
-	manager.iso_grid.draw_base_map()
+		_grid(manager).set_temporary_block(cell, WIRE_TRIP_BLOCK_ROUNDS)
+	_grid(manager).draw_base_map()
 
 static func _clear_wire_trip(manager, payload: Dictionary) -> void:
 	if manager == null:

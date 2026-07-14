@@ -179,3 +179,128 @@ static func _apply_ramp_only(iso_grid, tile: LevelTileData) -> void:
 	if abs(tile.ramp_uphill_dir.x) + abs(tile.ramp_uphill_dir.y) != 1:
 		return
 	iso_grid.set_ramp_cell(tile.cell, tile.ramp_uphill_dir)
+
+# ═══════════════════════════════════════════════════════════════
+#  Hex Grid applier
+# ═══════════════════════════════════════════════════════════════
+
+static func apply_to_hex_grid(hex_grid, level_config: LevelConfigData) -> void:
+	if hex_grid == null or level_config == null:
+		return
+
+	hex_grid.reset_level_layout()
+
+	var mr := level_config.map_radius
+	if mr <= 0:
+		mr = maxi(1, ceili(max(level_config.map_size.x, level_config.map_size.y) / 2.0))
+	hex_grid.map_radius = mr
+
+	var base_h: int = clampi(level_config.base_height, -1, 6)
+	var hexes = hex_grid.get_all_hexes()
+	if base_h != 0:
+		for hex in hexes:
+			hex_grid.set_hex_height(hex, base_h)
+
+	var resolved := _resolve_tiles_hex(hex_grid, level_config)
+	var tiles_by_cell: Dictionary = resolved.get("tiles_by_cell", {})
+	var ordered_cells: Array[Vector2i] = resolved.get("ordered_cells", [])
+
+	for cell in ordered_cells:
+		var tile: LevelTileData = tiles_by_cell.get(cell, null)
+		_apply_tile_base_hex(hex_grid, tile)
+
+	for cell in ordered_cells:
+		var tile: LevelTileData = tiles_by_cell.get(cell, null)
+		if tile != null and tile.tile_type == LevelTileData.TileType.OBSTACLE:
+			hex_grid.set_obstacle(cell)
+
+	for obj in level_config.objects:
+		if obj != null and hex_grid.is_valid_hex(obj.cell):
+			hex_grid.set_cell_object(obj.cell, obj.object_type)
+
+static func _resolve_tiles_hex(hex_grid, level_config: LevelConfigData) -> Dictionary:
+	var tiles_by_cell: Dictionary = {}
+	var source_by_cell: Dictionary = {}
+	var ordered_cells: Array[Vector2i] = []
+
+	for i in range(level_config.regions.size()):
+		var region: LevelRegionData = level_config.regions[i]
+		if region == null:
+			continue
+		var min_x = mini(region.from_cell.x, region.to_cell.x)
+		var max_x = maxi(region.from_cell.x, region.to_cell.x)
+		var min_y = mini(region.from_cell.y, region.to_cell.y)
+		var max_y = maxi(region.from_cell.y, region.to_cell.y)
+		for x in range(min_x, max_x + 1):
+			for y in range(min_y, max_y + 1):
+				var hex = Vector2i(x, y)
+				if not hex_grid.is_valid_hex(hex):
+					continue
+				var tile := LevelTileData.new()
+				tile.cell = hex
+				tile.tile_type = region.tile_type
+				tile.height = region.height
+				tile.surface_id = region.surface_id
+				tile.terrain_variant = region.terrain_variant
+				if tile.terrain_variant.is_empty():
+					tile.terrain_variant = "wall" if tile.tile_type == LevelTileData.TileType.OBSTACLE else "plains"
+				tile.ramp_uphill_dir = region.ramp_uphill_dir
+				_register_tile_override_hex(
+					tile, "region[%d]" % i, false,
+					hex_grid, tiles_by_cell, source_by_cell, ordered_cells
+				)
+
+	for i in range(level_config.tiles.size()):
+		var tile: LevelTileData = level_config.tiles[i]
+		_register_tile_override_hex(
+			tile, "tile[%d]" % i, true,
+			hex_grid, tiles_by_cell, source_by_cell, ordered_cells
+		)
+
+	return {
+		"tiles_by_cell": tiles_by_cell,
+		"ordered_cells": ordered_cells,
+	}
+
+static func _register_tile_override_hex(
+		tile: LevelTileData,
+		source_label: String,
+		is_explicit_tile: bool,
+		hex_grid,
+		tiles_by_cell: Dictionary,
+		source_by_cell: Dictionary,
+		ordered_cells: Array[Vector2i]
+	) -> void:
+	if tile == null:
+		return
+	if not hex_grid.is_valid_hex(tile.cell):
+		push_warning("%s Ignored %s at out-of-bounds hex %s" % [LOG_PREFIX, source_label, str(tile.cell)])
+		return
+
+	if tiles_by_cell.has(tile.cell):
+		var prev_source = String(source_by_cell.get(tile.cell, "unknown"))
+		if is_explicit_tile:
+			push_warning("%s %s overrides %s at hex %s" % [LOG_PREFIX, source_label, prev_source, str(tile.cell)])
+	else:
+		ordered_cells.append(tile.cell)
+
+	tiles_by_cell[tile.cell] = tile
+	source_by_cell[tile.cell] = source_label
+
+static func _apply_tile_base_hex(hex_grid, tile: LevelTileData) -> void:
+	if tile == null:
+		return
+	if not hex_grid.is_valid_hex(tile.cell):
+		return
+
+	var clamped_height = clampi(tile.height, -1, 6)
+	hex_grid.set_hex_height(tile.cell, clamped_height)
+	var terrain_variant = tile.terrain_variant
+	if terrain_variant.is_empty():
+		terrain_variant = "wall" if tile.tile_type == LevelTileData.TileType.OBSTACLE else "plains"
+	hex_grid.set_terrain_variant(tile.cell, terrain_variant)
+
+	if tile.surface_id.is_empty() or tile.surface_id == SURFACE_NONE:
+		hex_grid.clear_cell_surface(tile.cell)
+	else:
+		hex_grid.set_cell_surface(tile.cell, tile.surface_id)

@@ -3,6 +3,9 @@ extends RefCounted
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 
+static func _grid(manager):
+	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
 # ═══════════════════════════════════════════════════════════════
 #  敵方 AI（簡易：移近 + 攻擊）
 # ═══════════════════════════════════════════════════════════════
@@ -96,22 +99,28 @@ static func _get_edge_exposed_player_unit(manager, unit):
 	if player_units.is_empty():
 		return null
 
-	if manager.iso_grid == null:
+	var g = _grid(manager)
+	if g == null:
 		return _get_nearest_player_unit(manager, unit)
 
-	var map_w: int = int(manager.iso_grid.map_width)
-	var map_h: int = int(manager.iso_grid.map_height)
 	var margin: int = 2
-	for pu in player_units:
-		var x: int = int(pu.grid_pos.x)
-		var y: int = int(pu.grid_pos.y)
-		if x <= margin or y <= margin or x >= map_w - 1 - margin or y >= map_h - 1 - margin:
-			return pu
+	if "map_radius" in g:
+		for pu in player_units:
+			if g.get_neighbors(pu.grid_pos).size() < 6:
+				return pu
+	else:
+		var map_w: int = int(g.map_width)
+		var map_h: int = int(g.map_height)
+		for pu in player_units:
+			var x: int = int(pu.grid_pos.x)
+			var y: int = int(pu.grid_pos.y)
+			if x <= margin or y <= margin or x >= map_w - 1 - margin or y >= map_h - 1 - margin:
+				return pu
 
 	return _get_nearest_player_unit(manager, unit)
 
 static func _enemy_move_toward_target(manager, unit, target) -> bool:
-	var ai_tiered = manager.iso_grid.get_reachable_tiered(
+	var ai_tiered = _grid(manager).get_reachable_tiered(
 		unit.grid_pos, unit.movement_buffer, unit.data.move_rate, unit.current_ap, unit
 	)
 	var reachable: Array = ai_tiered.keys()
@@ -144,7 +153,7 @@ static func _enemy_move_toward_target(manager, unit, target) -> bool:
 	var best: Vector2i = reachable[0]
 	if best == unit.grid_pos:
 		return false
-	var fallback_path = manager.iso_grid.find_path(unit.grid_pos, best, unit)
+	var fallback_path = _grid(manager).find_path(unit.grid_pos, best, unit)
 	if fallback_path.is_empty():
 		return false
 	await manager._move_unit_with_surface_checks(unit, fallback_path)
@@ -152,45 +161,54 @@ static func _enemy_move_toward_target(manager, unit, target) -> bool:
 
 static func _enemy_get_attack_goal_cells(manager, unit, target) -> Array[Vector2i]:
 	var goals: Array[Vector2i] = []
-	if manager.iso_grid == null or target == null or not is_instance_valid(target):
+	var g = _grid(manager)
+	if g == null or target == null or not is_instance_valid(target):
 		return goals
 
-	for x in range(manager.iso_grid.map_width):
-		for y in range(manager.iso_grid.map_height):
-			var cell := Vector2i(x, y)
-			if cell == target.grid_pos:
-				continue
-			if manager.iso_grid.is_obstacle_cell(cell):
-				continue
-			var occupant = manager.iso_grid.get_unit_on_cell(cell)
-			if occupant != null and occupant != unit:
-				continue
-			if not manager._is_in_basic_attack_range_from_cell(unit, cell, target.grid_pos):
-				continue
-			if not manager._has_basic_attack_line_of_sight(unit, cell, target.grid_pos):
-				continue
-			goals.append(cell)
+	for cell in g.get_all_cells():
+		if cell == target.grid_pos:
+			continue
+		if g.is_obstacle_cell(cell):
+			continue
+		var occupant = g.get_unit_on_cell(cell)
+		if occupant != null and occupant != unit:
+			continue
+		if not manager._is_in_basic_attack_range_from_cell(unit, cell, target.grid_pos):
+			continue
+		if not manager._has_basic_attack_line_of_sight(unit, cell, target.grid_pos):
+			continue
+		goals.append(cell)
 
 	return goals
 
 static func _enemy_get_chase_goal_cells(manager, unit, target) -> Array[Vector2i]:
 	var goals: Array[Vector2i] = []
-	if manager.iso_grid == null or target == null or not is_instance_valid(target):
+	var g = _grid(manager)
+	if g == null or target == null or not is_instance_valid(target):
 		return goals
 
-	for dx in range(-1, 2):
-		for dy in range(-1, 2):
-			var cell = target.grid_pos + Vector2i(dx, dy)
-			if cell == target.grid_pos:
+	if "map_radius" in g:
+		for cell in g.get_neighbors(target.grid_pos):
+			if g.is_obstacle_cell(cell):
 				continue
-			if not manager.iso_grid.is_valid_cell(cell):
-				continue
-			if manager.iso_grid.is_obstacle_cell(cell):
-				continue
-			var occupant = manager.iso_grid.get_unit_on_cell(cell)
+			var occupant = g.get_unit_on_cell(cell)
 			if occupant != null and occupant != unit:
 				continue
 			goals.append(cell)
+	else:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var cell = target.grid_pos + Vector2i(dx, dy)
+				if cell == target.grid_pos:
+					continue
+				if not g.is_valid_cell(cell):
+					continue
+				if g.is_obstacle_cell(cell):
+					continue
+				var occupant = g.get_unit_on_cell(cell)
+				if occupant != null and occupant != unit:
+					continue
+				goals.append(cell)
 
 	return goals
 
@@ -198,7 +216,7 @@ static func _enemy_find_shortest_path_to_any_goal(manager, unit, goals: Array[Ve
 	var best_path: Array[Vector2i] = []
 	var best_len: int = 2147483647
 	for goal in goals:
-		var path = manager.iso_grid.find_path(unit.grid_pos, goal, unit)
+		var path = _grid(manager).find_path(unit.grid_pos, goal, unit)
 		if path.is_empty():
 			continue
 		if path.size() < best_len:
@@ -218,7 +236,7 @@ static func _enemy_try_basic_attack(manager, unit, target) -> bool:
 	unit.spend_ap(1)
 	unit.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(unit):
-		await manager._play_projectile(manager.iso_grid.cell_to_world(unit.grid_pos), manager.iso_grid.cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
+		await manager._play_projectile(_grid(manager).cell_to_world(unit.grid_pos), _grid(manager).cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)
 	var dmg = unit.data.get_effective_attack()
 	var hit_result: Dictionary = await CombatResolver.apply_combat_damage(manager, unit, target, dmg)
 	var final_target = hit_result.get("final_target", target)

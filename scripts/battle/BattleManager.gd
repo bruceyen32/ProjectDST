@@ -34,6 +34,10 @@ enum BattleState {
 
 # ── 場景連結的參考 ────────────────────────────────────────────
 @onready var iso_grid = $IsoGrid
+var hex_grid = null
+
+func _grid():
+	return hex_grid if hex_grid else iso_grid
 @onready var units_layer: Node2D = $UnitsLayer
 @onready var battle_ui: CanvasLayer = $BattleUI
 @onready var battle_camera: Camera2D = get_node_or_null("../Camera2D")
@@ -130,7 +134,7 @@ func start_battle() -> void:
 	for child in units_layer.get_children():
 		if child.has_method("start_turn"):
 			all_units.append(child)
-			iso_grid.set_unit_on_cell(child.grid_pos, child)
+			_grid().set_unit_on_cell(child.grid_pos, child)
 	EventBus.battle_started.emit()
 	_start_round()
 
@@ -159,10 +163,10 @@ func abort_battle() -> void:
 func _start_round() -> void:
 	round_number += 1
 	await SkillExecutor.advance_round(self)
-	iso_grid.advance_spawned_walls_round()
-	iso_grid.advance_temporary_blocks_round()
+	_grid().advance_spawned_walls_round()
+	_grid().advance_temporary_blocks_round()
 	if round_number > 1:
-		iso_grid.advance_surface_round()
+		_grid().advance_surface_round()
 	_prune_unit_lists()
 	# 依速度降冪排列行動順序（FFT 風格：快者先手）
 	turn_order.clear()
@@ -341,7 +345,7 @@ func debug_inject_enemies(new_units: Array) -> void:
 			continue
 		if unit.data == null or unit.data.team != 1:
 			continue
-		iso_grid.set_unit_on_cell(unit.grid_pos, null)
+		_grid().set_unit_on_cell(unit.grid_pos, null)
 		all_units.erase(unit)
 		turn_order.erase(unit)
 		unit.queue_free()
@@ -349,7 +353,7 @@ func debug_inject_enemies(new_units: Array) -> void:
 	for unit in new_units:
 		if unit == null or not is_instance_valid(unit):
 			continue
-		iso_grid.set_unit_on_cell(unit.grid_pos, unit)
+		_grid().set_unit_on_cell(unit.grid_pos, unit)
 		all_units.append(unit)
 	# 重建當前輪行動順序（含新敵人）並從頭開始
 	turn_order.clear()
@@ -434,7 +438,7 @@ func _build_reachable_tiered_for_selected_unit() -> Dictionary:
 func _handle_player_turn_click(cell: Vector2i) -> void:
 	if selected_unit == null or not is_instance_valid(selected_unit) or selected_unit.data == null:
 		return
-	var clicked_unit = iso_grid.get_unit_on_cell(cell)
+	var clicked_unit = _grid().get_unit_on_cell(cell)
 	if clicked_unit != null and clicked_unit != selected_unit and clicked_unit.data != null and clicked_unit.data.team != selected_unit.data.team:
 		_handle_player_basic_attack_click(clicked_unit)
 		return
@@ -442,7 +446,7 @@ func _handle_player_turn_click(cell: Vector2i) -> void:
 		_handle_player_move_click(cell)
 
 func _handle_player_move_click(cell: Vector2i) -> void:
-	var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
+	var path = _grid().find_path(selected_unit.grid_pos, cell, selected_unit, true)
 	if path.is_empty():
 		return
 	_enter_state(BattleState.ANIMATING)
@@ -517,10 +521,10 @@ func _handle_move_select(cell: Vector2i) -> void:
 		# 點擊無效格子 = 取消
 		_cancel_selection()
 		return
-	if iso_grid.get_unit_on_cell(cell) != null and iso_grid.get_unit_on_cell(cell) != selected_unit:
+	if _grid().get_unit_on_cell(cell) != null and _grid().get_unit_on_cell(cell) != selected_unit:
 		_cancel_selection()
 		return
-	var path = iso_grid.find_path(selected_unit.grid_pos, cell, selected_unit, true)
+	var path = _grid().find_path(selected_unit.grid_pos, cell, selected_unit, true)
 	if path.is_empty():
 		_cancel_selection()
 		return
@@ -537,7 +541,7 @@ func _handle_attack_select(cell: Vector2i) -> void:
 	if not cell in _targetable_cells:
 		_cancel_selection()
 		return
-	var target = iso_grid.get_unit_on_cell(cell)
+	var target = _grid().get_unit_on_cell(cell)
 	if target == null or target.data.team == selected_unit.data.team:
 		_cancel_selection()
 		return
@@ -580,7 +584,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 			_enter_player_command_phase()
 		return
 
-	var target = iso_grid.get_unit_on_cell(cell)
+	var target = _grid().get_unit_on_cell(cell)
 	if pending_skill.effect_pattern == SkillData.EffectPattern.SINGLE:
 		if target == null:
 			if not pending_skill.can_target_empty_cell:
@@ -632,7 +636,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 
 	# 處理敵人傷害與其他地表效果
 	for cell in affected_cells:
-		var target = iso_grid.get_unit_on_cell(cell)
+		var target = _grid().get_unit_on_cell(cell)
 		if target == null:
 			# 火球術的油汙轉化已在前置處理完成，不對任何空地額外施加地表效果
 			# 其他技能若有 surface_effect，才對空地施加
@@ -691,7 +695,7 @@ func _ignite_connected_oils(origin_cell: Vector2i, caster = null) -> Array:
 func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = null) -> void:
 	if not is_instance_valid(target) or not _can_displace_target(target):
 		return
-	if iso_grid.is_displacement_blocked(target.grid_pos):
+	if _grid().is_displacement_blocked(target.grid_pos):
 		return
 
 	var direction = Vector2i(
@@ -713,12 +717,12 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 			break
 
 		# 拉近不觸發油汙滑行；僅推遠在油汙上可持續滑行。
-		if steps_remaining <= 0 and not (allow_oil_slide and iso_grid.get_cell_surface_id(current) == "oil"):
+		if steps_remaining <= 0 and not (allow_oil_slide and _grid().get_cell_surface_id(current) == "oil"):
 			break
 
 		var desired_next = current + push_dir
 		var next = desired_next
-		if not iso_grid.can_traverse(current, next, target):
+		if not _grid().can_traverse(current, next, target):
 			next = _resolve_displacement_fallback_cell(current, desired_next, source_cell, target, force)
 		if next == Vector2i(-9999, -9999):
 			_try_damage_collided_wall(desired_next)
@@ -729,10 +733,10 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 				_trigger_shockwave_on_collision(source_unit, target, current)
 			break
 
-		iso_grid.set_unit_on_cell(current, null)
-		iso_grid.set_unit_on_cell(next, target)
+		_grid().set_unit_on_cell(current, null)
+		_grid().set_unit_on_cell(next, target)
 		current = next
-		await target.move_to_cell(current, iso_grid.cell_to_world(current), iso_grid.get_cell_height(current))
+		await target.move_to_cell(current, _grid().cell_to_world(current), _grid().get_cell_height(current))
 		await _try_trigger_seismic_guard_on_enter(target)
 		await _apply_surface_on_enter_effects(target, false)
 		if not is_instance_valid(target) or not target.is_alive:
@@ -770,17 +774,17 @@ func _is_skill_key(skill, key: String) -> bool:
 	return String(skill.skill_name_key) == key
 
 func _try_damage_collided_wall(cell: Vector2i) -> void:
-	if not iso_grid.has_spawned_wall(cell):
+	if not _grid().has_spawned_wall(cell):
 		return
 	var dmg := _get_warrior_tuning_int("collision", "wall_damage", 1)
-	iso_grid.damage_spawned_wall(cell, dmg)
+	_grid().damage_spawned_wall(cell, dmg)
 
 func _is_unit_adjacent_to_wall(cell: Vector2i) -> bool:
 	for dir in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 		var check = cell + dir
-		if not iso_grid.is_valid_cell(check):
+		if not _grid().is_valid_cell(check):
 			return true
-		if iso_grid.is_obstacle_cell(check):
+		if _grid().is_obstacle_cell(check):
 			return true
 	return false
 
@@ -842,7 +846,7 @@ func _on_unit_died(unit) -> void:
 	var dead_index = turn_order.find(unit)
 	all_units.erase(unit)
 	turn_order.erase(unit)
-	iso_grid.set_unit_on_cell(unit.grid_pos, null)
+	_grid().set_unit_on_cell(unit.grid_pos, null)
 
 	if selected_unit == unit:
 		selected_unit = null
@@ -984,20 +988,20 @@ func _chebyshev(a: Vector2i, b: Vector2i) -> int:
 	return maxi(abs(a.x - b.x), abs(a.y - b.y))
 
 func _get_max_downhill_range_bonus(from_cell: Vector2i) -> int:
-	if iso_grid == null:
-		return 0
-	var from_height = iso_grid.get_cell_height(from_cell)
+	var from_height = _grid().get_cell_height(from_cell)
 	var min_height = from_height
-	for x in range(iso_grid.map_width):
-		for y in range(iso_grid.map_height):
-			var h = iso_grid.get_cell_height(Vector2i(x, y))
-			if h < min_height:
-				min_height = h
+	for x in range(_grid().map_width):
+		for y in range(_grid().map_height):
+			var cell = Vector2i(x, y)
+			if _grid().is_valid_cell(cell):
+				var h = _grid().get_cell_height(cell)
+				if h < min_height:
+					min_height = h
 	return maxi(0, from_height - min_height)
 
 func _is_in_effective_range_with_high_ground_bonus(from_cell: Vector2i, to_cell: Vector2i, base_range: int) -> bool:
-	var from_height = iso_grid.get_cell_height(from_cell)
-	var to_height = iso_grid.get_cell_height(to_cell)
+	var from_height = _grid().get_cell_height(from_cell)
+	var to_height = _grid().get_cell_height(to_cell)
 	var downhill_bonus = maxi(0, from_height - to_height)
 	return _chebyshev(from_cell, to_cell) <= base_range + downhill_bonus
 
@@ -1027,28 +1031,28 @@ func _is_in_basic_attack_range_from_cell(attacker, from_cell: Vector2i, target_c
 	return _chebyshev(from_cell, target_cell) <= attacker.data.attack_range
 
 func _can_melee_target_from_cell(origin_cell: Vector2i, target_cell: Vector2i) -> bool:
-	if iso_grid == null or not iso_grid.is_valid_cell(origin_cell) or not iso_grid.is_valid_cell(target_cell):
+	if not _grid().is_valid_cell(origin_cell) or not _grid().is_valid_cell(target_cell):
 		return false
-	var origin_height: int = iso_grid.get_cell_height(origin_cell)
-	var target_height: int = iso_grid.get_cell_height(target_cell)
+	var origin_height: int = _grid().get_cell_height(origin_cell)
+	var target_height: int = _grid().get_cell_height(target_cell)
 	if target_height <= origin_height:
 		return true
 	if target_height != origin_height + 1:
 		return false
-	if not iso_grid.is_ramp_cell(origin_cell):
+	if not _grid().is_ramp_cell(origin_cell):
 		return false
-	var uphill_dir: Vector2i = iso_grid.get_ramp_uphill_dir(origin_cell)
+	var uphill_dir: Vector2i = _grid().get_ramp_uphill_dir(origin_cell)
 	return uphill_dir != Vector2i.ZERO and target_cell == origin_cell + uphill_dir
 
 func _resolve_displacement_fallback_cell(current_cell: Vector2i, desired_next: Vector2i, source_cell: Vector2i, target, force: int) -> Vector2i:
 	if force >= 0:
 		return Vector2i(-9999, -9999)
-	if iso_grid == null or not iso_grid.is_valid_cell(current_cell):
+	if not _grid().is_valid_cell(current_cell):
 		return Vector2i(-9999, -9999)
 	if _can_pull_target_off_edge(current_cell, desired_next, target):
 		return desired_next
 
-	var current_height: int = iso_grid.get_cell_height(current_cell)
+	var current_height: int = _grid().get_cell_height(current_cell)
 	var best_cell := Vector2i(-9999, -9999)
 	var best_distance := 999999
 	for dx in range(-1, 2):
@@ -1058,7 +1062,7 @@ func _resolve_displacement_fallback_cell(current_cell: Vector2i, desired_next: V
 				continue
 			if not _can_pull_target_off_edge(current_cell, candidate, target):
 				continue
-			var candidate_height: int = iso_grid.get_cell_height(candidate)
+			var candidate_height: int = _grid().get_cell_height(candidate)
 			if candidate_height >= current_height:
 				continue
 			var distance_to_source = _chebyshev(candidate, source_cell)
@@ -1068,17 +1072,17 @@ func _resolve_displacement_fallback_cell(current_cell: Vector2i, desired_next: V
 	return best_cell
 
 func _can_pull_target_off_edge(current_cell: Vector2i, next_cell: Vector2i, target) -> bool:
-	if iso_grid == null or not iso_grid.is_valid_cell(current_cell) or not iso_grid.is_valid_cell(next_cell):
+	if not _grid().is_valid_cell(current_cell) or not _grid().is_valid_cell(next_cell):
 		return false
 	if abs(next_cell.x - current_cell.x) > 1 or abs(next_cell.y - current_cell.y) > 1:
 		return false
-	if iso_grid.is_obstacle_cell(next_cell):
+	if _grid().is_obstacle_cell(next_cell):
 		return false
-	var occupant = iso_grid.get_unit_on_cell(next_cell)
+	var occupant = _grid().get_unit_on_cell(next_cell)
 	if occupant != null and occupant != target:
 		return false
-	var current_height: int = iso_grid.get_cell_height(current_cell)
-	var next_height: int = iso_grid.get_cell_height(next_cell)
+	var current_height: int = _grid().get_cell_height(current_cell)
+	var next_height: int = _grid().get_cell_height(next_cell)
 	return current_height == next_height + 1
 
 func _is_ranged_skill(skill) -> bool:
