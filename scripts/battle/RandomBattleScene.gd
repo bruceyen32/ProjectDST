@@ -5,6 +5,20 @@ const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
 @export var difficulty_index: int = 1
 @export var enable_hex_mode: bool = true
 
+## Hex grid map radius (axial). Controls hex-bounded area size.
+## Only used when enable_hex_mode = true.
+@export var map_radius: int = 8
+
+## Rectangle map width / height. Only used when enable_hex_mode = false.
+@export var map_width: int = 12
+@export var map_height: int = 12
+
+## Maximum elevation band (0 = flat, 1–3 = height layers).
+@export var max_elevation: int = 1
+
+## Hill centre dispersion (0.0 = tightly clustered plateaus, 1.0 = widely separated peaks).
+@export_range(0.0, 1.0, 0.1) var hill_dispersion: float = 1
+
 func _ready() -> void:
 	level_config = _build_runtime_random_level()
 	super._ready()
@@ -24,10 +38,15 @@ func _build_runtime_random_level() -> LevelConfigData:
 
 	var gen = RandomMapGeneratorScript.new()
 	gen.hex_mode = enable_hex_mode
-	gen.map_width = 12
-	gen.map_height = 12
-	gen.max_elevation = 0
-	gen.hill_density = 0.0
+	if enable_hex_mode:
+		gen.map_width = map_radius * 2 + 1
+		gen.map_height = map_radius * 2 + 1
+	else:
+		gen.map_width = map_width
+		gen.map_height = map_height
+	gen.max_elevation = max_elevation
+	gen.hill_dispersion = hill_dispersion
+	gen.hill_density = 0.1
 	gen.allow_obstacles = false
 	gen.obstacle_density = 0.12
 	gen.ramp_density = 0.60

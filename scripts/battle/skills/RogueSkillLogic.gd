@@ -454,8 +454,14 @@ static func _is_flanked_by_caster(caster_cell: Vector2i, target) -> bool:
 	var attack_dir: Vector2i = caster_cell - target.grid_pos
 	if attack_dir == Vector2i.ZERO:
 		return false
-	# 正值：施法者在目標正面弧內（不觸發背刺）
-	# 零或負值：施法者在側面或背後（觸發背刺）
+	attack_dir = Vector2i(sign(attack_dir.x), sign(attack_dir.y))
+	if target.hex_mode:
+		target_facing = HexGrid.snap_to_hex_dir(target_facing)
+		attack_dir = HexGrid.snap_to_hex_dir(attack_dir)
+		var fs: int = -target_facing.x - target_facing.y
+		var a_fs: int = -attack_dir.x - attack_dir.y
+		var dot: int = target_facing.x * attack_dir.x + target_facing.y * attack_dir.y + fs * a_fs
+		return dot <= 0
 	var dot: int = target_facing.x * attack_dir.x + target_facing.y * attack_dir.y
 	return dot <= 0
 

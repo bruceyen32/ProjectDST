@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3 uid="uid://battle_scene"]
+[gd_scene load_steps=9 format=3 uid="uid://battle_scene"]
 
 [ext_resource type="Script" path="res://scripts/battle/BattleScene.gd" id="1_scene"]
 [ext_resource type="Script" path="res://scripts/battle/BattleManager.gd" id="2_manager"]
 [ext_resource type="Script" path="res://scripts/battle/IsoGrid.gd" id="3_grid"]
+[ext_resource type="Script" path="res://scripts/battle/HexGrid.gd" id="3_hex"]
 [ext_resource type="Script" path="res://scripts/battle/GridInputHandler.gd" id="4_input"]
 [ext_resource type="PackedScene" path="res://scenes/ui/BattleUI.tscn" id="5_ui"]
 [ext_resource type="PackedScene" path="res://scenes/units/BattleUnit.tscn" id="6_unit"]
@@ -13,7 +14,7 @@ script = ExtResource("1_scene")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 script = ExtResource("8_camera")
-grid_path = NodePath("../BattleManager/IsoGrid")
+grid_path = NodePath("../BattleManager/HexGrid")
 zoom = Vector2(1.5, 1.5)
 
 [node name="GridInputHandler" type="Node2D" parent="."]
@@ -22,8 +23,19 @@ script = ExtResource("4_input")
 [node name="BattleManager" type="Node" parent="."]
 script = ExtResource("2_manager")
 
+[node name="HexGrid" type="Node2D" parent="BattleManager"]
+script = ExtResource("3_hex")
+hex_size = 20
+map_radius = 8
+elevation_step = 14
+
+[node name="TileContainer" type="Node2D" parent="BattleManager/HexGrid"]
+
+[node name="HighlightLayer" type="Node2D" parent="BattleManager/HexGrid"]
+
 [node name="IsoGrid" type="Node2D" parent="BattleManager"]
 script = ExtResource("3_grid")
+visible = false
 tile_width = 64
 tile_height = 32
 map_width = 10

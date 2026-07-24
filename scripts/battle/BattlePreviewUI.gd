@@ -101,7 +101,8 @@ static func sync_player_turn_cursor(manager, cell: Vector2i) -> void:
 	if manager.selected_unit == null or not is_instance_valid(manager.selected_unit) or manager.selected_unit.data == null or manager.selected_unit.data.team != 0:
 		manager.EventBus.set_cursor_mode("move")
 		return
-	var hovered_unit = _grid(manager).get_unit_on_cell(cell)
+	var g = _grid(manager)
+	var hovered_unit = g.get_unit_on_cell(cell)
 	if hovered_unit != null and hovered_unit != manager.selected_unit and hovered_unit.data != null and hovered_unit.data.team != manager.selected_unit.data.team and manager._cached_attackable_enemy_cell_set.has(hovered_unit.grid_pos):
 		manager.EventBus.set_cursor_mode("battle")
 		var target_unit_id: int = hovered_unit.get_instance_id()
@@ -114,6 +115,13 @@ static func sync_player_turn_cursor(manager, cell: Vector2i) -> void:
 	if manager._hover_preview_mode != "move":
 		show_move_preview_from_cache(manager)
 	manager.EventBus.set_cursor_mode("move")
+	if cell in manager._reachable_cells:
+		var path = g.find_path(manager.selected_unit.grid_pos, cell, manager.selected_unit, true)
+		if not path.is_empty():
+			path.insert(0, manager.selected_unit.grid_pos)
+		g.draw_path_preview(path)
+	else:
+		g.clear_path_preview()
 
 static func show_attack_preview_for_target(manager, target) -> void:
 	if not is_instance_valid(target) or target.data == null:
@@ -152,15 +160,15 @@ static func get_basic_attack_range_cells_from_unit(manager, attacker) -> Array[V
 	var g = _grid(manager)
 	cells = g.get_cells_in_range(attacker.grid_pos, attack_query_range) if "map_radius" in g else g.get_cells_in_range_8(attacker.grid_pos, attack_query_range)
 	if manager._is_ranged_basic_attack(attacker):
-		cells = cells.filter(func(cell):
+		cells = cells.filter(func(cell: Vector2i) -> bool:
 			return manager._is_in_effective_range_with_high_ground_bonus(attacker.grid_pos, cell, attacker.data.attack_range)
 		)
 	else:
-		cells = cells.filter(func(cell):
+		cells = cells.filter(func(cell: Vector2i) -> bool:
 			return manager._can_melee_target_from_cell(attacker.grid_pos, cell)
 		)
 	if manager._is_linear_trajectory_basic_attack(attacker):
-		cells = cells.filter(func(cell):
+		cells = cells.filter(func(cell: Vector2i) -> bool:
 			return manager._has_basic_attack_line_of_sight(attacker, attacker.grid_pos, cell)
 		)
 	return cells

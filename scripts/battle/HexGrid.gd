@@ -27,6 +27,35 @@ const DIRS: Array[Vector2i] = [
 	Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1),
 ]
 
+static func snap_to_hex_dir(dir: Vector2i) -> Vector2i:
+	if dir == Vector2i.ZERO:
+		return Vector2i(0, -1)
+	for d in DIRS:
+		if d == dir:
+			return dir
+	var best_dot: float = -INF
+	var best: Vector2i = DIRS[0]
+	for d in DIRS:
+		var dv := _dir_to_screen(d).normalized()
+		var sv := _dir_to_screen(dir).normalized()
+		var dot = sv.dot(dv)
+		if dot > best_dot:
+			best_dot = dot
+			best = d
+	return best
+
+static func _dir_to_screen(d: Vector2i) -> Vector2:
+	return Vector2(
+		1.5 * float(d.x),
+		(HALF_SQRT3 * float(d.x) + SQRT3 * float(d.y)) * ISO_SQUISH
+	)
+
+static func _hex_facing_to_screen(hex_dir: Vector2i, hex_size_val: float) -> Vector2:
+	return Vector2(
+		hex_size_val * 1.5 * float(hex_dir.x),
+		hex_size_val * (HALF_SQRT3 * float(hex_dir.x) + SQRT3 * float(hex_dir.y)) * ISO_SQUISH
+	)
+
 var terrain_height: Dictionary = {}
 var terrain_variant_map: Dictionary = {}
 var obstacle_cells: Dictionary = {}
@@ -44,6 +73,7 @@ var obstacle_layer: Node2D = null
 var _hovered_cell: Vector2i = Vector2i(-999, -999)
 var _highlight_polys: Array = []
 var _cursor_polys: Array = []
+var _move_path_line: Line2D = null
 
 const COLOR_MOVE   := Color(0.2, 0.6, 1.0, 0.5)
 const COLOR_ATTACK := Color(1.0, 0.2, 0.2, 0.5)
@@ -482,12 +512,44 @@ func clear_highlights() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	_highlight_polys.clear()
+	clear_path_preview()
 
 func _clear_cursor_highlight() -> void:
 	for p in _cursor_polys:
 		if is_instance_valid(p):
 			p.queue_free()
 	_cursor_polys.clear()
+
+func draw_path_preview(cells: Array) -> void:
+	clear_path_preview()
+	if cells.is_empty():
+		return
+	var points := PackedVector2Array()
+	var max_z := 0
+	for cell in cells:
+		var center := hex_to_world(cell)
+		points.append(center)
+		var z := _z_tile(cell, get_hex_height(cell))
+		if z > max_z:
+			max_z = z
+	var line := Line2D.new()
+	line.name = "MovePathPreview"
+	line.points = points
+	line.width = 2.0
+	line.default_color = Color.WHITE
+	line.z_as_relative = false
+	line.z_index = max_z + 10
+	line.sharp_limit = 0.0
+	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	highlight_layer.add_child(line)
+	_move_path_line = line
+
+func clear_path_preview() -> void:
+	if _move_path_line != null and is_instance_valid(_move_path_line):
+		_move_path_line.queue_free()
+	_move_path_line = null
 
 # ═══════════════════════════════════════════════════════════════
 #  Compatibility aliases (IsoGrid duck-typing)

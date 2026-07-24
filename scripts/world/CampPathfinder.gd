@@ -162,7 +162,7 @@ static func _line_of_walk(
 	return true
 
 static func _line_of_walk_hex(grid, from_cell: Vector2i, to_cell: Vector2i, can_fly: bool) -> bool:
-	var cells := grid.get_line_cells(from_cell, to_cell)
+	var cells: Array = grid.get_line_cells(from_cell, to_cell)
 	for i in range(cells.size() - 1):
 		if not _can_traverse(grid, cells[i], cells[i + 1], can_fly):
 			return false

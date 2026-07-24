@@ -677,14 +677,17 @@ func _build_random_map_payload(node: Dictionary, profile: Dictionary) -> Diction
 	if rule.is_empty():
 		return {}
 	var gen = RandomMapGeneratorScript.new()
+	gen.hex_mode = true
 	_apply_battle_difficulty_to_generator(gen, rule)
 	gen.player_unit_ids = get_party_unit_ids()
 	gen.enemy_unit_ids = _to_string_array(profile.get("enemy_unit_ids", []))
 	var config = gen.generate()
 	if config == null:
 		return {}
+	var map_rad: int = config.map_radius if config.map_radius > 0 else maxi(gen.map_width, gen.map_height) / 2
 	return {
-		"cache_size": Vector2i(gen.map_width, gen.map_height),
+		"hex_mode": true,
+		"map_radius": map_rad,
 		"area_tile_cache": _serialize_level_tiles(config),
 		"player_spawn_cache": _serialize_level_spawns(config.player_spawns),
 		"enemy_spawn_cache": _serialize_level_spawns(config.enemy_spawns),
@@ -728,6 +731,7 @@ func _apply_battle_difficulty_to_generator(gen, rule: Dictionary) -> void:
 	gen.map_height = maxi(8, int(rule.get("map_height", 13)))
 	gen.max_elevation = clampi(int(rule.get("max_elevation", 2)), 0, 4)
 	gen.hill_density = clampf(float(rule.get("hill_density", 1.0)), 0.0, 2.5)
+	gen.hill_dispersion = clampf(float(rule.get("hill_dispersion", 0.5)), 0.0, 1.0)
 	gen.allow_obstacles = bool(rule.get("allow_obstacles", true))
 	gen.obstacle_density = clampf(float(rule.get("obstacle_density", 0.12)), 0.0, 0.95)
 	gen.ramp_density = clampf(float(rule.get("ramp_density", 0.5)), 0.0, 1.0)

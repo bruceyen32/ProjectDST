@@ -82,6 +82,7 @@ var _highlight_polys: Array = []                    # 追蹤繪製的 Polygon2D 
 var _cursor_polys: Array = []                       # 游標高亮多邊形  
 var _hovered_cell: Vector2i = Vector2i(-1, -1)     # 目前懸停格子
 var cursor_enabled: bool = true                     # false = 不繪製懸停白框（營地模式用）
+var _move_path_line: Line2D = null
 
 # ─────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -1051,6 +1052,7 @@ func clear_highlights() -> void:
 		if is_instance_valid(poly):
 			poly.queue_free()
 	_highlight_polys.clear()
+	clear_path_preview()
 
 ## 清除游標高亮
 func _clear_cursor_highlight() -> void:
@@ -1058,6 +1060,38 @@ func _clear_cursor_highlight() -> void:
 		if is_instance_valid(poly):
 			poly.queue_free()
 	_cursor_polys.clear()
+
+## 繪製移動路徑預覽白線
+func draw_path_preview(cells: Array) -> void:
+	clear_path_preview()
+	if cells.is_empty():
+		return
+	var points := PackedVector2Array()
+	var max_z := 0
+	for cell in cells:
+		var center := cell_to_world(cell)
+		points.append(center)
+		var z := GridDepthScript.obstacle(cell, get_cell_height(cell))
+		if z > max_z:
+			max_z = z
+	var line := Line2D.new()
+	line.name = "MovePathPreview"
+	line.points = points
+	line.width = 2.0
+	line.default_color = Color.WHITE
+	line.z_as_relative = false
+	line.z_index = max_z + 10
+	line.sharp_limit = 0.0
+	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	highlight_layer.add_child(line)
+	_move_path_line = line
+
+func clear_path_preview() -> void:
+	if _move_path_line != null and is_instance_valid(_move_path_line):
+		_move_path_line.queue_free()
+	_move_path_line = null
 
 ## 根據 EventBus 訊號繪製高亮
 func _on_highlight_requested(cells: Array, mode: String) -> void:

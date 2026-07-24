@@ -1,7 +1,7 @@
 # ProjectDST Copilot Instructions
 
 ## Project Identity
-- ProjectDST is a Godot 4 tactical grid-combat roguelite project.
+- ProjectDST is a Godot 4 tactical hex-grid combat roguelite project. The battle map uses isometric hex tiles with axial coordinates (`Vector2i(q, r)`).
 - Core development priorities are maintainability, data-driven tuning, and designer-friendly iteration.
 
 ## Architecture Expectations

@@ -91,6 +91,8 @@ func set_facing_dir(dir: Vector2i) -> void:
 	if dir == Vector2i.ZERO:
 		return
 	facing_dir = Vector2i(sign(dir.x), sign(dir.y))
+	if hex_mode:
+		facing_dir = HexGrid.snap_to_hex_dir(facing_dir)
 	_update_facing_indicator()
 
 func face_towards_cell(cell: Vector2i) -> void:
@@ -478,10 +480,17 @@ func _update_facing_indicator() -> void:
 	if dir == Vector2i.ZERO:
 		dir = Vector2i(0, -1)
 
-	# Build the marker directly in screen-space from iso-projected grid vectors.
-	var projected_forward: Vector2 = Vector2(float(dir.x - dir.y), float(dir.x + dir.y) * 0.5).normalized()
-	var right_grid: Vector2i = Vector2i(-dir.y, dir.x)
-	var projected_right: Vector2 = Vector2(float(right_grid.x - right_grid.y), float(right_grid.x + right_grid.y) * 0.5).normalized()
+	var projected_forward: Vector2
+	var projected_right: Vector2
+
+	if hex_mode:
+		var hex_size_val := GridDepthScript.current_hex_size
+		projected_forward = HexGrid._hex_facing_to_screen(dir, hex_size_val).normalized()
+		projected_right = Vector2(-projected_forward.y, projected_forward.x)
+	else:
+		projected_forward = Vector2(float(dir.x - dir.y), float(dir.x + dir.y) * 0.5).normalized()
+		var right_grid: Vector2i = Vector2i(-dir.y, dir.x)
+		projected_right = Vector2(float(right_grid.x - right_grid.y), float(right_grid.x + right_grid.y) * 0.5).normalized()
 
 	var offset: Vector2 = projected_forward * 18.0 + Vector2(0.0, 1.0)
 	var tip: Vector2 = offset + projected_forward * 7.0

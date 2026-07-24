@@ -10,6 +10,7 @@ extends Resource
 @export var map_height: int = 13
 @export var max_elevation: int = 2
 @export var hill_density: float = 1.0
+@export var hill_dispersion: float = 0.5
 
 @export var allow_obstacles: bool = true
 @export var obstacle_density: float = 0.10

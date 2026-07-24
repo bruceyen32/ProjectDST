@@ -53,11 +53,18 @@ static func get_skill_affected_cells(manager, caster, skill, target_cell: Vector
 		return _grid(manager).get_cells_in_range_8(target_cell, skill.area_radius + area_bonus, 0)
 	return [target_cell]
 
+static func _snap_direction(manager, raw_dir: Vector2i) -> Vector2i:
+	if raw_dir == Vector2i.ZERO:
+		return Vector2i.ZERO
+	if manager.hex_grid != null:
+		return HexGrid.snap_to_hex_dir(raw_dir)
+	return raw_dir
+
 static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Vector2i, max_range: int) -> Array:
-	var direction = Vector2i(
+	var direction = _snap_direction(manager, Vector2i(
 		sign(target_cell.x - origin_cell.x),
 		sign(target_cell.y - origin_cell.y)
-	)
+	))
 	if direction == Vector2i.ZERO:
 		return []
 
@@ -70,10 +77,10 @@ static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Ve
 	return line_cells
 
 static func get_front_sweep_cells(manager, origin_cell: Vector2i, target_cell: Vector2i, extra_radius: int = 0) -> Array:
-	var direction = Vector2i(
+	var direction = _snap_direction(manager, Vector2i(
 		sign(target_cell.x - origin_cell.x),
 		sign(target_cell.y - origin_cell.y)
-	)
+	))
 	if direction == Vector2i.ZERO:
 		return []
 

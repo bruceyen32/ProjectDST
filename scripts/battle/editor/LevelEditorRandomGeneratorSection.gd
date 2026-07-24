@@ -92,6 +92,21 @@ static func build_random_gen_section(scene, root: VBoxContainer) -> void:
 	scene._rng_hill_density_input.custom_minimum_size = Vector2(68, 0)
 	hill_row.add_child(scene._rng_hill_density_input)
 
+	# Highland dispersion row.
+	var disp_row = HBoxContainer.new()
+	root.add_child(disp_row)
+	var disp_label = Label.new()
+	disp_label.text = "Dispersion%"
+	disp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	disp_row.add_child(disp_label)
+	scene._rng_hill_dispersion_input = SpinBox.new()
+	scene._rng_hill_dispersion_input.min_value = 0
+	scene._rng_hill_dispersion_input.max_value = 100
+	scene._rng_hill_dispersion_input.step = 10
+	scene._rng_hill_dispersion_input.value = 50
+	scene._rng_hill_dispersion_input.custom_minimum_size = Vector2(68, 0)
+	disp_row.add_child(scene._rng_hill_dispersion_input)
+
 	# Valley density row.
 	var valley_row = HBoxContainer.new()
 	root.add_child(valley_row)

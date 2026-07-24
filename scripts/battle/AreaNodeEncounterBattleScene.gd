@@ -35,18 +35,27 @@ func _get_default_level_config() -> LevelConfigData:
 
 func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 	var cache_raw: Variant = payload.get("area_tile_cache", [])
-	var size := _parse_size(payload.get("cache_size", Vector2i(13, 13)))
-	if size.x < 8 or size.y < 8:
-		size = Vector2i(13, 13)
-
 	var config := LevelConfigData.new()
-	config.map_size = size
 
-	var region := LevelRegionData.new()
-	region.from_cell = Vector2i(0, 0)
-	region.to_cell = size - Vector2i.ONE
-	region.terrain_variant = "plains"
-	config.regions = [region]
+	var is_hex: bool = bool(payload.get("hex_mode", false))
+	if is_hex:
+		var mr: int = int(payload.get("map_radius", 8))
+		config.map_radius = mr
+		var region := LevelRegionData.new()
+		region.from_cell = Vector2i(-mr, -mr)
+		region.to_cell = Vector2i(mr, mr)
+		region.terrain_variant = "plains"
+		config.regions = [region]
+	else:
+		var size := _parse_size(payload.get("cache_size", Vector2i(13, 13)))
+		if size.x < 8 or size.y < 8:
+			size = Vector2i(13, 13)
+		config.map_size = size
+		var region := LevelRegionData.new()
+		region.from_cell = Vector2i(0, 0)
+		region.to_cell = size - Vector2i.ONE
+		region.terrain_variant = "plains"
+		config.regions = [region]
 
 	var blocked: Dictionary = {}
 	var tiles: Array[LevelTileData] = []
@@ -57,8 +66,6 @@ func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 			var row: Dictionary = raw
 			var tile := LevelTileData.new()
 			tile.cell = _parse_cell(row.get("cell", null))
-			if not _in_bounds(tile.cell, size):
-				continue
 			tile.height = clampi(int(row.get("height", 0)), -1, 6)
 			tile.surface_id = String(row.get("surface_id", "none"))
 			tile.terrain_variant = String(row.get("terrain_variant", "plains"))
@@ -75,13 +82,13 @@ func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 			tiles.append(tile)
 	config.tiles = tiles
 
-	var payload_player_spawns := _build_spawns_from_payload(payload, "player_spawn_cache", size, blocked)
-	var payload_enemy_spawns := _build_spawns_from_payload(payload, "enemy_spawn_cache", size, blocked)
-	config.player_spawns = payload_player_spawns if not payload_player_spawns.is_empty() else _build_player_spawns(size, blocked)
-	config.enemy_spawns = payload_enemy_spawns if not payload_enemy_spawns.is_empty() else _build_enemy_spawns(size, blocked, payload)
+	var payload_player_spawns := _build_spawns_from_payload(payload, "player_spawn_cache", blocked, is_hex)
+	var payload_enemy_spawns := _build_spawns_from_payload(payload, "enemy_spawn_cache", blocked, is_hex)
+	config.player_spawns = payload_player_spawns if not payload_player_spawns.is_empty() else []
+	config.enemy_spawns = payload_enemy_spawns if not payload_enemy_spawns.is_empty() else []
 	return config
 
-func _build_spawns_from_payload(payload: Dictionary, key: String, size: Vector2i, blocked: Dictionary) -> Array[LevelSpawnData]:
+func _build_spawns_from_payload(payload: Dictionary, key: String, blocked: Dictionary, is_hex: bool = false) -> Array[LevelSpawnData]:
 	var out: Array[LevelSpawnData] = []
 	var raw_rows: Variant = payload.get(key, [])
 	if typeof(raw_rows) != TYPE_ARRAY:
@@ -95,7 +102,7 @@ func _build_spawns_from_payload(payload: Dictionary, key: String, size: Vector2i
 		if unit_id == "":
 			continue
 		var cell := _parse_cell(row.get("cell", null))
-		if not _in_bounds(cell, size):
+		if not is_hex and not _in_bounds_iso(cell, _parse_size(payload.get("cache_size", Vector2i(13, 13)))):
 			continue
 		if blocked.has(cell) or used.has(cell):
 			continue
@@ -170,13 +177,13 @@ func _build_enemy_spawns(size: Vector2i, blocked: Dictionary, payload: Dictionar
 	return out
 
 func _find_nearest_walkable(center: Vector2i, size: Vector2i, blocked: Dictionary, used: Dictionary) -> Vector2i:
-	if _in_bounds(center, size) and not blocked.has(center) and not used.has(center):
+	if _in_bounds_iso(center, size) and not blocked.has(center) and not used.has(center):
 		return center
 	for r in range(1, 7):
 		for dx in range(-r, r + 1):
 			for dy in range(-r, r + 1):
 				var p := center + Vector2i(dx, dy)
-				if not _in_bounds(p, size):
+				if not _in_bounds_iso(p, size):
 					continue
 				if blocked.has(p) or used.has(p):
 					continue
@@ -207,5 +214,5 @@ func _parse_cell(raw: Variant) -> Vector2i:
 		return Vector2i(int(d.get("x", -1)), int(d.get("y", -1)))
 	return Vector2i(-1, -1)
 
-func _in_bounds(cell: Vector2i, size: Vector2i) -> bool:
+func _in_bounds_iso(cell: Vector2i, size: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < size.x and cell.y < size.y

@@ -4,6 +4,9 @@ extends RefCounted
 var map_radius: int = 5
 var max_elevation: int = 2
 var hill_density: float = 1.0
+## Blob growth strength (0.2 = tiny specks, 1.0 = max spread).
+## Derived from hill_dispersion: high dispersion → low strength → scattered.
+var blob_strength: float = 0.5
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _height_map: Dictionary = {}
 var _terrain_map: Dictionary = {}
@@ -55,7 +58,7 @@ func _generate_height() -> void:
 		_height_map[hex] = 0
 
 	for seed in hill_seeds:
-		_grow_blob(seed, 0.5)
+		_grow_blob(seed, blob_strength)
 
 	for hex in hexes:
 		var h = int(_height_map.get(hex, 0))

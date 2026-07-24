@@ -47,6 +47,13 @@ var cluster_strength: float = 0.5
 ## Hill count multiplier relative to default density (1.0 = baseline).
 var hill_density: float = 1.0
 
+## Hill dispersion (0.0 = tightly clustered plateaus, 1.0 = widely scattered).
+## Controls minimum spacing between hill centres, reduces hill radii at high values,
+## and allows isolated single-cell highlands by scaling down anti-isolation post-passes.
+## High values → scattered small islands, possibly single cells.
+## Low values → merged large plateaus (current/legacy behaviour).
+var hill_dispersion: float = 0.5
+
 ## Valley (depression) count multiplier relative to default density.
 ## Generates dips that go below the base_height level.
 ## 0.0 = no valleys; 1.0 = same seed count as hills.
@@ -139,7 +146,7 @@ func generate() -> LevelConfigData:
 		_rng.randomize()
 		_resolve_attack_direction()
 		if hex_mode:
-			config.map_radius = maxi(map_width, map_height) / 2 + 1
+			config.map_radius = maxi(map_width, map_height) / 2
 		else:
 			config.map_size = Vector2i(map_width, map_height)
 		config.regions.clear()
@@ -170,7 +177,7 @@ func apply_new_terrain(config: LevelConfigData) -> void:
 	_rng.randomize()
 	_resolve_attack_direction()
 	if hex_mode:
-		config.map_radius = maxi(map_width, map_height) / 2 + 1
+		config.map_radius = maxi(map_width, map_height) / 2
 	else:
 		config.map_size = Vector2i(map_width, map_height)
 	config.regions.clear()
@@ -244,23 +251,53 @@ func _init_maps() -> void:
 		_ramp_dir_map.append(rcol)
 
 # ── Height generation ─────────────────────────────────────────────────────────
-## Blobs are centred anywhere on the map (hill_max_y = map_height - 1).
-## No hard zone height caps — highlands can appear in the lower half.
-## Player spawns are accepted on elevated plateaus with enough connected cells.
+
+const HexMapGenScript = preload("res://scripts/battle/HexMapGenerator.gd")
 
 func _generate_height_map() -> void:
 	if max_elevation <= 0:
 		return
 
+	if hex_mode:
+		_generate_hex_height_map()
+		return
+
+	# ── Iso-mode: concentric blob hills (legacy) ──────────────────────
 	var hill_max_y: int  = map_height - 1
 
 	var baseline: int = maxi(2, (map_width * map_height) / 18)
 	var num_hills: int = maxi(1, int(baseline * hill_density))
-	for _b in range(num_hills):
+	var max_dim: int = maxi(map_width, map_height)
+	var min_spacing: int = maxi(2, int(lerpf(2.0, floorf(max_dim * 0.33), clampf(hill_dispersion, 0.0, 1.0))))
+	var hill_centers: Array[Vector2i] = []
+	for _b in range(num_hills * 5):
+		if hill_centers.size() >= num_hills:
+			break
 		var cx: int    = _rng.randi_range(0, map_width - 1)
 		var cy: int    = _rng.randi_range(0, hill_max_y)
-		var radius: int = _rng.randi_range(2, maxi(2, mini(map_width, map_height) / 3))
+		var candidate := Vector2i(cx, cy)
+		if not _is_valid_cell(candidate):
+			continue
+		var too_close := false
+		for placed: Vector2i in hill_centers:
+			var dq := candidate.x - placed.x
+			var dr := candidate.y - placed.y
+			if hex_mode:
+				if (abs(dq) + abs(dr) + abs(dq + dr)) / 2 <= min_spacing:
+					too_close = true
+					break
+			else:
+				if absi(dq) <= min_spacing and absi(dr) <= min_spacing:
+					too_close = true
+					break
+		if too_close:
+			continue
+		hill_centers.append(candidate)
 		var peak: int  = _rng.randi_range(1, max_elevation)
+		var radius_min: int = int(round(lerpf(2.0, 1.0, clampf(hill_dispersion, 0.0, 1.0))))
+		var radius_max_frac: float = clampf(1.0 - hill_dispersion * 0.7, 0.25, 1.0)
+		var max_radius: int = maxi(radius_min, int(floor(float(mini(map_width, map_height)) / 3.0 * radius_max_frac)))
+		var radius: int = _rng.randi_range(radius_min, max_radius)
 		_apply_hill_blob(cx, cy, radius, peak)
 
 	# Fix pits and concavities produced by overlapping blobs.
@@ -273,13 +310,16 @@ func _generate_height_map() -> void:
 	# these become terrain below the base level (minimum absolute height = -1).
 	if valley_density > 0.0:
 		# Maximum dig depth in relative terms so absolute floor stays at -1.
-		var max_depth: int = base_height + 1  # With base_height=0 → max_depth=1 (pit at -1).
-		var rel_min: int   = -max_depth        # Relative floor: rel_min + base_height = -1.
+		var max_depth: int = base_height + 1
+		var rel_min: int   = -max_depth
 		var num_valleys: int = maxi(1, int(baseline * valley_density))
 		for _b in range(num_valleys):
 			var cx: int    = _rng.randi_range(0, map_width - 1)
 			var cy: int    = _rng.randi_range(0, map_height - 1)
-			var radius: int = _rng.randi_range(2, maxi(2, mini(map_width, map_height) / 3))
+			var radius_min: int = int(round(lerpf(2.0, 1.0, clampf(hill_dispersion, 0.0, 1.0))))
+			var radius_max_frac: float = clampf(1.0 - hill_dispersion * 0.7, 0.25, 1.0)
+			var max_radius: int = maxi(radius_min, int(floor(float(mini(map_width, map_height)) / 3.0 * radius_max_frac)))
+			var radius: int = _rng.randi_range(radius_min, max_radius)
 			var depth: int  = _rng.randi_range(1, max_depth)
 			for dx in range(-radius, radius + 1):
 				for dy in range(-radius, radius + 1):
@@ -293,9 +333,34 @@ func _generate_height_map() -> void:
 					var new_h: int = _height_map[nx][ny] - drop
 					_height_map[nx][ny] = maxi(new_h, rel_min)
 
-	# ── Cliffiness post-processing ───────────────────────────────────────
+	# ── Cliffiness post-processing (iso-mode only) ────────────────────
 	_apply_cliffiness(clampf(cliffiness, 0.0, 1.0))
 	_expand_lonely_highland_cells()
+
+func _generate_hex_height_map() -> void:
+	var hgen := HexMapGenScript.new()
+	hgen.map_radius  = maxi(map_width, map_height) / 2
+	hgen.max_elevation = max_elevation
+	hgen.hill_density  = hill_density
+	# Dispersion → blob strength: high dispersion = weak blobs = scattered.
+	# At disp 0.0 → strength 1.0 (large merged plateaus)
+	# At disp 1.0 → strength 0.3 (tiny isolated specks)
+	hgen.blob_strength = clampf(1.0 - hill_dispersion * 0.7, 0.2, 1.0)
+
+	var data = hgen.generate()
+	var hex_heights: Dictionary = data["height"]
+	var hex_terrain: Dictionary = data["terrain"]
+
+	var mid: int = maxi(map_width, map_height) / 2
+	for hx in hex_heights.keys():
+		var q: int = int(hx.x)
+		var r: int = int(hx.y)
+		var bx: int = q + mid
+		var by: int = r + mid
+		if bx < 0 or bx >= map_width or by < 0 or by >= map_height:
+			continue
+		_height_map[bx][by] = clampi(int(hex_heights[hx]), 0, max_elevation)
+		_terrain_variant_map[bx][by] = String(hex_terrain.get(hx, "plains"))
 
 func _apply_hill_blob(cx: int, cy: int, radius: int, peak: int) -> void:
 	var plateau_radius: int = maxi(1, int(round(float(radius) * 0.45)))
@@ -322,12 +387,22 @@ func _apply_hill_blob(cx: int, cy: int, radius: int, peak: int) -> void:
 				_height_map[nx][ny] = mini(height_value, max_elevation)
 
 func _expand_lonely_highland_cells() -> void:
+	# At high dispersion (>0.8), allow isolated single-cell highlands by skipping expansion.
+	# At low dispersion (<0.2), always expand (current behaviour: minimum feature = pair).
+	# Between 0.2-0.8: gradual transition.
+	var expand_prob: float = clampf(1.0 - hill_dispersion * 1.25, 0.0, 1.0)
+	if expand_prob <= 0.0:
+		return
+
 	var dirs = _dirs()
 	var expansions: Array[Dictionary] = []
 	for x in range(map_width):
 		for y in range(map_height):
 			var h: int = _height_map[x][y]
 			if h <= 0:
+				continue
+
+			if _rng.randf() > expand_prob:
 				continue
 
 			var cell: Vector2i = Vector2i(x, y)
@@ -363,8 +438,10 @@ func _expand_lonely_highland_cells() -> void:
 ## Rule 1 – all 4 valid neighbours strictly higher: raise to min(neighbours), capped at max_elevation.
 ## Rule 2 – exactly 3 neighbours strictly higher: raise one step with smooth_enclosed_chance.
 ## Two passes allow already-raised cells to influence their neighbours.
+## At high hill_dispersion, Rule 2 is scaled down to keep hills separate.
 func _smooth_enclosed_cells() -> void:
 	var dirs = _dirs()
+	var merge_chance: float = smooth_enclosed_chance * clampf(1.0 - hill_dispersion, 0.0, 1.0)
 
 	for _pass in range(2):
 		for x in range(map_width):
@@ -388,7 +465,7 @@ func _smooth_enclosed_cells() -> void:
 				if valid_nb >= 3 and higher_count == valid_nb:
 					# All reachable neighbours strictly higher → raise to their minimum.
 					_height_map[x][y] = mini(min_higher, max_elevation)
-				elif higher_count == 3 and _rng.randf() < smooth_enclosed_chance:
+				elif higher_count == 3 and _rng.randf() < merge_chance:
 					# Exactly 3 neighbours higher → probabilistically raise one step.
 					_height_map[x][y] = mini(h + 1, max_elevation)
 
@@ -469,7 +546,10 @@ func _apply_cliffiness(c: float) -> void:
 	# ── Pass 2: Isolated-cell removal ──────────────────────────────────
 	# A cell is isolated when all its valid neighbours are at h==0.
 	# removal_chance scales from 1.0 (c=0) to 0.0 (c=1).
-	var removal_chance: float = 1.0 - c
+	# Additionally, hill_dispersion reduces removal: at high dispersion, isolated
+	# single-cell highlands are kept even at low cliffiness.
+	var dispersion_factor: float = clampf(1.0 - hill_dispersion, 0.0, 1.0)
+	var removal_chance: float = (1.0 - c) * dispersion_factor
 	if removal_chance > 0.0:
 		for x in range(map_width):
 			for y in range(map_height):
@@ -1207,7 +1287,7 @@ func _is_valid_cell(cell: Vector2i) -> bool:
 		var mid_y: int = map_height / 2
 		var q: int = cell.x - mid_x
 		var r: int = cell.y - mid_y
-		var hradius: int = maxi(map_width, map_height) / 2 + 1
+		var hradius: int = maxi(map_width, map_height) / 2
 		return abs(q) + abs(r) + abs(-q - r) <= hradius * 2
 	return true
 

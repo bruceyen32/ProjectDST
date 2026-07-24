@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://b0waf8cs2o3aq" path="res://scripts/battle/LargeMapTestScene.gd" id="1_scene"]
 [ext_resource type="Script" uid="uid://clg7jcdon01kq" path="res://scripts/battle/BattleManager.gd" id="2_manager"]
 [ext_resource type="Script" uid="uid://5tn56t7txxug" path="res://scripts/battle/IsoGrid.gd" id="3_grid"]
+[ext_resource type="Script" path="res://scripts/battle/HexGrid.gd" id="3_hex"]
 [ext_resource type="Script" uid="uid://ch1mtbhdxty6g" path="res://scripts/battle/GridInputHandler.gd" id="4_input"]
 [ext_resource type="PackedScene" uid="uid://i5dgmuwxmgaa" path="res://scenes/ui/BattleUI.tscn" id="5_ui"]
 [ext_resource type="Script" uid="uid://dqxfw4qx8m82b" path="res://scripts/battle/MapCameraController.gd" id="6_camera"]
@@ -14,7 +15,7 @@ enable_level_edit_mode = true
 [node name="Camera2D" type="Camera2D" parent="." unique_id=2038119269]
 zoom = Vector2(1.2, 1.2)
 script = ExtResource("6_camera")
-grid_path = NodePath("../BattleManager/IsoGrid")
+grid_path = NodePath("../BattleManager/HexGrid")
 
 [node name="GridInputHandler" type="Node2D" parent="." unique_id=1729107139]
 script = ExtResource("4_input")
@@ -22,8 +23,19 @@ script = ExtResource("4_input")
 [node name="BattleManager" type="Node" parent="." unique_id=823877567]
 script = ExtResource("2_manager")
 
+[node name="HexGrid" type="Node2D" parent="BattleManager" unique_id=298374651]
+script = ExtResource("3_hex")
+hex_size = 20
+map_radius = 8
+elevation_step = 14
+
+[node name="TileContainer" type="Node2D" parent="BattleManager/HexGrid" unique_id=384756102]
+
+[node name="HighlightLayer" type="Node2D" parent="BattleManager/HexGrid" unique_id=485930287]
+
 [node name="IsoGrid" type="Node2D" parent="BattleManager" unique_id=111557729]
 script = ExtResource("3_grid")
+visible = false
 
 [node name="TileContainer" type="Node2D" parent="BattleManager/IsoGrid" unique_id=501495500]
 

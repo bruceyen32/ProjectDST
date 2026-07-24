@@ -780,7 +780,10 @@ func _try_damage_collided_wall(cell: Vector2i) -> void:
 	_grid().damage_spawned_wall(cell, dmg)
 
 func _is_unit_adjacent_to_wall(cell: Vector2i) -> bool:
-	for dir in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+	var dirs: Array = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+	if hex_grid != null:
+		dirs = HexGrid.DIRS
+	for dir in dirs:
 		var check = cell + dir
 		if not _grid().is_valid_cell(check):
 			return true

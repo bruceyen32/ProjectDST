@@ -78,6 +78,7 @@ var _rng_surface_checks: Dictionary = {}
 
 var _rng_cluster_input: SpinBox
 var _rng_hill_density_input: SpinBox
+var _rng_hill_dispersion_input: SpinBox
 var _rng_valley_density_input: SpinBox
 var _rng_cliffiness_input: SpinBox
 var _rng_extra_ramp_input: SpinBox

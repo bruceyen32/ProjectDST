@@ -128,6 +128,7 @@ static func configure_generator(scene, gen) -> void:
 	gen.max_elevation    = int(scene._rng_max_elev_input.value)
 	gen.base_height      = int(scene._rng_base_height_input.value)
 	gen.hill_density     = scene._rng_hill_density_input.value / 100.0
+	gen.hill_dispersion   = scene._rng_hill_dispersion_input.value / 100.0
 	gen.valley_density   = scene._rng_valley_density_input.value / 100.0
 	gen.cliffiness       = scene._rng_cliffiness_input.value / 100.0
 	gen.allow_obstacles  = scene._rng_allow_obstacle_check.button_pressed
