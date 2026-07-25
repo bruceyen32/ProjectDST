@@ -31,6 +31,9 @@ static func load_units(csv_path: String) -> Dictionary:
 		var d := UnitData.new()
 		d.unit_name_key = _value_by_name(header, row, "unit_name_key")
 		d.unit_name = _value_by_name(header, row, "fallback_unit_name")
+		d.visual_id = _value_by_name(header, row, "visual_id")
+		if d.visual_id == "":
+			d.visual_id = id
 		d.team = _to_int(_value_by_name(header, row, "team"), 0)
 		d.max_hp = _to_int(_value_by_name(header, row, "max_hp"), 100)
 		d.attack = _to_int(_value_by_name(header, row, "attack"), 20)

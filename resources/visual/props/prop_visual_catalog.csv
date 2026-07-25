@@ -1,0 +1,4 @@
+prop_id,object_type,variant,texture_path,offset,y_sort_offset,blocks_los,footprint_radius
+tree_01,tree,0,,"0,-8",0,0,0
+rock_01,rock,0,,"0,-4",0,0,0
+building_01,building,0,,"0,-12",0,1,0

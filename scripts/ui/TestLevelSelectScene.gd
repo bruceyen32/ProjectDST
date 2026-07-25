@@ -11,21 +11,6 @@ const TEST_LEVELS := [
 		"scene_path": "res://scenes/world/WorldMapScene.tscn",
 	},
 	{
-		"title": "Tutorial 01: Oil and Fire",
-		"description": "Learn how oil ignites into fire and controls enemy movement.",
-		"scene_path": "res://scenes/battle/OilFireTutorialScene.tscn",
-	},
-	{
-		"title": "Tutorial 02: Water and Lightning",
-		"description": "Electrify connected water pools with Thunder Lance to paralyze crossing enemies.",
-		"scene_path": "res://scenes/battle/WaterElectricTutorialScene.tscn",
-	},
-	{
-		"title": "Exam 01: Goblin Camp",
-		"description": "High-pressure battle with elevated archers, oil traps, and water routes.",
-		"scene_path": "res://scenes/battle/GoblinCampExamScene.tscn",
-	},
-	{
 		"title": "[Dev] Random Map Generator",
 		"description": "Editor sandbox for procedural map generation.",
 		"scene_path": "res://scenes/battle/RandomMapTestScene.tscn",

@@ -1,6 +1,8 @@
 class_name HexGrid
 extends Node2D
 
+const TerrainVisualDataLoader = preload("res://scripts/battle/TerrainVisualDataLoader.gd")
+
 @onready var tile_container: Node2D = $TileContainer
 @onready var highlight_layer: Node2D = $HighlightLayer
 
@@ -85,8 +87,36 @@ const COLOR_MOVE_PREVIEW := Color(0.62, 0.82, 1.0, 0.38)
 const COLOR_MOVE_UNREACHABLE := Color(0.0, 0.0, 0.0, 0.3)
 const COLOR_ATTACKABLE_ENEMY := Color(1.0, 0.25, 0.25, 0.45)
 
+# Surface catalog — mirrors IsoGrid's surface support.
+const SURFACE_WATER: Resource = preload("res://resources/surfaces/surface_water.tres")
+const SURFACE_FIRE: Resource = preload("res://resources/surfaces/surface_fire.tres")
+const SURFACE_MUD: Resource = preload("res://resources/surfaces/surface_mud.tres")
+const SURFACE_OIL: Resource = preload("res://resources/surfaces/surface_oil.tres")
+const SURFACE_ICE: Resource = preload("res://resources/surfaces/surface_ice.tres")
+const SURFACE_ELECTRIFIED_WATER: Resource = preload("res://resources/surfaces/surface_electrified_water.tres")
+const SURFACE_STEAM: Resource = preload("res://resources/surfaces/surface_steam.tres")
+const SURFACE_EXPLOSION: Resource = preload("res://resources/surfaces/surface_explosion.tres")
+const SURFACE_HOLY: Resource = preload("res://resources/surfaces/surface_holy.tres")
+var surface_catalog: Dictionary = {}
+
+func _setup_surface_catalog() -> void:
+	_register_surface(SURFACE_WATER)
+	_register_surface(SURFACE_FIRE)
+	_register_surface(SURFACE_MUD)
+	_register_surface(SURFACE_OIL)
+	_register_surface(SURFACE_ICE)
+	_register_surface(SURFACE_ELECTRIFIED_WATER)
+	_register_surface(SURFACE_STEAM)
+	_register_surface(SURFACE_EXPLOSION)
+	_register_surface(SURFACE_HOLY)
+
+func _register_surface(surface: Resource) -> void:
+	if surface != null and "surface_id" in surface:
+		surface_catalog[surface.surface_id] = surface
+
 func _ready() -> void:
 	if not Engine.is_editor_hint():
+		_setup_surface_catalog()
 		if not has_node("TileContainer"):
 			var tc = Node2D.new()
 			tc.name = "TileContainer"
@@ -205,6 +235,13 @@ func is_walkable(hex: Vector2i) -> bool:
 	return true
 
 func _get_base_terrain_color(variant: String, is_even: bool) -> Color:
+	# 優先 terrain visual catalog 的 fallback_color；無資料時用內建色
+	var visual = TerrainVisualDataLoader.find_visual(variant)
+	if visual != null:
+		var c: Color = visual.fallback_color
+		if is_even and visual.use_checker_tint:
+			return c.lightened(0.04)
+		return c
 	match variant:
 		TERRAIN_BRUSH:
 			return Color(0.18, 0.37, 0.20, 1.0)
@@ -237,6 +274,10 @@ func draw_base_map() -> void:
 		var color = _get_base_terrain_color(get_terrain_variant(hex), is_even)
 		if is_obstacle(hex):
 			color = Color(0.55, 0.55, 0.60, 1.0)
+		else:
+			var surface = get_cell_surface_data(hex)
+			if surface != null:
+				color = color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
 		color = color.lightened(h * 0.06)
 
 		var poly = Polygon2D.new()
@@ -286,6 +327,9 @@ func _draw_height_faces() -> void:
 			var face = Polygon2D.new()
 			face.polygon = wall_quad
 			var base_color = _get_base_terrain_color(get_terrain_variant(hex), false)
+			var surface = get_cell_surface_data(hex)
+			if surface != null:
+				base_color = base_color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
 			face.color = base_color.darkened(0.3)
 			var wall_z = _z_tile(hex, h) - 1
 			var n_z = _z_tile(n, nh)
@@ -901,15 +945,27 @@ func get_surface_move_multiplier(cell: Vector2i) -> float:
 
 func get_cell_hover_text(cell: Vector2i) -> String:
 	var lines: Array[String] = []
+	lines.append("Hex: (%d, %d)" % [cell.x, cell.y])
 	lines.append("地形: %s" % get_terrain_variant(cell))
 	lines.append("高度: %d" % get_hex_height(cell))
+	var surf_id: String = get_cell_surface_id(cell)
+	if surf_id != "none" and not surf_id.is_empty():
+		var surf = get_cell_surface_data(cell)
+		if surf != null:
+			lines.append("地表: %s" % surf.surface_id)
+		else:
+			lines.append("地表: %s" % surf_id)
+	if is_obstacle(cell):
+		lines.append("[障礙物]")
 	return "\n".join(lines)
 
 func get_surface_data(surface_id: String):
-	return null
+	if surface_id == "none" or surface_id.is_empty():
+		return null
+	return surface_catalog.get(surface_id, null)
 
 func get_cell_surface_data(cell: Vector2i):
-	return null
+	return get_surface_data(get_cell_surface_id(cell))
 
 # ═══════════════════════════════════════════════════════════════
 #  Temporary blocks

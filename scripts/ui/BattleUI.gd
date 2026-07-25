@@ -760,7 +760,9 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 	if _pinned_preview_unit != null and is_instance_valid(_pinned_preview_unit):
 		if cell != _pinned_preview_unit.grid_pos:
 			return
-	var grid = battle_manager.get_node_or_null("IsoGrid")
+	var grid = battle_manager.get_node_or_null("HexGrid")
+	if grid == null:
+		grid = battle_manager.get_node_or_null("IsoGrid")
 	if grid == null:
 		return
 	var unit = grid.get_unit_on_cell(cell)

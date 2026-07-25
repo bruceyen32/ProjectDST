@@ -123,20 +123,22 @@ static func build_random_enemy_ids(scene, count: int) -> Array[String]:
 	return result
 
 static func configure_generator(scene, gen) -> void:
-	gen.map_width        = int(scene._rng_width_input.value)
-	gen.map_height       = int(scene._rng_height_input.value)
+	gen.hex_mode = true
+	var rad: int = int(scene._rng_hex_radius_input.value)
+	gen.map_width = rad * 2 + 1
+	gen.map_height = rad * 2 + 1
 	gen.max_elevation    = int(scene._rng_max_elev_input.value)
 	gen.base_height      = int(scene._rng_base_height_input.value)
 	gen.hill_density     = scene._rng_hill_density_input.value / 100.0
-	gen.hill_dispersion   = scene._rng_hill_dispersion_input.value / 100.0
-	gen.valley_density   = scene._rng_valley_density_input.value / 100.0
-	gen.cliffiness       = scene._rng_cliffiness_input.value / 100.0
-	gen.allow_obstacles  = scene._rng_allow_obstacle_check.button_pressed
-	gen.obstacle_density = scene._rng_obstacle_density_input.value / 100.0
-	gen.ramp_density     = scene._rng_extra_ramp_input.value / 100.0
+	gen.hill_dispersion  = scene._rng_hill_dispersion_input.value / 100.0
 	gen.surface_coverage = scene._rng_surface_coverage_input.value / 100.0
-	gen.cluster_strength = scene._rng_cluster_input.value / 100.0
-	gen.attack_direction = scene._rng_attack_dir_option.get_selected_id()
+	# Removed/legacy iso params: default-initialise to neutral values.
+	gen.valley_density   = 0.0
+	gen.cliffiness       = 0.0
+	gen.allow_obstacles  = false
+	gen.ramp_density     = 0.0
+	gen.cluster_strength = 0.5  # moderate surface blob clustering
+	gen.attack_direction = 8  # ATTACK_DIR_RANDOM
 	var surfaces: Array[String] = []
 	for surface_id in scene._rng_surface_checks.keys():
 		if scene._rng_surface_checks[surface_id].button_pressed:
@@ -156,12 +158,12 @@ static func generate_terrain_only(scene) -> void:
 	if scene.level_config == null:
 		scene.level_config = LevelConfigData.new()
 	gen.apply_new_terrain(scene.level_config)
+	# Hex mode: apply terrain directly to HexGrid (bypassing LevelConfigRuntime)
+	# matching the proven HexTestScene approach.
+	if gen.hex_mode and scene.hex_grid != null:
+		gen.apply_hex_terrain_direct(scene.hex_grid)
 	if not original_path.is_empty() and scene.level_config.resource_path.is_empty():
 		scene.level_config.take_over_path(original_path)
-	# Re-stamp any recorded prefabs on top of the new terrain.
-	if scene._rng_keep_prefabs_check != null and scene._rng_keep_prefabs_check.button_pressed:
-		for record in scene._placed_prefab_records:
-			scene._paint_prefab_from_record(record)
 	scene._apply_level_and_redraw()
 	scene._center_camera_to_map()
 	scene._refresh_spawn_preview_units()
@@ -174,6 +176,8 @@ static func randomize_surfaces_only(scene) -> void:
 	var gen = scene.RandomMapGeneratorScript.new()
 	configure_generator(scene, gen)
 	gen.apply_new_surfaces(scene.level_config)
+	if gen.hex_mode and scene.hex_grid != null:
+		gen.apply_hex_terrain_direct(scene.hex_grid)
 	scene._apply_level_and_redraw()
 	print("[RNG] Surfaces randomized.")
 
@@ -201,10 +205,9 @@ static func generate_and_apply_random_map(scene) -> void:
 	if not original_path.is_empty():
 		new_config.take_over_path(original_path)
 	scene.level_config = new_config
-	# Re-stamp any recorded prefabs on top of the new terrain.
-	if scene._rng_keep_prefabs_check != null and scene._rng_keep_prefabs_check.button_pressed:
-		for record in scene._placed_prefab_records:
-			scene._paint_prefab_from_record(record)
+	# Hex mode: apply terrain directly to HexGrid (bypassing LevelConfigRuntime).
+	if gen.hex_mode and scene.hex_grid != null:
+		gen.apply_hex_terrain_direct(scene.hex_grid)
 	scene._apply_level_and_redraw()
 	scene._center_camera_to_map()
 	scene._refresh_spawn_preview_units()

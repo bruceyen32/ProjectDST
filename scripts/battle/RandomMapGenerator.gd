@@ -145,10 +145,6 @@ func generate() -> LevelConfigData:
 		attempt += 1
 		_rng.randomize()
 		_resolve_attack_direction()
-		if hex_mode:
-			config.map_radius = maxi(map_width, map_height) / 2
-		else:
-			config.map_size = Vector2i(map_width, map_height)
 		config.regions.clear()
 		config.tiles.clear()
 		config.player_spawns.clear()
@@ -167,19 +163,59 @@ func generate() -> LevelConfigData:
 
 	_assign_surfaces()
 	config.base_height = base_height
+
+	if hex_mode:
+		var mr: int = _get_hex_radius()
+		config.map_radius = mr
+		var region := LevelRegionData.new()
+		region.from_cell = Vector2i(-mr, -mr)
+		region.to_cell = Vector2i(mr, mr)
+		region.terrain_variant = "plains"
+		config.regions.append(region)
+	else:
+		config.map_size = Vector2i(map_width, map_height)
+
 	_write_tiles_to_config(config)
 	_place_spawns(config)
 	return config
 
 ## Rebuild terrain + obstacles only.
 ## Clears all tiles/spawns and writes fresh height/obstacle tiles.
+## Apply generated height + terrain directly to a HexGrid, bypassing LevelConfigData.
+## Mirrors the proven HexTestScene approach: clear -> set_hex_height -> draw.
+func apply_hex_terrain_direct(hex_grid) -> void:
+	if not hex_mode:
+		return
+	var mr: int = _get_hex_radius()
+	hex_grid.clear_map()
+	hex_grid.map_radius = mr
+	hex_grid.elevation_step = 14
+	hex_grid.hex_size = 20
+
+	var mid: int = maxi(map_width, map_height) / 2
+	for x in range(map_width):
+		for y in range(map_height):
+			var q: int = x - mid
+			var r: int = y - mid
+			if not hex_grid.is_valid_hex(Vector2i(q, r)):
+				continue
+			var h: int = _height_map[x][y]
+			var tv: String = _terrain_variant_map[x][y]
+			var hex: Vector2i = Vector2i(q, r)
+			hex_grid.set_hex_height(hex, clampi(h, 0, max_elevation))
+			hex_grid.set_terrain_variant(hex, tv)
+			# Apply surface
+			var surf: String = _surface_map[x][y]
+			if surf != "none" and not surf.is_empty():
+				hex_grid.set_cell_surface(hex, surf)
+			# Obstacles
+			if _tile_type_map[x][y] == LevelTileDataScript.TileType.OBSTACLE:
+				hex_grid.set_obstacle(hex)
+	hex_grid.draw_base_map()
+
 func apply_new_terrain(config: LevelConfigData) -> void:
 	_rng.randomize()
 	_resolve_attack_direction()
-	if hex_mode:
-		config.map_radius = maxi(map_width, map_height) / 2
-	else:
-		config.map_size = Vector2i(map_width, map_height)
 	config.regions.clear()
 	config.tiles.clear()
 	config.player_spawns.clear()
@@ -188,6 +224,18 @@ func apply_new_terrain(config: LevelConfigData) -> void:
 	_generate_height_map()
 	_place_obstacles()
 	config.base_height = base_height
+
+	if hex_mode:
+		var mr: int = _get_hex_radius()
+		config.map_radius = mr
+		var region := LevelRegionData.new()
+		region.from_cell = Vector2i(-mr, -mr)
+		region.to_cell = Vector2i(mr, mr)
+		region.terrain_variant = "plains"
+		config.regions.append(region)
+	else:
+		config.map_size = Vector2i(map_width, map_height)
+
 	_write_tiles_to_config(config)
 	_place_spawns(config)
 
@@ -195,8 +243,9 @@ func apply_new_terrain(config: LevelConfigData) -> void:
 func apply_new_surfaces(config: LevelConfigData) -> void:
 	_rng.randomize()
 	if hex_mode:
-		map_width = config.map_radius * 2
-		map_height = config.map_radius * 2
+		var mr: int = config.map_radius
+		map_width = mr * 2 + 1
+		map_height = mr * 2 + 1
 	else:
 		map_width  = config.map_size.x
 		map_height = config.map_size.y
@@ -253,6 +302,13 @@ func _init_maps() -> void:
 # ── Height generation ─────────────────────────────────────────────────────────
 
 const HexMapGenScript = preload("res://scripts/battle/HexMapGenerator.gd")
+
+## Returns the hex radius that fits in the current map buffer.
+## In hex mode the buffer is a square W×H that maps to axial hex coords via q = x - mid, r = y - mid.
+## Valid hex coordinates must satisfy abs(q)+abs(r)+abs(-q-r) <= 2*radius.
+## The maximum hex q/r that fits in the buffer is (min(W,H)-1)/2.
+func _get_hex_radius() -> int:
+	return maxi(1, (mini(map_width, map_height) - 1) / 2)
 
 func _generate_height_map() -> void:
 	if max_elevation <= 0:
@@ -338,13 +394,11 @@ func _generate_height_map() -> void:
 	_expand_lonely_highland_cells()
 
 func _generate_hex_height_map() -> void:
+	var hex_radius: int = _get_hex_radius()
 	var hgen := HexMapGenScript.new()
-	hgen.map_radius  = maxi(map_width, map_height) / 2
+	hgen.map_radius  = hex_radius
 	hgen.max_elevation = max_elevation
 	hgen.hill_density  = hill_density
-	# Dispersion → blob strength: high dispersion = weak blobs = scattered.
-	# At disp 0.0 → strength 1.0 (large merged plateaus)
-	# At disp 1.0 → strength 0.3 (tiny isolated specks)
 	hgen.blob_strength = clampf(1.0 - hill_dispersion * 0.7, 0.2, 1.0)
 
 	var data = hgen.generate()
@@ -618,15 +672,21 @@ func _place_obstacles() -> void:
 		return
 
 	var dirs = _dirs()
-	var player_zone_y: int = int(map_height * 0.65)
-	var enemy_zone_y: int  = int(map_height * 0.35)
+	# Mid-zone: cells with zone_score between 0.35 and 0.65.
+	# Works for all attack directions and both iso/hex modes.
+	const MID_ZONE_LO: float = 0.35
+	const MID_ZONE_HI: float = 0.65
 
 	# Collect eligible flat cells in the mid zone.
 	var eligible: Array = []
 	for x in range(map_width):
-		for y in range(enemy_zone_y, player_zone_y):
-			if _height_map[x][y] == 0:
-				eligible.append(Vector2i(x, y))
+		for y in range(map_height):
+			if _height_map[x][y] != 0:
+				continue
+			var zs: float = _cell_zone_score(Vector2i(x, y))
+			if zs < MID_ZONE_LO or zs > MID_ZONE_HI:
+				continue
+			eligible.append(Vector2i(x, y))
 
 	var target_count: int = int(eligible.size() * obstacle_density)
 	if target_count <= 0 or eligible.is_empty():
@@ -661,9 +721,10 @@ func _place_obstacles() -> void:
 				if placed >= target_count:
 					break
 				var nb := Vector2i(cur.x + dir.x, cur.y + dir.y)
-				if nb.x < 0 or nb.x >= map_width:
+				if not _is_valid_cell(nb):
 					continue
-				if nb.y < enemy_zone_y or nb.y >= player_zone_y:
+				var zs: float = _cell_zone_score(nb)
+				if zs < MID_ZONE_LO or zs > MID_ZONE_HI:
 					continue
 				if _tile_type_map[nb.x][nb.y] != LevelTileDataScript.TileType.NORMAL:
 					continue
@@ -677,13 +738,21 @@ func _place_obstacles() -> void:
 
 	_fix_blocked_corridors()
 
-## BFS from any passable bottom-row cell.
-## If the top half becomes unreachable, carve the centre column clear.
+## BFS from any passable cell in the player zone.
+## If the enemy zone becomes unreachable, carve a centre corridor to reconnect.
 func _fix_blocked_corridors() -> void:
+	# Find a passable cell in the player zone (zone_score < 0.3).
 	var start := Vector2i(-1, -1)
 	for x in range(map_width):
-		if _tile_type_map[x][map_height - 1] != LevelTileDataScript.TileType.OBSTACLE:
-			start = Vector2i(x, map_height - 1)
+		for y in range(map_height):
+			if _tile_type_map[x][y] == LevelTileDataScript.TileType.OBSTACLE:
+				continue
+			if not _is_valid_cell(Vector2i(x, y)):
+				continue
+			if _cell_zone_score(Vector2i(x, y)) < 0.3:
+				start = Vector2i(x, y)
+				break
+		if start != Vector2i(-1, -1):
 			break
 	if start == Vector2i(-1, -1):
 		return
@@ -696,7 +765,7 @@ func _fix_blocked_corridors() -> void:
 		var dirs = _dirs()
 		for nb_dir in dirs:
 			var nb: Vector2i = cur + nb_dir
-			if nb.x < 0 or nb.x >= map_width or nb.y < 0 or nb.y >= map_height:
+			if not _is_valid_cell(nb):
 				continue
 			if visited.has(nb):
 				continue
@@ -705,18 +774,21 @@ func _fix_blocked_corridors() -> void:
 			visited[nb] = true
 			queue.append(nb)
 
-	var top_reached := false
-	for x in range(map_width):
-		if visited.has(Vector2i(x, 0)):
-			top_reached = true
+	# Check if any cell in the enemy zone (zone_score > 0.7) was reached.
+	var enemy_reached := false
+	for cell in visited.keys():
+		if _cell_zone_score(cell) > 0.7:
+			enemy_reached = true
 			break
 
-	if not top_reached:
+	if not enemy_reached:
+		# Carve the centre column (or hex centre axis) clear.
 		var mid_x: int = map_width / 2
 		for y in range(map_height):
-			_tile_type_map[mid_x][y] = LevelTileDataScript.TileType.NORMAL
-			if _terrain_variant_map[mid_x][y] == "wall":
-				_terrain_variant_map[mid_x][y] = "plains"
+			if _is_valid_cell(Vector2i(mid_x, y)):
+				_tile_type_map[mid_x][y] = LevelTileDataScript.TileType.NORMAL
+				if _terrain_variant_map[mid_x][y] == "wall":
+					_terrain_variant_map[mid_x][y] = "plains"
 
 # ── Ramp placement ────────────────────────────────────────────────────────────
 ## BFS-flood each contiguous island at height h (h > 0).

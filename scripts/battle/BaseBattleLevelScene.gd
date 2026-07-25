@@ -66,24 +66,16 @@ var _editor_playtest_btn: Button
 var _editor_test_exit_quick_btn: Button
 var _editor_is_playtesting: bool = false
 
-# Random-map-generator UI widgets (only created in edit mode).
-var _rng_base_height_input: SpinBox
-var _rng_width_input: SpinBox
-var _rng_height_input: SpinBox
+# Random-map-generator UI widgets (hex-only).
+var _rng_hex_radius_input: SpinBox
 var _rng_max_elev_input: SpinBox
-var _rng_obstacle_density_input: SpinBox
-var _rng_surface_coverage_input: SpinBox
-var _rng_allow_obstacle_check: CheckBox
-var _rng_surface_checks: Dictionary = {}
-
-var _rng_cluster_input: SpinBox
+var _rng_base_height_input: SpinBox
 var _rng_hill_density_input: SpinBox
 var _rng_hill_dispersion_input: SpinBox
-var _rng_valley_density_input: SpinBox
-var _rng_cliffiness_input: SpinBox
-var _rng_extra_ramp_input: SpinBox
-var _rng_attack_dir_option: OptionButton
-var _rng_keep_prefabs_check: CheckBox
+var _rng_blob_strength_input: SpinBox
+var _rng_surface_coverage_input: SpinBox
+var _rng_surface_checks: Dictionary = {}
+var _rng_difficulty_option: OptionButton
 var _rng_difficulty_defs: Array[Dictionary] = []
 var _rng_default_difficulty_idx: int = 1
 
@@ -96,7 +88,6 @@ var _panel_drag_offset: Vector2 = Vector2.ZERO
 
 var _spawn_marker_layer: Node2D
 var _invalid_ramp_layer: Node2D
-var _rng_difficulty_option: OptionButton
 var _show_connectivity_btn: CheckButton
 
 func _grid():
@@ -144,6 +135,8 @@ func _ready() -> void:
 		_ensure_spawn_marker_layer()
 		_setup_level_editor_ui()
 		_refresh_spawn_preview_units()
+		# Auto-generate a random hex map on first entry.
+		call_deferred("_deferred_generate")
 		return
 	elif input_handler != null:
 		input_handler.set_process_unhandled_input(true)
@@ -567,9 +560,16 @@ func _apply_level_and_redraw() -> void:
 	var is_hex = level_config.map_radius > 0
 	if is_hex:
 		if hex_grid == null:
+			var tc := Node2D.new()
+			tc.name = "TileContainer"
+			var hl := Node2D.new()
+			hl.name = "HighlightLayer"
 			hex_grid = preload("res://scripts/battle/HexGrid.gd").new()
 			hex_grid.name = "HexGrid"
+			hex_grid.add_child(tc)
+			hex_grid.add_child(hl)
 			$BattleManager.add_child(hex_grid)
+		hex_grid.visible = true
 		battle_manager.hex_grid = hex_grid
 		GridDepthScript.current_hex_size = hex_grid.hex_size
 		iso_grid.visible = false
@@ -595,6 +595,10 @@ func _spawn_units_from_config() -> void:
 	for spawn in level_config.enemy_spawns:
 		if spawn != null:
 			_spawn_unit_by_id(spawn.unit_id, spawn.cell)
+
+func _deferred_generate() -> void:
+	if enable_level_edit_mode:
+		RandomGenLogicScript.generate_and_apply_random_map(self)
 
 func _refresh_spawn_preview_units() -> void:
 	_ensure_spawn_marker_layer()
@@ -652,7 +656,13 @@ func _update_connectivity_overlay() -> void:
 		return
 	if level_config == null or level_config.player_spawns.is_empty():
 		return
-	var dirs_4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var is_hex: bool = level_config.map_radius > 0
+	var dirs: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, -1), Vector2i(-1, 1),
+	] if is_hex else [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	]
 	var visited: Dictionary = {}
 	var queue: Array = []
 	for spawn in level_config.player_spawns:
@@ -664,7 +674,7 @@ func _update_connectivity_overlay() -> void:
 			queue.append(c)
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
-		for dir in dirs_4:
+		for dir in dirs:
 			var nb: Vector2i = cur + dir
 			if not _grid().is_valid_cell(nb):
 				continue

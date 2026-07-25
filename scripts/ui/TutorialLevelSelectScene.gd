@@ -4,24 +4,6 @@ extends Control
 
 const TUTORIAL_LEVELS := [
 	{
-		"title": "Tutorial 01: Oil and Fire",
-		"description": "Learn how oil ignites into fire and controls enemy movement.",
-		"scene_path": "res://scenes/battle/OilFireTutorialScene.tscn",
-		"enabled": true,
-	},
-	{
-		"title": "Tutorial 02: Water and Lightning",
-		"description": "Electrify connected water pools with Thunder Lance to paralyze crossing enemies.",
-		"scene_path": "res://scenes/battle/WaterElectricTutorialScene.tscn",
-		"enabled": true,
-	},
-	{
-		"title": "Exam 01: Goblin Camp",
-		"description": "High-pressure battle with elevated archers, oil traps, and water routes. Use teleport and elemental combos to break the defense.",
-		"scene_path": "res://scenes/battle/GoblinCampExamScene.tscn",
-		"enabled": true,
-	},
-	{
 		"title": "[Dev] Random Map Generator",
 		"description": "Sandbox scene for testing procedural map generation. Adjust size, tile types, and surfaces, then click Generate Random Map. Save Config to keep the result.",
 		"scene_path": "res://scenes/battle/RandomMapTestScene.tscn",

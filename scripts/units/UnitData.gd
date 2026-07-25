@@ -6,6 +6,7 @@ extends Resource
 
 const GameText = preload("res://scripts/localization/GameText.gd")
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
+const UnitVisualDataLoader = preload("res://scripts/units/UnitVisualDataLoader.gd")
 
 # 攻擊軌跡類型
 enum AttackTrajectory {
@@ -17,6 +18,8 @@ enum AttackTrajectory {
 @export var unit_name: String = "Unknown"
 @export var unit_name_key: String = "unit.unknown.name"
 @export var team: int = 0                   # 0 = 玩家方，1 = 敵方
+## 對應 resources/visual/units/unit_visual_catalog.csv 的 visual_id；空 = 嘗試 unit 同名或膠囊 fallback
+@export var visual_id: String = ""
 
 # ── 戰鬥核心屬性 ──────────────────────────────────────────────
 @export_group("Combat Stats")
@@ -119,6 +122,14 @@ func get_effective_skills() -> Array:
 
 func get_display_name() -> String:
 	return GameText.text(unit_name_key, unit_name)
+
+
+## 解析單位視覺資料；無 catalog 時回傳 null（BattleUnit 維持膠囊 fallback）
+func get_visual_data() -> UnitVisualData:
+	var key := visual_id.strip_edges()
+	if key == "":
+		return null
+	return UnitVisualDataLoader.find_visual(key)
 
 # ── 私有輔助 ──────────────────────────────────────────────────
 
