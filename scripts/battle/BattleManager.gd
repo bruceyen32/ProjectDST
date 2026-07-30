@@ -92,6 +92,9 @@ var _rogue_poison_edge_rounds_by_unit: Dictionary = _status_state.rogue_poison_e
 var _team_passive_ids: Array[String] = []
 var _skill_runtime_context: Dictionary = {}
 
+## 技能測試模式：敵人全滅時不觸發戰鬥結束，而是交由外部自動重生。
+var skill_test_mode: bool = false
+
 const PASSIVE_SHOVE_STAGGER := "passive_shove_stagger"
 const PASSIVE_SHOVE_EXTENSION := "passive_shove_extension"
 const PASSIVE_SHOCKWAVE := "passive_shockwave"
@@ -865,7 +868,7 @@ func _on_unit_died(unit) -> void:
 	if not players_alive:
 		_enter_state(BattleState.BATTLE_END)
 		EventBus.battle_ended.emit("enemy")
-	elif not enemies_alive:
+	elif not enemies_alive and not skill_test_mode:
 		_enter_state(BattleState.BATTLE_END)
 		EventBus.battle_ended.emit("player")
 func _refresh_team_passives_from_run_state() -> void:

@@ -59,8 +59,13 @@ static func _load_all(csv_path: String) -> Dictionary:
 		v.visual_id = id
 		v.facing_mode = _parse_facing(_col(header, row, "facing_mode"))
 		v.sprite_offset = _parse_vec2(_col(header, row, "sprite_offset"), Vector2(0, -16))
+		v.sprite_scale = _parse_vec2(_col(header, row, "sprite_scale"), Vector2(1.0, 1.0))
 		v.body_height_px = _to_float(_col(header, row, "body_height_px"), 36.0)
 		v.shadow_offset = _parse_vec2(_col(header, row, "shadow_offset"), Vector2.ZERO)
+		v.battle_spritesheet_hframes = _to_int(_col(header, row, "battle_spritesheet_hframes"), 0)
+		v.battle_spritesheet_vframes = _to_int(_col(header, row, "battle_spritesheet_vframes"), 1)
+		v.frame_offsets = _parse_vec2_array(_col(header, row, "frame_offsets"))
+		v.dir_row_indices = _parse_int_array(_col(header, row, "dir_row_indices"))
 		v.battle_texture_path = _col(header, row, "battle_texture_path")
 		v.battle_sprite_frames_path = _col(header, row, "battle_sprite_frames_path")
 		v.portrait_path = _col(header, row, "portrait_path")
@@ -92,11 +97,44 @@ static func _parse_vec2(text: String, fallback: Vector2) -> Vector2:
 	return Vector2(_to_float(parts[0], fallback.x), _to_float(parts[1], fallback.y))
 
 
+static func _parse_vec2_array(text: String) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var t := text.strip_edges()
+	if t == "":
+		return out
+	for token in t.split("|", false):
+		var pair := token.strip_edges()
+		if pair == "":
+			out.append(Vector2.ZERO)
+		else:
+			out.append(_parse_vec2(pair, Vector2.ZERO))
+	return out
+
+
+static func _parse_int_array(text: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var t := text.strip_edges()
+	if t == "":
+		return out
+	for token in t.split(",", false):
+		var val := token.strip_edges()
+		if val != "" and val.is_valid_int():
+			out.append(int(val))
+	return out
+
+
 static func _to_float(text: String, fallback: float) -> float:
 	var t := text.strip_edges()
 	if t == "" or not t.is_valid_float():
 		return fallback
 	return float(t)
+
+
+static func _to_int(text: String, fallback: int) -> int:
+	var t := text.strip_edges()
+	if t == "" or not t.is_valid_int():
+		return fallback
+	return int(t)
 
 
 static func _col(header: Array, row: Array, name: String) -> String:

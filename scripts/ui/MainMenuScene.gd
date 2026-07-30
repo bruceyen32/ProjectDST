@@ -6,6 +6,7 @@ const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
 const WORLD_NODE_MAP_TEST_SCENE := "res://scenes/world/TownScene.tscn"
 const ROGUELITE_MODE_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
 const LEVEL_EDITOR_SCENE := "res://scenes/ui/LevelSelectEditorScene.tscn"
+const SKILL_TEST_SCENE := "res://scenes/battle/SkillTestBattleScene.tscn"
 
 func _ready() -> void:
 	_build_ui()
@@ -61,6 +62,7 @@ func _build_ui() -> void:
 	menu_list.add_child(_make_menu_button(GameText.text("menu.roguelite.title", "Roguelite Expedition"), true, GameText.text("menu.roguelite.desc", "Prepare in the mad wizard's magical staging space, then challenge branching tower routes with post-battle draft and wipe rerolls."), _open_roguelite_mode))
 	menu_list.add_child(_make_menu_button("World Narrative Test", true, "Enter town, then depart to world node-map exploration flow.", _open_world_narrative_test))
 	menu_list.add_child(_make_menu_button("Test Levels", true, "Tutorials and random battle mode.", _open_test_levels))
+	menu_list.add_child(_make_menu_button("Skill Test Lab", true, "Dedicated skill testing arena. Pick heroes and enemies with no victory condition — enemies respawn automatically.", _open_skill_test))
 	menu_list.add_child(_make_menu_button("Map Editor", true, "Create and edit battle Maps with terrain, obstacles, and unit spawns.", _open_map_editor))
 	menu_list.add_child(_make_menu_button("Credits", false, "Placeholder entry for future menu expansion."))
 
@@ -96,6 +98,11 @@ func _open_test_levels() -> void:
 	var error := get_tree().change_scene_to_file(TEST_LEVEL_MENU_SCENE)
 	if error != OK:
 		push_error("Failed to change scene to %s (error %d)" % [TEST_LEVEL_MENU_SCENE, error])
+
+func _open_skill_test() -> void:
+	var error := get_tree().change_scene_to_file(SKILL_TEST_SCENE)
+	if error != OK:
+		push_error("Failed to change scene to %s (error %d)" % [SKILL_TEST_SCENE, error])
 
 func _open_map_editor() -> void:
 	var error := get_tree().change_scene_to_file(LEVEL_EDITOR_SCENE)

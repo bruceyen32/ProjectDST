@@ -1,5 +1,5 @@
-visual_id,facing_mode,sprite_offset,body_height_px,shadow_offset,battle_texture_path,battle_sprite_frames_path,portrait_path,dialogue_portrait_path,ui_icon_path
-player_eir,six_dir,"0,-16",36,"0,0",,,,,
+visual_id,facing_mode,sprite_offset,sprite_scale,body_height_px,shadow_offset,frame_offsets,dir_row_indices,battle_spritesheet_hframes,battle_spritesheet_vframes,battle_texture_path,battle_sprite_frames_path,portrait_path,dialogue_portrait_path,ui_icon_path
+player_eir,six_dir,"0,-16","0.5,0.5",48,"0,0",,"1,2,3,5,6,7",8,8,res://assets/units/player_eir/battle/player_eir_battle_idle_8dir.png,,,,
 player_lena,six_dir,"0,-16",36,"0,0",,,,,
 player_kade,six_dir,"0,-16",36,"0,0",,,,,
 player_sister_lyra,six_dir,"0,-16",36,"0,0",,,,,

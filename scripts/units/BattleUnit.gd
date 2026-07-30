@@ -8,6 +8,7 @@ extends Node2D
 
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 const EnemyAIFactory = preload("res://scripts/battle/enemies/EnemyAIFactory.gd")
+const HexGrid = preload("res://scripts/battle/HexGrid.gd")
 
 # ?? ?????????????????????????????????????????????????????
 @export var data: Resource  # UnitData
@@ -41,6 +42,8 @@ var _wet_icon_label: Label = null
 var _body_polygon: Polygon2D = null
 var _facing_indicator: Polygon2D = null
 var _enemy_ai_node: Node = null
+var _visual_data: UnitVisualData = null
+var _using_visual_sprite: bool = false
 
 # ?????????????????????????????????????????????????????????????
 func _ready() -> void:
@@ -69,6 +72,10 @@ func _initialize_from_data() -> void:
 	# 戰鬥開始時先給基礎 AP，等同 ap_per_turn
 	current_ap = min(data.ap_per_turn, data.max_ap)
 	_is_first_turn = true
+	# 載入視覺資料（若有 catalog）
+	_visual_data = data.get_visual_data()
+	if _visual_data != null and _visual_data.has_battle_visual():
+		_using_visual_sprite = true
 	if unit_name_label:
 		unit_name_label.text = data.get_display_name()
 		unit_name_label.add_theme_font_size_override("font_size", 10)
@@ -93,7 +100,64 @@ func set_facing_dir(dir: Vector2i) -> void:
 	facing_dir = Vector2i(sign(dir.x), sign(dir.y))
 	if hex_mode:
 		facing_dir = HexGrid.snap_to_hex_dir(facing_dir)
+	_update_sprite_facing()
 	_update_facing_indicator()
+
+
+## 依 facing_dir 更新 sprite 的 spritesheet 幀或 flip
+func _update_sprite_facing() -> void:
+	if not _using_visual_sprite or _visual_data == null or sprite == null:
+		return
+	var vd: UnitVisualData = _visual_data
+	if vd.battle_texture == null:
+		return
+	var dir_idx := _dir_to_sprite_frame(facing_dir, vd.facing_mode)
+	var row: int = vd.get_dir_row_index(dir_idx)
+	sprite.texture = vd.battle_texture
+	if vd.battle_spritesheet_hframes > 0:
+		var hf: int = vd.battle_spritesheet_hframes
+		var vf: int = maxi(1, vd.battle_spritesheet_vframes)
+		# 第 0 欄 = idle; 後續欄位可由動畫系統覆蓋
+		var grid_idx: int = row * hf + 0
+		var total_frames: int = hf * vf
+		sprite.region_enabled = true
+		sprite.region_rect = vd.get_frame_rect(grid_idx % total_frames)
+		sprite.flip_h = false
+	else:
+		sprite.region_enabled = false
+		sprite.flip_h = _should_flip(facing_dir, vd.facing_mode)
+	sprite.position = vd.sprite_offset + vd.get_frame_offset(dir_idx)
+	sprite.scale = vd.sprite_scale
+
+
+## Hex Delta 到 spritesheet 幀索引（與 HexGrid.DIRS 順序對齊）
+func _dir_to_sprite_frame(dir: Vector2i, mode: UnitVisualData.FacingMode) -> int:
+	match mode:
+		UnitVisualData.FacingMode.THREE_DIR_FLIP:
+			# 存 3 向：E, SE, NE；其餘 flip
+			if dir == Vector2i(-1, 0) or dir == Vector2i(1, 0):
+				return 0  # W/E → E frame
+			if dir == Vector2i(0, 1) or dir == Vector2i(-1, 1):
+				return 1  # SE/SW → SE frame
+			return 2  # NE/NW → NE frame
+		UnitVisualData.FacingMode.FLIP_X_ONLY:
+			return 0
+		_:
+			# SIX_DIR: 直接取 DIRS 索引
+			for i in range(HexGrid.DIRS.size()):
+				if HexGrid.DIRS[i] == dir:
+					return i
+			return 0
+
+
+func _should_flip(dir: Vector2i, mode: UnitVisualData.FacingMode) -> bool:
+	match mode:
+		UnitVisualData.FacingMode.THREE_DIR_FLIP:
+			return dir.x < 0
+		UnitVisualData.FacingMode.FLIP_X_ONLY:
+			return dir.x < 0
+		_:
+			return false
 
 func face_towards_cell(cell: Vector2i) -> void:
 	var delta: Vector2i = cell - grid_pos
@@ -425,8 +489,32 @@ func apply_paralysis(ap_penalty: int = 1) -> bool:
 func has_wet_status() -> bool:
 	return wet_rounds > 0
 
+
+## 依職業／敵我回傳膠囊暫代色（有真實 sprite 的單位不會用到）
+func _get_capsule_color() -> Color:
+	if data == null or data.team != 0:
+		return Color(1.0, 0.45, 0.2)  # 敵方橘
+	match data.class_id.strip_edges().to_lower():
+		"warrior":
+			return Color(0.30, 0.55, 1.0)   # 藍
+		"mage":
+			return Color(0.60, 0.30, 0.90)   # 紫
+		"rogue":
+			return Color(0.20, 0.58, 0.45)   # 翠綠
+		"cleric":
+			return Color(0.92, 0.82, 0.45)   # 金
+		_:
+			return Color(0.30, 0.55, 1.0)   # 預設藍
+
+
 ## 建立膠囊型暫代外形（含邊框、主體、光澤層）
 func _setup_body_shape() -> void:
+	if _using_visual_sprite and _visual_data != null:
+		# 使用真實 sprite 替代膠囊
+		if sprite:
+			sprite.visible = true
+			sprite.position = _visual_data.sprite_offset
+		return
 	if sprite:
 		sprite.visible = false
 	for n in ["BodyOutline", "BodyMain", "BodyShine"]:
@@ -434,7 +522,7 @@ func _setup_body_shape() -> void:
 		if old:
 			old.queue_free()
 
-	var team_color := Color(0.3, 0.55, 1.0) if data.team == 0 else Color(1.0, 0.45, 0.2)
+	var team_color := _get_capsule_color()
 
 	var outline := Polygon2D.new()
 	outline.name = "BodyOutline"
