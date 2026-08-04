@@ -251,6 +251,7 @@ static func load_skill_rows(csv_path: String) -> Dictionary:
 			"ignore_line_of_sight": _to_bool(_value_by_name(header, row, "ignore_line_of_sight"), false),
 			"surface_effect":      _value_by_name(header, row, "surface_effect"),
 			"surface_effect_when_hit": _value_by_name(header, row, "surface_effect_when_hit"),
+			"implementation_status": _parse_implementation_status(_value_by_name(header, row, "implementation_status")),
 		}
 
 	return result
@@ -270,6 +271,7 @@ static func _apply_row(skill: SkillData, row: Dictionary) -> void:
 	skill.ignore_line_of_sight  = bool(row.get("ignore_line_of_sight", skill.ignore_line_of_sight))
 	skill.surface_effect      = String(row.get("surface_effect", skill.surface_effect))
 	skill.surface_effect_when_hit = String(row.get("surface_effect_when_hit", skill.surface_effect_when_hit))
+	skill.implementation_status   = int(row.get("implementation_status", skill.implementation_status)) as SkillData.ImplementationStatus
 
 static func _parse_effect_pattern(text: String) -> int:
 	match text.strip_edges().to_lower():
@@ -334,3 +336,10 @@ static func _to_bool(text: String, fallback: bool) -> bool:
 			return false
 		_:
 			return fallback
+
+static func _parse_implementation_status(text: String) -> SkillData.ImplementationStatus:
+	match text.strip_edges().to_lower():
+		"partial", "1":  return SkillData.ImplementationStatus.PARTIAL
+		"stub", "2":     return SkillData.ImplementationStatus.STUB
+		"deprecated", "3": return SkillData.ImplementationStatus.DEPRECATED
+		_:               return SkillData.ImplementationStatus.COMPLETE

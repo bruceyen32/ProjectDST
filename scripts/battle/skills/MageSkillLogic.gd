@@ -8,11 +8,8 @@ const SurfaceSystem = preload("res://scripts/battle/SurfaceSystem.gd")
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
 
-const SKILL_MAGE_STEAM_VEIL := "skill.mage_steam_veil.name"
 const SKILL_MAGE_TEMPEST_DROP := "skill.mage_tempest_drop.name"
-const SKILL_MAGE_ICE_BRIDGE := "skill.mage_ice_bridge.name"
 const SKILL_MAGE_DELAYED_DETONATION := "skill.mage_delayed_detonation.name"
-const SKILL_MAGE_PHASE_MORTAR := "skill.mage_phase_mortar.name"
 const SKILL_MAGE_TELEPORT := "skill.mage_teleport.name"
 const SKILL_MAGE_FIREBALL := "skill.mage_fireball.name"
 const SKILL_MAGE_THUNDER_LANCE := "skill.mage_thunder_lance.name"
@@ -35,12 +32,6 @@ static func execute_pre_damage(manager, caster, skill, target_cell: Vector2i, af
 			_grid(manager).draw_base_map()
 
 static func execute(manager, caster, skill, target_cell: Vector2i) -> bool:
-	if _is_skill_key(skill, SKILL_MAGE_STEAM_VEIL):
-		await _execute_steam_veil(manager, caster, skill, target_cell)
-		return true
-	if _is_skill_key(skill, SKILL_MAGE_ICE_BRIDGE):
-		await _execute_ice_bridge(manager, caster, skill, target_cell)
-		return true
 	if _is_skill_key(skill, SKILL_MAGE_DELAYED_DETONATION):
 		await _execute_delayed_detonation(manager, caster, skill, target_cell)
 		return true
@@ -90,37 +81,6 @@ static func clear_unit_state(manager, unit) -> void:
 		var marker: Dictionary = manager._delayed_detonation_markers[cell] as Dictionary
 		if int(marker.get("caster_id", 0)) == unit_id:
 			manager._delayed_detonation_markers.erase(cell)
-
-static func _execute_steam_veil(manager, caster, skill, target_cell: Vector2i) -> void:
-	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
-		return
-	if not _grid(manager).is_valid_cell(target_cell):
-		return
-	var affected_cells: Array = TargetingSystem.get_skill_affected_cells(manager, caster, skill, target_cell)
-	var duration_rounds: int = manager._get_mage_tuning_int("steam_veil", "duration_rounds", 2)
-	for cell in affected_cells:
-		if not _grid(manager).is_valid_cell(cell):
-			continue
-		_grid(manager).set_cell_surface(cell, "steam", true, duration_rounds)
-	_grid(manager).draw_base_map()
-	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
-	await manager.get_tree().create_timer(0.2).timeout
-
-static func _execute_ice_bridge(manager, caster, skill, target_cell: Vector2i) -> void:
-	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
-		return
-	if not _grid(manager).is_valid_cell(target_cell):
-		return
-	var affected_cells: Array = TargetingSystem.get_line_skill_cells(manager, caster.grid_pos, target_cell, manager._get_effective_skill_range(skill))
-	if affected_cells.is_empty():
-		return
-	for cell in affected_cells:
-		if not _grid(manager).is_valid_cell(cell):
-			continue
-		_grid(manager).set_cell_surface(cell, "ice")
-	_grid(manager).draw_base_map()
-	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
-	await manager.get_tree().create_timer(0.2).timeout
 
 static func _execute_delayed_detonation(manager, caster, skill, target_cell: Vector2i) -> void:
 	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
@@ -192,13 +152,6 @@ static func _apply_on_hit_status(manager, skill, target) -> void:
 		_apply_shocked(manager, target, manager._get_mage_tuning_int("thunder_lance", "shock_rounds", 2))
 	if _is_skill_key(skill, SKILL_MAGE_TEMPEST_DROP):
 		_apply_shocked(manager, target, manager._get_mage_tuning_int("tempest_drop", "shock_rounds", 2))
-	if not _is_skill_key(skill, SKILL_MAGE_PHASE_MORTAR):
-		return
-	var rounds: int = manager._get_mage_tuning_int("phase_mortar", "armor_break_rounds", 2)
-	if rounds <= 0:
-		return
-	StatusSystem.apply_status_rounds(manager._armor_break_rounds_by_unit, target, rounds)
-	target.show_status_text(GameText.text("battle.status.armor_break", "Armor Break"), Color(1.0, 0.7, 0.35, 1.0))
 
 static func _is_cell_valid_for_delayed_detonation(manager, cell: Vector2i) -> bool:
 	if not _grid(manager).is_valid_cell(cell):

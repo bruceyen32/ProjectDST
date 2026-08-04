@@ -1,6 +1,19 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfacePaintModule.gd" id="2"]
+
+[sub_resource type="Resource" id="sub_surface_steam"]
+script = ExtResource("2")
+module_id = "surface_steam_veil"
+display_name = "Steam Veil Surface"
+enabled = true
+execution_order = 0
+surface_id = "steam"
+duration_rounds = 2
+empty_cells_only = false
+no_surface_only = false
+owner_team = -1
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +34,4 @@ can_target_empty_cell = true
 ignore_line_of_sight = false
 surface_effect = "steam"
 surface_effect_when_hit = ""
+effects = [SubResource("sub_surface_steam")]

@@ -11,7 +11,6 @@ const SKILL_WARRIOR_IRON_PIN := "skill.warrior_iron_pin.name"
 const SKILL_WARRIOR_WALL_SENTENCE := "skill.warrior_wall_sentence.name"
 const SKILL_WARRIOR_SHIELD_STEP := "skill.warrior_shield_step.name"
 const SKILL_WARRIOR_SEISMIC_GUARD := "skill.warrior_seismic_guard.name"
-const SKILL_WARRIOR_WALL_RAISE := "skill.warrior_wall_raise.name"
 const SKILL_WARRIOR_BREACH_HOOK := "skill.warrior_breach_hook.name"
 
 ## 在通用傷害迴圈中判斷是否跳過這個目標
@@ -26,9 +25,6 @@ static func execute(manager, caster, skill, target_cell: Vector2i) -> bool:
 		return true
 	if _is_skill_key(skill, SKILL_WARRIOR_BREACH_HOOK):
 		await _execute_breach_hook(manager, caster, skill, target_cell)
-		return true
-	if _is_skill_key(skill, SKILL_WARRIOR_WALL_RAISE):
-		await _execute_wall_raise(manager, caster, skill, target_cell)
 		return true
 	if _is_skill_key(skill, SKILL_WARRIOR_SEISMIC_GUARD):
 		StatusSystem.apply_status_rounds(manager._counter_rounds_by_unit, caster, 1)
@@ -57,10 +53,6 @@ static func apply_on_hit_status(manager, _caster, skill, target) -> void:
 		target.show_status_text(GameText.text("battle.status.stun", "Stun"), Color(1.0, 0.93, 0.52, 1.0))
 
 static func filter_targetable_cells(manager, caster, skill, cells: Array) -> Array:
-	if _is_skill_key(skill, SKILL_WARRIOR_WALL_RAISE):
-		return cells.filter(func(cell):
-			return _grid(manager).is_valid_cell(cell) and not _grid(manager).is_obstacle_cell(cell) and _grid(manager).get_unit_on_cell(cell) == null
-		)
 	if _is_skill_key(skill, SKILL_WARRIOR_WALL_SENTENCE):
 		return cells.filter(func(cell):
 			var target = _grid(manager).get_unit_on_cell(cell)
@@ -94,22 +86,6 @@ static func _execute_phalanx_exchange(manager, caster, skill, target_cell: Vecto
 	manager._damage_transfer_target_by_guardian[caster.get_instance_id()] = target.get_instance_id()
 	StatusSystem.apply_status_rounds(manager._damage_transfer_rounds_by_guardian, caster, 1)
 	target.show_status_text(GameText.text("battle.status.link", "Linked"), Color(0.75, 0.92, 1.0, 1.0))
-	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
-	await manager.get_tree().create_timer(0.2).timeout
-
-static func _execute_wall_raise(manager, caster, skill, target_cell: Vector2i) -> void:
-	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
-		return
-	if not _grid(manager).is_valid_cell(target_cell):
-		return
-	if _grid(manager).is_obstacle_cell(target_cell):
-		return
-	if _grid(manager).get_unit_on_cell(target_cell) != null:
-		return
-	var wall_hp: int = manager._get_warrior_tuning_int("wall_raise", "wall_hp", 2)
-	var wall_rounds: int = manager._get_warrior_tuning_int("wall_raise", "duration_rounds", 3)
-	_grid(manager).set_spawned_wall(target_cell, wall_hp, wall_rounds)
-	_grid(manager).draw_base_map()
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])
 	await manager.get_tree().create_timer(0.2).timeout
 

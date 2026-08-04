@@ -1,6 +1,41 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/HealModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ApCooldownModule.gd" id="3"]
+
+[sub_resource type="Resource" id="sub_heal_clockwork"]
+script = ExtResource("2")
+module_id = "heal_clockwork"
+display_name = "Clockwork Benediction Heal"
+enabled = true
+execution_order = 0
+use_skill_values = true
+base_heal = 0
+heal_multiplier = 0.0
+single_target_only = false
+apply_guard = false
+guard_rounds = 0
+guard_dict_key = "_guard_rounds_by_unit"
+guard_text_key = "battle.status.guard"
+guard_text_color = Color(0.62, 0.87, 1, 1)
+apply_death_ward = false
+death_ward_rounds = 0
+death_ward_dict_key = "_death_ward_rounds_by_unit"
+death_ward_text_key = "skill.tag.death_ward"
+death_ward_text_color = Color(1, 0.96, 0.65, 1)
+
+[sub_resource type="Resource" id="sub_cd_clockwork"]
+script = ExtResource("3")
+module_id = "cd_reduction"
+display_name = "CD Reduction"
+enabled = true
+execution_order = 1
+operation = 2
+amount = 1
+target_selector = 2
+target_ally = true
+max_targets = 2
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +56,4 @@ can_target_empty_cell = true
 ignore_line_of_sight = false
 surface_effect = ""
 surface_effect_when_hit = ""
+effects = [SubResource("sub_heal_clockwork"), SubResource("sub_cd_clockwork")]

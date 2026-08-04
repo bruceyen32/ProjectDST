@@ -1,6 +1,39 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ApplyStatusModule.gd" id="3"]
+
+[sub_resource type="Resource" id="sub_damage_mortar"]
+script = ExtResource("2")
+module_id = "damage_mortar"
+display_name = "Phase Mortar Damage"
+enabled = true
+execution_order = 0
+use_skill_values = true
+base_damage = 0
+damage_multiplier = 0.0
+auto_knockback = false
+knockback_force = 0
+surface_effect_when_hit = ""
+play_projectile = false
+projectile_color = Color(1, 1, 1, 1)
+projectile_speed = 800.0
+knockback_first_only = true
+
+[sub_resource type="Resource" id="sub_status_mortar"]
+script = ExtResource("3")
+module_id = "status_armor_break"
+display_name = "Armor Break Status"
+enabled = true
+execution_order = 1
+status_id = "_armor_break_rounds_by_unit"
+rounds = 2
+target_selector = 2
+target_enemy = true
+status_text_key = "battle.status.armor_break"
+status_text_color = Color(1, 0.7, 0.35, 1)
+interrupt_target = false
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +54,4 @@ can_target_empty_cell = true
 ignore_line_of_sight = true
 surface_effect = ""
 surface_effect_when_hit = ""
+effects = [SubResource("sub_damage_mortar"), SubResource("sub_status_mortar")]

@@ -1,6 +1,19 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ApCooldownModule.gd" id="2"]
+
+[sub_resource type="Resource" id="sub_ap_tithe"]
+script = ExtResource("2")
+module_id = "ap_tithe"
+display_name = "AP Tithe"
+enabled = true
+execution_order = 0
+operation = 0
+amount = 1
+target_selector = 1
+target_ally = true
+max_targets = 0
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +34,4 @@ can_target_empty_cell = false
 ignore_line_of_sight = false
 surface_effect = ""
 surface_effect_when_hit = ""
+effects = [SubResource("sub_ap_tithe")]

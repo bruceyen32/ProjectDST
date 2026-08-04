@@ -6,6 +6,14 @@ extends Resource
 
 const GameText = preload("res://scripts/localization/GameText.gd")
 
+## 技能實作完成度標記，用於模組管線防護與企劃可見性。
+enum ImplementationStatus {
+	COMPLETE = 0,   # 完整實裝，可安全切換至模組管線
+	PARTIAL  = 1,   # 部分實裝，缺功能或邊界處理不完整
+	STUB     = 2,   # 佔位定義，無實際可執行內容
+	DEPRECATED = 3,  # 已棄用，保留定義僅供向後相容
+}
+
 enum TargetType {
 	SINGLE_ENEMY,    # 單體敵人
 	SINGLE_ALLY,     # 單體友方
@@ -39,6 +47,15 @@ enum TrajectoryType {
 @export var description: String = ""
 @export var description_key: String = "skill.attack.desc"
 @export var icon: Texture2D
+
+# ── 實作狀態 ──────────────────────────────────────────────────
+## 標記此技能的實作完成度；非 COMPLETE 時模組管線自動降級回職業 Logic。
+@export var implementation_status: ImplementationStatus = ImplementationStatus.COMPLETE
+
+# ── 模組化效果鏈 ──────────────────────────────────────────────
+## 有序的技能效果模組陣列。若為空則沿用傳統職業 Logic（SkillExecutor）。
+## 非空時 SkillRuntimeBuilder 依序呼叫每個模組的對應生命週期 hook。
+@export var effects: Array = []
 
 # ── 行動點數消耗（對應 GDD 3.1）──────────────────────────────
 @export_group("AP Cost")
