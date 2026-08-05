@@ -125,7 +125,7 @@ func _spawn_party_units() -> void:
 		_party_units.append(unit)
 
 	for unit in _party_units:
-		if String(unit.get_meta("camp_unit_id", "")) == "player_eir":
+		if String(unit.get_meta("camp_unit_id", "")) == "player_warrior":
 			_player_unit = unit
 			break
 
@@ -680,7 +680,7 @@ func _seed_test_equipment_setup() -> void:
 		# Assign by role using the new 10-slot layout.
 		var unit_id := String(unit.get_meta("camp_unit_id", ""))
 		match unit_id:
-			"player_eir":
+			"player_warrior":
 				inv.force_equip("iron_helm", EquipmentData.EquipType.HEAD)
 				inv.force_equip("chainmail", EquipmentData.EquipType.BODY)
 				inv.force_equip("war_gauntlets", EquipmentData.EquipType.HANDS)
@@ -690,7 +690,7 @@ func _seed_test_equipment_setup() -> void:
 				inv.force_equip("bronze_ring", EquipmentData.EquipType.RING_1)
 				inv.force_equip("silver_ring", EquipmentData.EquipType.RING_2)
 				inv.force_equip("warded_cloak", EquipmentData.EquipType.CLOAK)
-			"player_lena":
+			"player_mage":
 				inv.force_equip("sage_hood", EquipmentData.EquipType.HEAD)
 				inv.force_equip("mages_robe", EquipmentData.EquipType.BODY)
 				inv.force_equip("pilgrim_gloves", EquipmentData.EquipType.HANDS)
@@ -701,7 +701,7 @@ func _seed_test_equipment_setup() -> void:
 				inv.force_equip("bronze_ring", EquipmentData.EquipType.RING_1)
 				inv.force_equip("silver_ring", EquipmentData.EquipType.RING_2)
 				inv.force_equip("warded_cloak", EquipmentData.EquipType.CLOAK)
-			"player_sister_lyra":
+			"player_cleric":
 				inv.force_equip("sage_hood", EquipmentData.EquipType.HEAD)
 				inv.force_equip("mages_robe", EquipmentData.EquipType.BODY)
 				inv.force_equip("pilgrim_gloves", EquipmentData.EquipType.HANDS)
@@ -712,7 +712,7 @@ func _seed_test_equipment_setup() -> void:
 				inv.force_equip("bronze_ring", EquipmentData.EquipType.RING_1)
 				inv.force_equip("silver_ring", EquipmentData.EquipType.RING_2)
 				inv.force_equip("warded_cloak", EquipmentData.EquipType.CLOAK)
-			"player_kade":
+			"player_rogue":
 				inv.force_equip("rogue_mask", EquipmentData.EquipType.HEAD)
 				inv.force_equip("leather_armor", EquipmentData.EquipType.BODY)
 				inv.force_equip("rogue_gloves", EquipmentData.EquipType.HANDS)

@@ -53,7 +53,7 @@ func _build_runtime_random_level() -> LevelConfigData:
 	gen.surface_coverage = 0.25
 	gen.cluster_strength = 0.20
 	var allowed_surfaces: Array[String] = ["oil", "water"]
-	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var player_ids: Array[String] = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]
 	var enemy_ids: Array[String] = _build_random_enemy_ids(_get_selected_enemy_count())
 	gen.allowed_surfaces = allowed_surfaces
 	gen.player_unit_ids = player_ids

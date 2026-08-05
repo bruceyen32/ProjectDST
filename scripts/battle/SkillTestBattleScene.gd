@@ -6,10 +6,10 @@ const MAIN_MENU_SCENE := "res://scenes/ui/MainMenuScene.tscn"
 
 # ── 可用玩家角色定義 ────────────────────────────────────────
 const PLAYER_CHOICES: Array[Dictionary] = [
-	{"id": "player_eir", "label": "艾爾 (戰士)", "default": true},
-	{"id": "player_lena", "label": "蕾娜 (法師)", "default": true},
-	{"id": "player_sister_lyra", "label": "莉菈修女 (牧師)", "default": true},
-	{"id": "player_kade", "label": "凱德 (盜賊)", "default": true},
+	{"id": "player_warrior", "label": "戰士", "default": true},
+	{"id": "player_mage", "label": "法師", "default": false},
+	{"id": "player_cleric", "label": "牧師", "default": false},
+	{"id": "player_rogue", "label": "盜賊", "default": false},
 ]
 
 # ── 可用敵人定義 ────────────────────────────────────────────
@@ -128,7 +128,7 @@ func _build_setup_ui() -> void:
 	vbox.add_child(title)
 	
 	var hint := Label.new()
-	hint.text = "選擇要測試的角色與敵人配置\n戰鬥中按 F2 可注入技能，按 F3 可重置敵人"
+	hint.text = "預設：戰士「推擊」撞牆測試（1 對 1）。\n調整角色、敵人或地形後，即可切換為自由實驗；戰鬥中按 F2 注入技能，按 F3 重置敵人。"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", Color(0.7, 0.75, 0.82, 1.0))
@@ -186,7 +186,7 @@ func _build_setup_ui() -> void:
 	_enemy_count_spin = SpinBox.new()
 	_enemy_count_spin.min_value = 1
 	_enemy_count_spin.max_value = 10
-	_enemy_count_spin.value = 2
+	_enemy_count_spin.value = 1
 	_enemy_count_spin.custom_minimum_size = Vector2(60, 0)
 	enemy_row.add_child(_enemy_count_spin)
 
@@ -439,6 +439,9 @@ func _on_start_test() -> void:
 
 func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigData:
 	var r: int = map_radius
+	var enemy_id: String = _original_enemy_id
+	var enemy_count: int = _original_enemy_count
+	var use_warrior_collision_course := _should_use_warrior_collision_course(player_ids, enemy_id, enemy_count)
 
 	# 先計算 spawn cell（在隨機地圖或平坦地圖上都使用）
 	var player_col: int = -r + 1
@@ -447,13 +450,17 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 	for i: int in range(player_ids.size()):
 		player_spawn_cells.append(Vector2i(player_col, player_start_row + i * 2))
 
-	var enemy_id: String = _original_enemy_id
-	var enemy_count: int = _original_enemy_count
 	var enemy_col: int = r - 1
 	var enemy_start_row: int = -(enemy_count - 1)
 	var enemy_spawn_cells: Array[Vector2i] = []
 	for i: int in range(enemy_count):
 		enemy_spawn_cells.append(Vector2i(enemy_col, enemy_start_row + i * 2))
+
+	# 第一輪核心驗證：戰士緊鄰敵人，敵人背後固定有牆。
+	# 這讓「推擊是否帶來明確的空間收益」成為單一可重複驗證的問題。
+	if use_warrior_collision_course:
+		player_spawn_cells = [Vector2i(-1, 0)]
+		enemy_spawn_cells = [Vector2i(0, 0)]
 
 	var config: LevelConfigData
 	if _is_highland_enabled():
@@ -476,12 +483,34 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 		spawn.cell = enemy_spawn_cells[i]
 		config.enemy_spawns.append(spawn)
 
+	if use_warrior_collision_course:
+		_add_obstacle_tile(config, Vector2i(1, 0), "wall")
+
 	# 地表效果：對應 tiles 設定 surface_id
 	var surface_id: String = _get_selected_surface_id()
 	if surface_id != "none":
 		_apply_surface_to_config(config, surface_id)
 
 	return config
+
+func _should_use_warrior_collision_course(player_ids: Array[String], enemy_id: String, enemy_count: int) -> bool:
+	return (
+		player_ids.size() == 1
+		and player_ids[0] == "player_warrior"
+		and enemy_id == "enemy_warrior"
+		and enemy_count == 1
+		and not _is_highland_enabled()
+		and _get_selected_surface_id() == "none"
+	)
+
+func _add_obstacle_tile(config: LevelConfigData, cell: Vector2i, terrain_variant: String) -> void:
+	var tile := LevelTileData.new()
+	tile.cell = cell
+	tile.tile_type = LevelTileData.TileType.OBSTACLE
+	tile.height = config.base_height
+	tile.surface_id = "none"
+	tile.terrain_variant = terrain_variant
+	config.tiles.append(tile)
 
 func _build_random_terrain_config(map_r: int, player_ids: Array[String], enemy_id: String, enemy_count: int) -> LevelConfigData:
 	var gen = RandomMapGeneratorScript.new()

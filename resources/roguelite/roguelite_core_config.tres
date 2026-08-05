@@ -8,4 +8,4 @@ entry_node = "entry"
 max_party_size = 4
 starting_supplies = 999
 recruit_candidates_per_town = 0
-starting_party = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+starting_party = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]

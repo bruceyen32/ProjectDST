@@ -8,12 +8,12 @@
 [sub_resource type="Resource" id="PlayerSpawn_1"]
 script = ExtResource("4")
 cell = Vector2i(8, 18)
-unit_id = "player_eir"
+unit_id = "player_warrior"
 
 [sub_resource type="Resource" id="PlayerSpawn_2"]
 script = ExtResource("4")
 cell = Vector2i(11, 18)
-unit_id = "player_lena"
+unit_id = "player_mage"
 
 [sub_resource type="Resource" id="EnemySpawn_1"]
 script = ExtResource("4")

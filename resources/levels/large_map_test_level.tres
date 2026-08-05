@@ -33,22 +33,22 @@ unit_id = "enemy_archer_fast"
 [sub_resource type="Resource" id="Resource_5g8fd"]
 script = ExtResource("4")
 cell = Vector2i(15, 14)
-unit_id = "player_eir"
+unit_id = "player_warrior"
 
 [sub_resource type="Resource" id="Resource_dqwvo"]
 script = ExtResource("4")
 cell = Vector2i(17, 15)
-unit_id = "player_lena"
+unit_id = "player_mage"
 
 [sub_resource type="Resource" id="Spawn_p3"]
 script = ExtResource("4")
 cell = Vector2i(16, 14)
-unit_id = "player_kade"
+unit_id = "player_rogue"
 
 [sub_resource type="Resource" id="Spawn_p4"]
 script = ExtResource("4")
 cell = Vector2i(15, 15)
-unit_id = "player_sister_lyra"
+unit_id = "player_cleric"
 
 [sub_resource type="Resource" id="Tile_4"]
 script = ExtResource("3")

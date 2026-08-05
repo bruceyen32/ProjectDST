@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 unit_name = ""
-unit_name_key = "unit.player_lena.name"
+unit_name_key = "unit.player_mage.name"
 team = 0
 max_hp = 120
 attack = 25

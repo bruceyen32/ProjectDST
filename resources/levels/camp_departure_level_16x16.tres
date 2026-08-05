@@ -117,22 +117,22 @@ tile_type = 1
 [sub_resource type="Resource" id="Spawn_1"]
 script = ExtResource("4")
 cell = Vector2i(7, 8)
-unit_id = "player_eir"
+unit_id = "player_warrior"
 
 [sub_resource type="Resource" id="Spawn_2"]
 script = ExtResource("4")
 cell = Vector2i(6, 8)
-unit_id = "player_lena"
+unit_id = "player_mage"
 
 [sub_resource type="Resource" id="Spawn_3"]
 script = ExtResource("4")
 cell = Vector2i(8, 8)
-unit_id = "player_sister_lyra"
+unit_id = "player_cleric"
 
 [sub_resource type="Resource" id="Spawn_4"]
 script = ExtResource("4")
 cell = Vector2i(7, 9)
-unit_id = "player_kade"
+unit_id = "player_rogue"
 
 [resource]
 script = ExtResource("1")

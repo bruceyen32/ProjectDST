@@ -115,7 +115,7 @@ func _build_spawns_from_payload(payload: Dictionary, key: String, blocked: Dicti
 
 func _build_player_spawns(size: Vector2i, blocked: Dictionary) -> Array[LevelSpawnData]:
 	var out: Array[LevelSpawnData] = []
-	var ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var ids: Array[String] = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]
 	var payload: Dictionary = {}
 	if EventBus != null and EventBus.has_method("peek_pending_combat_init_payload"):
 		var peeked: Variant = EventBus.peek_pending_combat_init_payload()

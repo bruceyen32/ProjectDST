@@ -264,7 +264,7 @@ func _spawn_party_units() -> void:
 		_party_units.append(unit)
 
 	for unit in _party_units:
-		if String(unit.get_meta("town_unit_id", "")) == "player_eir":
+		if String(unit.get_meta("town_unit_id", "")) == "player_warrior":
 			_player_unit = unit
 			break
 

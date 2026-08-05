@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/UnitData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_name = ""
+unit_name_key = "unit.player_warrior.name"
+team = 0
+max_hp = 120
+attack = 25
+defense = 8
+move_range = 8
+attack_range = 1
+attack_trajectory = 0
+jump_height = 2
+max_ap = 12
+ap_per_turn = 12
+move_ap_cost = 1
+move_rate = 3
+speed = 12

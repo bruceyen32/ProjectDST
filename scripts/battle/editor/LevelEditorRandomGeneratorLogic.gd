@@ -149,7 +149,7 @@ static func generate_terrain_only(scene) -> void:
 	var gen = scene.RandomMapGeneratorScript.new()
 	configure_generator(scene, gen)
 	# Four base classes
-	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var player_ids: Array[String] = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]
 	var enemy_count: int = get_selected_enemy_count(scene)
 	var enemy_ids: Array[String] = build_random_enemy_ids(scene, enemy_count)
 	gen.player_unit_ids = player_ids
@@ -195,7 +195,7 @@ static func generate_and_apply_random_map(scene) -> void:
 	var gen = scene.RandomMapGeneratorScript.new()
 	configure_generator(scene, gen)
 	# Four base classes
-	var player_ids: Array[String] = ["player_eir", "player_lena", "player_sister_lyra", "player_kade"]
+	var player_ids: Array[String] = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]
 	var enemy_count: int = get_selected_enemy_count(scene)
 	var enemy_ids: Array[String] = build_random_enemy_ids(scene, enemy_count)
 	gen.player_unit_ids = player_ids

@@ -1,8 +1,8 @@
 ﻿keys,zh_TW,en
-unit.player_eir.name,艾爾,Eir
-unit.player_lena.name,蓮娜,Lena
-unit.player_sister_lyra.name,萊拉修女,Sister Lyra
-unit.player_kade.name,凱德,Kade
+unit.player_warrior.name,戰士,Warrior
+unit.player_mage.name,法師,Mage
+unit.player_cleric.name,牧師,Cleric
+unit.player_rogue.name,盜賊,Rogue
 unit.enemy_archer_fast.name,哥布林弓手,Goblin Archer
 unit.enemy_warrior.name,地精戰士,Goblin Warrior
 unit.enemy_archer_scout.name,哥布林斥候,Goblin Scout
@@ -468,8 +468,8 @@ roguelite.battle.opening.note,前線巡剿將測試目前隊伍的基本站位�
 roguelite.battle.ruin.note,狹窄遺跡更適合位移與地表組合技能。,The ruin ambush favors displacement and surface-combo play.
 roguelite.battle.elite.note,精英守軍更硬，請預留控位與集中輸出工具。,Elite guards are sturdier, so preserve control and burst tools.
 roguelite.battle.boss.note,首領戰前請確認隊伍已有明確的破陣節奏。,Confirm the team has a defined boss-break plan before this fight.
-roguelite.recruit.player_sister_lyra.desc,穩定的單點治療與水域轉化，適合補強續戰力。,Reliable healing and water conversion for steadier sustain.
-roguelite.recruit.player_kade.desc,高機動側襲者，適合接管落單目標與收尾。,A mobile flanker suited to isolating stragglers and finishing kills.
+roguelite.recruit.player_cleric.desc,穩定的單點治療與水域轉化，適合補強續戰力。,Reliable healing and water conversion for steadier sustain.
+roguelite.recruit.player_rogue.desc,高機動側襲者，適合接管落單目標與收尾。,A mobile flanker suited to isolating stragglers and finishing kills.
 roguelite.recruit.npc_ranger.desc,射程與移動都不差，能彌補中距火力空缺。,Solid range and mobility make the ranger a clean mid-range filler.
 roguelite.recruit.npc_forager.desc,數值均衡，適合在資源不足時補齊隊伍人數。,Balanced stats make the forager a flexible low-cost filler.
 roguelite.recruit.npc_courier.desc,速度出色，適合快速佔位與補刀。,Excellent speed helps with tempo plays, reach, and clean-up turns.

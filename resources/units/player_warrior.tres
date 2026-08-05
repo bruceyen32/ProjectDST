@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/UnitData.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/units/skills/skill_slash.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/units/skills/skill_push.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/units/skills/skill_fireball.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+unit_name = ""
+unit_name_key = "unit.player_warrior.name"
+team = 0
+max_hp = 120
+attack = 28
+defense = 8
+move_range = 4
+attack_range = 1
+attack_trajectory = 0
+jump_height = 2
+max_ap = 4
+ap_per_turn = 4
+move_ap_cost = 1
+move_rate = 3
+speed = 12
+skills = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
