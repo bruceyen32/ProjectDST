@@ -73,6 +73,8 @@ static func process_post_hit(manager, caster, skill, target) -> void:
 	WarriorSkillLogic.apply_on_hit_status(manager, caster, skill, target)
 
 static func filter_targetable_cells(manager, caster, skill, cells: Array) -> Array:
+	if skill is SkillData and skill.implementation_status == SkillData.ImplementationStatus.COMPLETE and not skill.effects.is_empty():
+		return SkillRuntimeBuilder.filter_targetable_cells_modular(manager, caster, skill, cells)
 	var filtered: Array = WarriorSkillLogic.filter_targetable_cells(manager, caster, skill, cells)
 	filtered = RogueSkillLogic.filter_targetable_cells(manager, caster, skill, filtered)
 	filtered = MageSkillLogic.filter_targetable_cells(manager, caster, skill, filtered)
@@ -81,6 +83,16 @@ static func filter_targetable_cells(manager, caster, skill, cells: Array) -> Arr
 
 static func should_ignore_line_of_sight(skill) -> bool:
 	return MageSkillLogic.should_ignore_line_of_sight(skill)
+
+static func blocks_when_rooted(manager, caster, skill) -> bool:
+	if skill is SkillData:
+		return SkillRuntimeBuilder.blocks_when_rooted_modular(manager, caster, skill)
+	return false
+
+static func bypasses_generic_melee_height_filter(manager, caster, skill) -> bool:
+	if skill is SkillData:
+		return SkillRuntimeBuilder.bypasses_generic_melee_height_filter_modular(manager, caster, skill)
+	return false
 
 static func advance_round(manager) -> void:
 	RogueSkillLogic.advance_round(manager)
@@ -108,6 +120,9 @@ static func begin_phase2(manager, caster, skill, phase1_cell: Vector2i) -> Array
 
 static func execute_two_phase(manager, caster, skill, final_cell: Vector2i) -> void:
 	await MageSkillLogic.execute_two_phase(manager, caster, skill, final_cell)
+
+static func trigger_jump_down(manager, caster, origin_cell: Vector2i, landing_cell: Vector2i) -> void:
+	await SkillRuntimeBuilder.trigger_jump_down_modular(manager, caster, origin_cell, landing_cell)
 
 static func execute_pre_damage(manager, caster, skill, target_cell: Vector2i, affected_cells: Array) -> void:
 	await MageSkillLogic.execute_pre_damage(manager, caster, skill, target_cell, affected_cells)

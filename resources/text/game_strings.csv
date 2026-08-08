@@ -14,10 +14,35 @@ unit.enemy_goblin_bomber.name,哥布林爆彈兵,Goblin Bomber
 unit.enemy_goblin_beast_tamer.name,哥布林馴獸師,Goblin Beast Tamer
 unit.boss_goblin_shaman.name,哥布林薩滿,Goblin Shaman
 unit.boss_goblin_king.name,哥布林王,Goblin King
+skill.warrior_shoulder_charge.name,破陣肩撞,Breach Shoulder Charge
+skill.warrior_shoulder_charge.desc,"指定 2 格內一名敵人；衝至其相鄰格並將其向遠離自身方向擊退 1 格。目標撞上障礙或單位時，或被推落至較低地形時，施加失衡；目標完成一次行動後，會在下一次開始行動前解除。","Target an enemy within 2 tiles. Charge to an adjacent tile and knock it 1 tile away. Collision or a push to lower ground applies Off Balance. It lasts through the target next action and clears before its following action."
+skill.warrior_heavy_suppression.name,重壓制伏,Heavy Suppression
+skill.warrior_heavy_suppression.desc,"對相鄰且失衡的敵人發動攻擊；移除失衡並使其定身至下回合結束。","Attack an adjacent Off Balance enemy. Remove Off Balance and Root it until the end of its next turn."
+skill.warrior_challenge_roar.name,挑戰怒吼,Challenge Roar
+skill.warrior_challenge_roar.desc,"指定 2 格內一名敵人並施加挑釁至其下回合結束。目標將戰士視為絕對優先攻擊目標；若不在攻擊距離內，會朝戰士移動。","Taunt an enemy within 2 tiles until the end of its next turn. The warrior becomes its absolute attack priority; if out of range, it moves toward the warrior."
+skill.warrior_shield_stance.name,持盾架勢,Shield Stance
+skill.warrior_shield_stance.desc,進入持盾架勢至自身下回合開始前；自身受到的傷害降低。,Enter Shield Stance until the start of your next turn. Damage you receive is reduced.
+skill.warrior_guard_oath.name,守護誓言,Guard Oath
+skill.warrior_guard_oath.desc,指定 2 格內一名友軍；該友軍首次受到傷害時其中一部分轉移至戰士承受，並消耗此效果。,Choose an ally within 2 tiles. The first damage they receive is partially transferred to the warrior and consumes this effect.
+skill.warrior_line_counter.name,守線反擊,Line Counter
+skill.warrior_line_counter.desc,進入守線狀態至自身下回合開始前；第一名從戰士相鄰格主動離開的敵人會受到盾擊並取消本次移動。,Hold the line until your next turn begins. The first enemy that voluntarily leaves an adjacent tile is shield-struck and its movement is cancelled.
+skill.warrior_indomitable_counterattack.name,不屈反攻,Indomitable Counterattack
+skill.warrior_indomitable_counterattack.desc,"每場戰鬥一次；當戰士在一輪敵方行動中承受的敵方傷害累計達最大生命值 25% 時，於下回合開始重置所有主動技能冷卻並獲得 2 AP；該回合 AP 上限提高至 8。","Once per battle. After taking cumulative enemy damage equal to 25% of maximum HP during an enemy phase, reset all active skill cooldowns and gain 2 AP at the start of your next turn. Your AP limit is 8 for that turn."
+skill.warrior_cliff_crash.name,崖落衝撞,Cliff Crash
+skill.warrior_cliff_crash.desc,被動：戰士以一般跳下從至少 2 層高處落地時，對落點相鄰的所有敵人造成依落差提升的傷害，並各擊退 1 格；不會由斷崖裁決觸發。,Passive: When the warrior uses a normal Jump Down from at least 2 heights, deal height-scaling damage to all enemies adjacent to the landing cell and knock each back 1 tile. Cliff Execution does not trigger this effect.
+battle.status.cliff_crash,崖落衝撞,Cliff Crash
+skill.warrior_cliff_execution.name,斷崖裁決,Cliff Execution
+skill.warrior_cliff_execution.desc,從高地躍向相鄰低地的敵人並將其擊退；依跳下高度提高傷害。此技能跳下不會使戰士受傷或失衡。,Leap from high ground onto an adjacent lower enemy and knock it back. Damage increases with the height descended; this leap does not hurt or Off Balance the warrior.
+skill.warrior_anchor_roar.name,錨定戰吼,Anchor Roar
+skill.warrior_anchor_roar.desc,自身與相鄰友軍獲得錨定至施放者下回合開始前；錨定抵抗一次強制位移並避免該次碰撞或墜落傷害。,You and adjacent allies become Anchored until the caster's next turn begins. Anchored resists one forced displacement and prevents its collision or fall damage.
+battle.status.anchor,錨定,Anchored
+battle.action.jump_down,跳下,Jump Down
 skill.warrior_push.name,推擊,Force Push
 skill.warrior_push.desc,對單體敵人造成 10 + 50% 攻擊力物理傷害並擊退 2 格；若目標撞上牆體或障礙物觸發碰撞追加傷害,Deal 10 + 50% attack physical damage and knock back 2 tiles; collision bonus if target hits a wall
 skill.warrior_sweep.name,橫斬,Wide Slash
-skill.warrior_sweep.desc,向正前方 3 格弧形範圍橫斬並對命中目標造成 100% 攻擊力物理傷害,Arc slash in a 3-tile frontal sweep dealing 100% attack physical damage to all targets
+skill.warrior_sweep.desc,"向正前方 3 格弧形範圍橫斬並對命中目標造成物理傷害；命中失衡目標時使其 AP 上限 -1 至下回合結束。","Sweep the 3 tiles directly ahead for physical damage. Off Balance targets lose 1 maximum AP until the end of their next turn."
+skill.warrior_formation_execution.name,崩陣裁決,Formation Execution
+skill.warrior_formation_execution.desc,對相鄰且失衡的敵人發動重擊造成高額物理傷害，並移除失衡。,Deliver a heavy physical strike to an adjacent Off Balance enemy and remove Off Balance.
 skill.warrior_iron_pin.name,鐵樁定身,Iron Pin
 skill.warrior_iron_pin.desc,對單體敵人造成 18 + 60% 攻擊力物理傷害並施加定身 1 回合,Deal 18 + 60% attack physical damage and apply Root for 1 turn
 skill.warrior_shield_step.name,盾步卡位,Shield Step
@@ -480,6 +505,10 @@ battle.status.paralysis,麻痺,Paralysis
 battle.status.shocked,感電,Shocked
 skill.tags_prefix,技能標籤：,Skill Tags: 
 skill.tag.melee,近戰,Melee
+skill.tag.taunt,挑釁,Taunt
+skill.tag.frontline,前線,Frontline
+skill.tag.defense,防禦,Defense
+skill.tag.damage_reduction,減傷,Damage Reduction
 skill.tag.displace,推移,Displace
 skill.tag.collision,碰撞,Collision
 skill.tag.sweep,橫掃,Sweep
@@ -533,6 +562,12 @@ skill.tag.death_ward,免死,Death Ward
 battle.status.slip,滑倒,Slip
 battle.status.off_balance,失衡,Off Balance
 battle.status.root,定身,Root
+battle.status.taunt,挑釁,Taunted
+battle.status.guard_oath,守護誓言,Guard Oath
+battle.status.line_counter,守線,Hold Line
+battle.status.indomitable_ready,不屈蓄勢,Indomitable Ready
+battle.status.indomitable,不屈反攻,Indomitable
+battle.status.ap_max_down,AP 上限降低,AP Limit Down
 battle.status.bleed,流血,Bleed
 battle.status.stun,暈眩,Stun
 battle.status.burn,燃燒,Burn

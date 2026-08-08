@@ -864,8 +864,20 @@ func _on_highlight_requested(cells: Array, mode: String) -> void:
 		"select": color = COLOR_SELECT
 		"path":   color = COLOR_PATH
 		"move_unreachable": color = COLOR_MOVE_UNREACHABLE
+		"jump_down": color = Color(0.66, 0.38, 0.95, 0.72)
 		"attackable_enemy": color = COLOR_ATTACKABLE_ENEMY
-	highlight_hexes(cells, color)
+	append_highlight_hexes(cells, color)
+
+func append_highlight_hexes(hexes: Array, color: Color) -> void:
+	for hex in hexes:
+		var center = hex_to_world(hex)
+		var verts = get_hex_vertices(center)
+		var poly = Polygon2D.new()
+		poly.polygon = verts
+		poly.color = color
+		poly.z_index = _z_tile(hex, get_hex_height(hex)) + 5
+		highlight_layer.add_child(poly)
+		_highlight_polys.append(poly)
 
 func _on_cell_hovered(cell: Vector2i) -> void:
 	_hovered_cell = cell

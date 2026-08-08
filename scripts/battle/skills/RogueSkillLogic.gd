@@ -370,7 +370,7 @@ static func _execute_chain_drag(manager, caster, skill, target_cell: Vector2i) -
 	if is_instance_valid(displaced_target) and displaced_target.is_alive and manager._can_displace_target(displaced_target):
 		await manager._apply_knockback(displaced_target, caster.grid_pos, CHAIN_DRAG_PULL_FORCE, caster)
 	if is_instance_valid(displaced_target) and displaced_target.is_alive:
-		StatusSystem.apply_status_rounds(manager._off_balance_rounds_by_unit, displaced_target, 1)
+		StatusSystem.apply_off_balance(manager, displaced_target)
 		displaced_target.show_status_text(GameText.text("battle.status.off_balance", "Off Balance"), Color(1.0, 0.82, 0.5, 1.0))
 
 	manager.EventBus.unit_used_skill.emit(caster, skill.skill_name_key, [target_cell])

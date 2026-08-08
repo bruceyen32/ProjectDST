@@ -9,8 +9,12 @@ const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 # ── 所有可注入的技能，按職業分組 ──────────────────────────────
 const SKILL_POOL: Dictionary = {
 	"⚔ 戰士": [
-		"warrior_push", "warrior_sweep", "warrior_iron_pin", "warrior_shield_step",
-		"warrior_wall_raise", "warrior_wall_sentence", "warrior_seismic_guard", "warrior_breach_hook",
+		"warrior_shoulder_charge",
+		"warrior_heavy_suppression", "warrior_sweep", "warrior_formation_execution",
+		"warrior_challenge_roar", "warrior_shield_stance",
+		"warrior_guard_oath", "warrior_line_counter",
+		"warrior_indomitable_counterattack",
+		"warrior_cliff_crash", "warrior_cliff_execution", "warrior_anchor_roar",
 	],
 	"🔮 法師": [
 		"mage_fireball", "mage_thunder_lance", "mage_teleport", "mage_steam_veil",

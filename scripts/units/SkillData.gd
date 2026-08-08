@@ -8,7 +8,7 @@ const GameText = preload("res://scripts/localization/GameText.gd")
 
 ## 技能實作完成度標記，用於模組管線防護與企劃可見性。
 enum ImplementationStatus {
-	COMPLETE = 0,   # 完整實裝，可安全切換至模組管線
+	COMPLETE = 0,   # 功能已驗證；effects 非空時走模組管線，否則保留 legacy 執行
 	PARTIAL  = 1,   # 部分實裝，缺功能或邊界處理不完整
 	STUB     = 2,   # 佔位定義，無實際可執行內容
 	DEPRECATED = 3,  # 已棄用，保留定義僅供向後相容
@@ -49,8 +49,11 @@ enum TrajectoryType {
 @export var icon: Texture2D
 
 # ── 實作狀態 ──────────────────────────────────────────────────
-## 標記此技能的實作完成度；非 COMPLETE 時模組管線自動降級回職業 Logic。
+## 標記此技能的功能完成度；只有 COMPLETE 且 effects 非空時才走模組管線。
 @export var implementation_status: ImplementationStatus = ImplementationStatus.COMPLETE
+
+## 被動技能保留在單位技能清單供戰鬥邏輯查詢，但不建立可施放按鈕。
+@export var is_passive: bool = false
 
 # ── 模組化效果鏈 ──────────────────────────────────────────────
 ## 有序的技能效果模組陣列。若為空則沿用傳統職業 Logic（SkillExecutor）。

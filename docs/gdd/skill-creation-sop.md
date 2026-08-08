@@ -1,7 +1,7 @@
 # Skill Creation SOP (Standard Operating Procedure)
 
 > 本文件說明如何在 ProjectDST 中從頭建立一個新技能，使用模組化效果系統。
-> 最後更新：2026-07-31（階段 D）
+> 最後更新：2026-08-08（模組優先與事件式狀態規格）
 
 ---
 
@@ -152,3 +152,28 @@ effects = Array[ExtResource("2")]([SubResource("sub_damage"), SubResource("sub_s
 - `execute_pre_damage(context)` — 傷害前處理
 - `filter_targetable_cells(context, cells)` — 目標過濾
 - `advance_round(manager)` — 回合更新（如延遲效果）
+
+---
+
+## 模組優先規則（必須遵守）
+
+新技能先以 `SkillData` 的數值欄位與既有 `effects` 組裝；只有現有模組無法表達、且預期能被兩個以上技能重用的能力，才新增 `SkillEffectModule`。禁止為單一技能名稱寫新的職業 Logic 分支。
+
+目前新增並應優先使用的共用模組：
+
+| 模組 | 用途 |
+|---|---|
+| `StatusEffectModule` | 套用或消耗事件式狀態；可選來源下回合開始、目標完整行動結束、目標下一次開始前等期限 |
+| `TargetStatusConditionModule` | 僅允許帶有指定狀態的敵人／友軍成為目標 |
+| `FirstHitGuardModule` | 指定友軍首次受傷時，依比例轉移給施放者的一次性護衛 |
+| `ChargePushModule` | 衝至敵人相鄰格後向外擊退；可配置高低差限制與失衡條件 |
+| `CliffLeapExecutionModule` | 從高地躍向相鄰低地目標、擊退並落至原格的高差跳斬 |
+| `JumpDownImpactModule` | 一般跳下落地時，依落差觸發範圍傷害與擊退的被動反應 |
+
+實作要點：
+
+1. 有 `effects` 的 COMPLETE 技能，目標篩選與執行都會走模組鏈；不可再在 `WarriorSkillLogic` 以技能 ID 重複判定。
+2. 狀態效果不可直接寫入 `BattleManager` 的 Dictionary，必須使用 `StatusEffectModule` 或 `StatusSystem.apply_timed_status()`，並明確選擇到期事件。
+3. 主動位移模組必須覆寫 `blocks_when_rooted()`；高度例外近戰必須覆寫 `bypasses_generic_melee_height_filter()`，讓定身／高度規則仍由共用入口處理。
+4. 被動事件應掛在 `SkillEffectModule` 的事件 hook，並由 `SkillExecutor` 的共用事件入口派送；不得以職業或技能 ID 在 `BattleManager` 中硬編碼。
+5. `.tres` 的 effects 陣列順序就是效果順序：先目標條件，再位移／傷害，最後套用或消耗狀態。每一條新鏈都要在技能測試關驗證。

@@ -8,7 +8,8 @@
 | Status | 含義 | 模組管線行為 |
 |--------|------|-------------|
 | `COMPLETE` | 完整實裝，已通過模組管線遷移並驗證 | 走模組管線（SkillRuntimeBuilder） |
-| `COMPLETE (legacy)` | 完整實裝，尚未遷移至模組管線 | 走職業 Logic 備援 |
+| `COMPLETE (legacy)` | 完整實裝並已驗證，但尚未遷移至模組管線 | 走職業 Logic 備援 |
+| `RETIRED (compat)` | 不再出現在玩家技能池，僅保留舊存檔／舊關卡相容 | 不新增內容；僅維護既有執行路徑 |
 | `PARTIAL` | 部分實裝，缺功能或邊界處理不完整 | 強制沿用職業 Logic |
 | `STUB` | 佔位定義，無實際可執行內容 | 強制沿用職業 Logic（若無則報錯） |
 | `DEPRECATED` | 已棄用，保留定義僅供向後相容 | 不執行 |
@@ -17,7 +18,7 @@
 
 ## 當前狀態總覽
 
-最後更新：2026-07-31（階段 D 完成）
+最後更新：2026-08-08（戰士核心迭代 I0–I6 功能與測試驗收完成；模組化遷移待排程）
 
 ### 概覽
 
@@ -42,7 +43,6 @@
 | `cleric_consecrated_lane` | SurfacePaintModule (holy, line, owner=cast) | 2026-07-31 |
 | `cleric_clockwork_benediction` | HealModule + ApCooldownModule (CD-1, max 2 allies) | 2026-07-31 |
 | `cleric_sanctify_rain` | HealModule + SurfacePaintModule (water, AoE) | 2026-07-31 |
-| `warrior_sweep` | DamageModule (front_sweep_3, use_skill_values) | 2026-07-31 |
 
 ---
 
@@ -52,14 +52,25 @@
 
 | 技能 ID | 狀態 | 缺漏項目 | 預計補齊階段 |
 |---------|------|---------|-------------|
-| `warrior_push` | COMPLETE | — | — |
-| `warrior_sweep` | COMPLETE | — | — |
-| `warrior_iron_pin` | COMPLETE | — | — |
-| `warrior_shield_step` | COMPLETE | — | — |
-| `warrior_wall_raise` | COMPLETE | — | — |
-| `warrior_wall_sentence` | COMPLETE | — | — |
-| `warrior_seismic_guard` | PARTIAL | execute 僅套 counter 狀態；self-AoE 傷害與 counter 消耗時機需驗證 | B |
-| `warrior_breach_hook` | COMPLETE | — | — |
+| `warrior_shoulder_charge` | COMPLETE (legacy) | 已驗收；待突進／撞擊模組化 | 模組化遷移 |
+| `warrior_heavy_suppression` | COMPLETE (legacy) | 已驗收；待失衡條件、消耗與事件期限模組化 | 模組化遷移 |
+| `warrior_challenge_roar` | COMPLETE (legacy) | 已驗收；待挑釁 AI 政策與事件期限模組化 | 模組化遷移 |
+| `warrior_shield_stance` | COMPLETE (legacy) | 已驗收；待事件期限狀態模組化 | 模組化遷移 |
+| `warrior_guard_oath` | COMPLETE (legacy) | 已驗收；待一次性護衛模組化 | 模組化遷移 |
+| `warrior_line_counter` | COMPLETE (legacy) | 已驗收；待移動事件反應模組化 | 模組化遷移 |
+| `warrior_indomitable_counterattack` | COMPLETE (legacy) | 已驗收；待受傷事件被動模組化 | 模組化遷移 |
+| `warrior_push` | RETIRED (compat) | 保留作敵方推擊測試與舊內容相容；不再出現在玩家池 | — |
+| `warrior_sweep` | COMPLETE (legacy) | 已驗收；待失衡條件與 AP 修正模組化 | 模組化遷移 |
+| `warrior_formation_execution` | COMPLETE (legacy) | 已驗收；待失衡條件與消耗模組化 | 模組化遷移 |
+| `warrior_cliff_crash` | COMPLETE (legacy) | 已驗收；待跳下事件被動模組化 | 模組化遷移 |
+| `warrior_cliff_execution` | COMPLETE (legacy) | 已驗收；待高差條件與跳斬模組化 | 模組化遷移 |
+| `warrior_anchor_roar` | COMPLETE (legacy) | 已驗收；待範圍錨定與事件期限模組化 | 模組化遷移 |
+| `warrior_iron_pin` | RETIRED (compat) | 不再出現在玩家池 | — |
+| `warrior_shield_step` | RETIRED (compat) | 不再出現在玩家池 | — |
+| `warrior_wall_raise` | RETIRED (compat) | 不再出現在玩家池 | — |
+| `warrior_wall_sentence` | RETIRED (compat) | 不再出現在玩家池 | — |
+| `warrior_seismic_guard` | RETIRED (compat) | 不再出現在玩家池 | — |
+| `warrior_breach_hook` | RETIRED (compat) | 不再出現在玩家池 | — |
 
 ### 🔥 Mage（法師）
 

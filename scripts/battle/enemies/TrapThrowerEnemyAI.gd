@@ -28,6 +28,10 @@ func run_turn(manager) -> void:
 		if target == null:
 			break
 
+		if await EnemyAI.try_skill_test_ranged_retreat(manager, owner_unit, target):
+			decisions_taken += 1
+			continue
+
 		if await _try_trap_throw(manager, target):
 			decisions_taken += 1
 			continue
@@ -75,6 +79,9 @@ func get_priority_targets(manager) -> Array:
 	return player_units
 
 func _pick_target(manager):
+	var taunt_target = manager.get_taunt_attack_target(owner_unit)
+	if taunt_target != null:
+		return taunt_target
 	var targets: Array = get_priority_targets(manager)
 	if targets.is_empty():
 		return null

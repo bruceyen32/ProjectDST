@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "guardian"
+display_name = "Guardian"
+description = "Hold space and protect vulnerable allies."
+utility_weights = {"damage": 0.7, "kill": 1.4, "position": 1.2, "survival": 1.0, "teamwork": 1.7, "skill": 1.0}
+default_modifier_ids = ["protect_ally"]
+movement_candidate_limit = 8

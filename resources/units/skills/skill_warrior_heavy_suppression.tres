@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/TargetStatusConditionModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/StatusEffectModule.gd" id="4"]
+
+[sub_resource type="Resource" id="TargetCondition"]
+script = ExtResource("2")
+module_id = "requires_off_balance"
+required_status_id = "off_balance"
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("3")
+module_id = "damage"
+auto_knockback = false
+
+[sub_resource type="Resource" id="ConsumeOffBalance"]
+script = ExtResource("4")
+module_id = "consume_off_balance"
+action = 1
+status_id = "off_balance"
+
+[sub_resource type="Resource" id="ApplyRoot"]
+script = ExtResource("4")
+module_id = "apply_root"
+status_id = "root"
+expiry = 1
+status_text_key = "battle.status.root"
+status_text_color = Color(1, 0.75, 0.52, 1)
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.warrior_heavy_suppression.name"
+description_key = "skill.warrior_heavy_suppression.desc"
+effects = Array[ExtResource("2"), ExtResource("3"), ExtResource("4")]([SubResource("TargetCondition"), SubResource("Damage"), SubResource("ConsumeOffBalance"), SubResource("ApplyRoot")])
+ap_cost = 2
+cooldown_turns = 2
+range = 1
+target_type = 0
+damage_type = 0
+base_damage = 16
+damage_multiplier = 0.6
+implementation_status = 0

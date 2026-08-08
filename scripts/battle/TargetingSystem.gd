@@ -21,7 +21,7 @@ static func get_skill_targetable_cells(manager, caster, skill) -> Array:
 		cells = cells.filter(func(cell):
 			return has_skill_target_line_of_sight(manager, caster, skill, cell)
 		)
-	else:
+	elif not manager._skill_bypasses_generic_melee_height_filter(caster, skill):
 		cells = cells.filter(func(cell):
 			return manager._can_melee_target_from_cell(caster.grid_pos, cell)
 		)
@@ -32,6 +32,20 @@ static func get_skill_targetable_cells(manager, caster, skill) -> Array:
 		)
 
 	return cells
+
+## 預備施放時顯示技能的完整距離框；實際可點擊目標仍由 get_skill_targetable_cells 決定。
+static func get_skill_range_preview_cells(manager, caster, skill) -> Array:
+	if caster == null or not is_instance_valid(caster) or skill == null:
+		return []
+	var g = _grid(manager)
+	if skill.target_type == SkillData.TargetType.SELF:
+		return [caster.grid_pos]
+	var range: int = manager._get_effective_skill_range(skill)
+	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
+		return g.get_cells_in_range(caster.grid_pos, range, 1)
+	if manager._is_ranged_skill(skill):
+		range += manager._get_max_downhill_range_bonus(caster.grid_pos)
+	return g.get_cells_in_range_8(caster.grid_pos, range, 1)
 
 static func has_skill_target_line_of_sight(manager, caster, skill, target_cell: Vector2i) -> bool:
 	if caster == null or skill == null:
@@ -83,6 +97,18 @@ static func get_front_sweep_cells(manager, origin_cell: Vector2i, target_cell: V
 	))
 	if direction == Vector2i.ZERO:
 		return []
+	if manager.hex_grid != null:
+		var neighbors: Array[Vector2i] = _grid(manager).get_neighbors(origin_cell)
+		var front_index: int = neighbors.find(origin_cell + direction)
+		if front_index == -1:
+			return []
+		var cells: Array = []
+		var count: int = neighbors.size()
+		for offset in range(-1 - extra_radius, 2 + extra_radius):
+			var candidate: Vector2i = neighbors[posmod(front_index + offset, count)]
+			if not cells.has(candidate):
+				cells.append(candidate)
+		return cells
 
 	var origin_height = _grid(manager).get_cell_height(origin_cell)
 	var front_cell = origin_cell + direction

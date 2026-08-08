@@ -119,12 +119,26 @@ static func deserialize_runtime_unit_data(scene, raw: Dictionary):
 static func apply_runtime_combat_init_payload(scene) -> void:
 	if scene._runtime_combat_init_payload.is_empty():
 		return
+	apply_runtime_ai_difficulty(scene, String(scene._runtime_combat_init_payload.get("roguelite_battle_difficulty", "normal")))
 	apply_runtime_surfaces(scene, scene._runtime_combat_init_payload.get("preplaced_surfaces", []))
 	apply_runtime_unit_modifiers(scene, scene._runtime_combat_init_payload.get("initial_unit_modifiers", []))
 	apply_runtime_player_ap_bonus(scene, int(scene._runtime_combat_init_payload.get("player_ap_bonus", 0)))
 	var note := String(scene._runtime_combat_init_payload.get("note", "")).strip_edges()
 	if not note.is_empty():
 		print("[CombatInit] %s" % note)
+
+static func apply_runtime_ai_difficulty(scene, difficulty_id: String) -> void:
+	if scene == null or not ("battle_manager" in scene) or scene.battle_manager == null:
+		return
+	var normalized := difficulty_id.strip_edges().to_lower()
+	match normalized:
+		"elite":
+			normalized = "hard"
+		"boss":
+			normalized = "challenge"
+		"fallback", "":
+			normalized = "normal"
+	scene.battle_manager.ai_difficulty_id = normalized
 
 static func apply_runtime_surfaces(scene, raw_surfaces: Variant) -> void:
 	if typeof(raw_surfaces) != TYPE_ARRAY:

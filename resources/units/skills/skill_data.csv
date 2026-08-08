@@ -1,7 +1,18 @@
 ﻿id,ap_cost,cooldown_turns,range,area_radius,target_type,effect_pattern,damage_type,base_damage,damage_multiplier,knockback_force,can_target_empty_cell,ignore_line_of_sight,surface_effect,surface_effect_when_hit,implementation_status
 # ── WARRIOR ──────────────────────────────────────────────────────────────
+warrior_shoulder_charge,2,2,2,0,single_enemy,single,physical,0,0.0,1,FALSE,,,,"complete"
+warrior_heavy_suppression,2,2,1,0,single_enemy,single,physical,16,0.6,0,FALSE,,,,"complete"
+warrior_challenge_roar,1,2,2,0,single_enemy,single,physical,0,0.0,0,FALSE,,,,"complete"
+warrior_shield_stance,1,2,0,0,self,single,physical,0,0.0,0,TRUE,,,,"complete"
+warrior_guard_oath,2,2,2,0,single_ally,single,physical,0,0.0,0,FALSE,,,,"complete"
+warrior_line_counter,2,3,0,0,self,single,physical,0,0.0,0,TRUE,,,,"complete"
+warrior_indomitable_counterattack,0,0,0,0,self,single,physical,0,0.0,0,TRUE,,,,"complete"
 warrior_push,2,2,1,0,single_enemy,single,physical,10,0.5,2,FALSE,,,,"complete"
 warrior_sweep,2,1,1,0,single_enemy,front_sweep_3,physical,0,1.0,0,TRUE,,,,"complete"
+warrior_formation_execution,3,3,1,0,single_enemy,single,physical,38,1.0,0,FALSE,,,,"complete"
+warrior_cliff_crash,0,0,0,0,self,single,physical,0,0.0,0,TRUE,,,,"complete"
+warrior_cliff_execution,3,3,1,0,single_enemy,single,physical,24,0.9,0,FALSE,,,,"complete"
+warrior_anchor_roar,2,3,0,1,self,single,physical,0,0.0,0,TRUE,,,,"complete"
 warrior_iron_pin,2,2,1,0,single_enemy,single,physical,18,0.6,0,FALSE,,,,"complete"
 warrior_shield_step,2,2,1,0,single_ally,single,physical,0,0.0,0,FALSE,,,,"complete"
 warrior_wall_raise,2,3,1,0,area,single,physical,0,0.0,0,TRUE,,,,"complete"
@@ -36,3 +47,6 @@ cleric_consecrated_lane,2,3,4,0,line,single,heal,0,0,0,TRUE,,,holy,"complete"
 cleric_vow_of_intercept,2,2,3,0,single_ally,single,heal,0,0,0,FALSE,,,,"complete"
 cleric_clockwork_benediction,3,4,4,1,area,single,heal,20,0.5,0,TRUE,,,,"complete"
 cleric_last_light,2,4,5,0,single_ally,single,heal,36,0.7,-1,FALSE,,,,"complete"
+
+# ── ENEMY ────────────────────────────────────────────────────────────────
+enemy_trap_throw,1,1,2,0,single_enemy,single,physical,0,1.0,1,FALSE,,,,"complete"

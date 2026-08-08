@@ -42,7 +42,25 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 	if conductance_bonus_pct > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * (1.0 + float(conductance_bonus_pct) / 100.0))))
 
-	final_target.take_damage(final_damage, defer_death, damage_color)
+	var guard_oath_guardian = null
+	if final_target == target and attacker != null and is_instance_valid(attacker) and attacker.data != null and target.data != null and attacker.data.team != target.data.team:
+		guard_oath_guardian = StatusSystem.find_guard_oath_guardian_for_target(manager, target)
+	if guard_oath_guardian != null and is_instance_valid(guard_oath_guardian):
+		var ratio: float = float(manager._guard_oath_ratio_by_guardian.get(guard_oath_guardian.get_instance_id(), 0.5))
+		var transferred_damage: int = clampi(int(ceil(float(final_damage) * ratio)), 0, final_damage)
+		var target_hp_before: int = final_target.current_hp
+		var guardian_hp_before: int = guard_oath_guardian.current_hp
+		final_target.take_damage(final_damage - transferred_damage, defer_death, damage_color)
+		guard_oath_guardian.take_damage(transferred_damage, defer_death, damage_color)
+		manager._record_indomitable_enemy_damage(final_target, attacker, target_hp_before - final_target.current_hp)
+		manager._record_indomitable_enemy_damage(guard_oath_guardian, attacker, guardian_hp_before - guard_oath_guardian.current_hp)
+		guard_oath_guardian.show_status_text(GameText.text("battle.status.guard_oath", "Guard Oath"), Color(0.72, 0.9, 1.0, 1.0))
+		StatusSystem.consume_guard_oath(manager, guard_oath_guardian)
+		result["transferred_damage"] = transferred_damage
+	else:
+		var target_hp_before: int = final_target.current_hp
+		final_target.take_damage(final_damage, defer_death, damage_color)
+		manager._record_indomitable_enemy_damage(final_target, attacker, target_hp_before - final_target.current_hp)
 	if redirected_guardian != null and is_instance_valid(redirected_guardian):
 		var guardian_id: int = redirected_guardian.get_instance_id()
 		if manager._intercept_counter_ready_by_guardian.has(guardian_id):

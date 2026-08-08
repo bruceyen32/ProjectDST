@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/FirstHitGuardModule.gd" id="2"]
+
+[sub_resource type="Resource" id="FirstHitGuard"]
+script = ExtResource("2")
+module_id = "first_hit_guard"
+transfer_ratio = 0.5
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.warrior_guard_oath.name"
+description_key = "skill.warrior_guard_oath.desc"
+effects = Array[ExtResource("2")]([SubResource("FirstHitGuard")])
+ap_cost = 2
+cooldown_turns = 2
+range = 2
+target_type = 1
+damage_type = 0
+implementation_status = 0

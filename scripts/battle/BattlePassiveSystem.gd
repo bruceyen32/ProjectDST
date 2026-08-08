@@ -154,7 +154,7 @@ static func trigger_shockwave_on_collision(manager, source_unit, collided_target
 			continue
 		if unit.data == null or unit.data.team == source_unit.data.team:
 			continue
-		StatusSystem.apply_status_rounds(manager._off_balance_rounds_by_unit, unit, 1)
+		StatusSystem.apply_off_balance(manager, unit)
 		unit.show_status_text(GameText.text("battle.status.off_balance", "Off Balance"), Color(1.0, 0.82, 0.5, 1.0))
 
 static func apply_iron_pin_zone_lock(manager, center_cell: Vector2i) -> void:

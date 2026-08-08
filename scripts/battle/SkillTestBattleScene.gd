@@ -14,6 +14,7 @@ const PLAYER_CHOICES: Array[Dictionary] = [
 
 # ── 可用敵人定義 ────────────────────────────────────────────
 const ENEMY_CHOICES: Array[Dictionary] = [
+	{"id": "enemy_warrior", "label": "推擊訓練戰士（必用推擊）", "force_push": true},
 	{"id": "enemy_warrior", "label": "敵方戰士"},
 	{"id": "enemy_goblin_raider", "label": "哥布林掠襲者"},
 	{"id": "enemy_goblin_shieldbearer", "label": "哥布林盾衛"},
@@ -41,12 +42,19 @@ const SURFACE_CHOICES: Array[Dictionary] = [
 	{"id": "holy", "label": "神聖"},
 ]
 
+const TEST_SCENARIO_CHOICES: Array[Dictionary] = [
+	{"id": "free", "label": "自由實驗"},
+	{"id": "push_collision", "label": "推擊／碰撞測試"},
+	{"id": "cliff_fall", "label": "高地墜落／反推測試"},
+]
+
 # ── 地圖參數 ─────────────────────────────────────────────────
 @export var map_radius: int = 6
 
 # ── 執行期狀態 ────────────────────────────────────────────────
 var _setup_overlay: CanvasLayer = null
 var _player_checkboxes: Array[CheckBox] = []
+var _scenario_option: OptionButton = null
 var _enemy_option: OptionButton = null
 var _enemy_count_spin: SpinBox = null
 var _highland_checkbox: CheckBox = null
@@ -59,6 +67,8 @@ var _surface_coverage_label: Label = null
 var _battle_started: bool = false
 var _original_enemy_id: String = ""
 var _original_enemy_count: int = 0
+var _selected_test_scenario_id: String = "free"
+var _force_enemy_push: bool = false
 var _respawn_pending: bool = false
 
 # ═══════════════════════════════════════════════════════════════
@@ -128,13 +138,28 @@ func _build_setup_ui() -> void:
 	vbox.add_child(title)
 	
 	var hint := Label.new()
-	hint.text = "預設：戰士「推擊」撞牆測試（1 對 1）。\n調整角色、敵人或地形後，即可切換為自由實驗；戰鬥中按 F2 注入技能，按 F3 重置敵人。"
+	hint.text = "使用「測試配置」可快速建立推擊碰撞或高地墜落情境。\n自由實驗可自行調整角色、敵人與地形；戰鬥中按 F2 注入技能，按 F3 重置敵人。"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", Color(0.7, 0.75, 0.82, 1.0))
 	vbox.add_child(hint)
 	
 	vbox.add_child(HSeparator.new())
+
+	# ── 固定測試配置 ──────────────────────────────────────────
+	var scenario_row := HBoxContainer.new()
+	scenario_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(scenario_row)
+	var scenario_label := Label.new()
+	scenario_label.text = "測試配置"
+	scenario_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	scenario_row.add_child(scenario_label)
+	_scenario_option = OptionButton.new()
+	_scenario_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for choice: Dictionary in TEST_SCENARIO_CHOICES:
+		_scenario_option.add_item(choice["label"])
+	_scenario_option.item_selected.connect(_on_scenario_selected)
+	scenario_row.add_child(_scenario_option)
 	
 	# ── 玩家角色選擇 ──────────────────────────────────────────
 	var player_section := VBoxContainer.new()
@@ -335,8 +360,38 @@ func _get_selected_enemy_id() -> String:
 		return ENEMY_CHOICES[idx]["id"]
 	return "enemy_warrior"
 
+func _should_force_enemy_push() -> bool:
+	if _battle_started:
+		return _force_enemy_push
+	var idx: int = _enemy_option.get_selected()
+	if idx < 0 or idx >= ENEMY_CHOICES.size():
+		return false
+	return bool(ENEMY_CHOICES[idx].get("force_push", false))
+
 func _get_selected_enemy_count() -> int:
 	return int(_enemy_count_spin.value)
+
+func _get_selected_test_scenario() -> String:
+	if _battle_started:
+		return _selected_test_scenario_id
+	var idx: int = _scenario_option.get_selected()
+	if idx >= 0 and idx < TEST_SCENARIO_CHOICES.size():
+		return String(TEST_SCENARIO_CHOICES[idx]["id"])
+	return "free"
+
+func _on_scenario_selected(idx: int) -> void:
+	var scenario_id: String = String(TEST_SCENARIO_CHOICES[idx]["id"])
+	var locked: bool = scenario_id != "free"
+	for i: int in range(_player_checkboxes.size()):
+		_player_checkboxes[i].button_pressed = i == 0 if locked else _player_checkboxes[i].button_pressed
+		_player_checkboxes[i].disabled = locked
+	_enemy_option.select(0 if locked else _enemy_option.get_selected())
+	_enemy_option.disabled = locked
+	_enemy_count_spin.value = 1 if locked else _enemy_count_spin.value
+	_enemy_count_spin.editable = not locked
+	_highland_checkbox.button_pressed = false if locked else _highland_checkbox.button_pressed
+	_highland_checkbox.disabled = locked
+	_highland_detail.visible = _highland_checkbox.button_pressed and not locked
 
 func _on_highland_toggled(enabled: bool) -> void:
 	_highland_detail.visible = enabled
@@ -384,6 +439,8 @@ func _on_start_test() -> void:
 	
 	_original_enemy_id = _get_selected_enemy_id()
 	_original_enemy_count = _get_selected_enemy_count()
+	_selected_test_scenario_id = _get_selected_test_scenario()
+	_force_enemy_push = _should_force_enemy_push()
 	
 	# 移除設定面板
 	if _setup_overlay != null:
@@ -408,6 +465,7 @@ func _on_start_test() -> void:
 		input_handler.set_process_unhandled_input(true)
 	
 	_spawn_units_from_config()
+	_configure_scenario_enemy_skills()
 	
 	# 設定 BattleUI 與 BattleManager
 	battle_ui.battle_manager = battle_manager
@@ -433,6 +491,28 @@ func _on_start_test() -> void:
 	# 在 HUD 加入自訂按鈕
 	_add_skill_test_hud_buttons()
 
+func _configure_scenario_enemy_skills() -> void:
+	if _selected_test_scenario_id != "cliff_fall" and not _force_enemy_push:
+		return
+	var push_skill = SkillDataCsvLoader.load_skill("warrior_push")
+	if push_skill == null:
+		push_error("Skill test could not load warrior_push for the cliff scenario.")
+		return
+	# 戰鬥尚未開始時 BattleManager 尚未收集 all_units；直接掃描場景中的
+	# 已生成單位，確保第一回合前技能已注入。
+	for unit in units_layer.get_children():
+		if unit == null or not is_instance_valid(unit) or unit.data == null:
+			continue
+		if unit.data.team != 1 or String(unit.data.unit_name_key) != "unit.enemy_warrior.name":
+			continue
+		var has_push: bool = false
+		for existing_skill in unit.data.get_effective_skills():
+			if existing_skill != null and String(existing_skill.skill_name_key) == "skill.warrior_push.name":
+				has_push = true
+				break
+		if not has_push:
+			unit.data.skills.append(push_skill)
+
 # ═══════════════════════════════════════════════════════════════
 #  動態關卡配置
 # ═══════════════════════════════════════════════════════════════
@@ -441,10 +521,14 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 	var r: int = map_radius
 	var enemy_id: String = _original_enemy_id
 	var enemy_count: int = _original_enemy_count
-	var use_warrior_collision_course := _should_use_warrior_collision_course(player_ids, enemy_id, enemy_count)
+	var scenario_id: String = _selected_test_scenario_id
 
 	# 先計算 spawn cell（在隨機地圖或平坦地圖上都使用）
-	var player_col: int = -r + 1
+	# 軸座標中 q 與 r_ax 共同決定是否仍在六角邊界內。
+	# 多人時若固定在最左欄，排在最上方的第一位（預設為戰士）
+	# 會超出地圖半徑而被 _spawn_unit() 略過；依隊伍人數往內縮欄位，
+	# 便能維持兩格間距且保證四名可選角色皆落在合法 cell。
+	var player_col: int = -r + maxi(1, player_ids.size() - 1)
 	var player_start_row: int = -(player_ids.size() - 1)
 	var player_spawn_cells: Array[Vector2i] = []
 	for i: int in range(player_ids.size()):
@@ -456,9 +540,14 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 	for i: int in range(enemy_count):
 		enemy_spawn_cells.append(Vector2i(enemy_col, enemy_start_row + i * 2))
 
-	# 第一輪核心驗證：戰士緊鄰敵人，敵人背後固定有牆。
-	# 這讓「推擊是否帶來明確的空間收益」成為單一可重複驗證的問題。
-	if use_warrior_collision_course:
+	# 核心驗證：戰士與敵人相隔兩格，敵人背後是一格高地。
+	# 開局即可測試兩格單位指定突進，但不會把戰士直接貼在敵人面前。
+	if scenario_id == "push_collision":
+		player_spawn_cells = [Vector2i(-2, 0)]
+		enemy_spawn_cells = [Vector2i(0, 0)]
+	elif scenario_id == "cliff_fall":
+		# 雙方緊鄰生在同一座高地平台；敵方可將戰士推向右側低地，
+		# 戰士也能立刻朝相同方向肩撞敵人測試墜落連段。
 		player_spawn_cells = [Vector2i(-1, 0)]
 		enemy_spawn_cells = [Vector2i(0, 0)]
 
@@ -468,6 +557,12 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 	else:
 		config = LevelConfigData.new()
 		config.map_radius = r
+
+	# 預定出生格可能超出六角邊界或落在隨機地形的阻擋格；
+	# 逐一驗證，必要時改挑最近的合法空格，避免單位被靜默略過。
+	var used_spawn_cells: Dictionary = {}
+	player_spawn_cells = _resolve_valid_spawn_cells(config, player_spawn_cells, used_spawn_cells)
+	enemy_spawn_cells = _resolve_valid_spawn_cells(config, enemy_spawn_cells, used_spawn_cells)
 
 	# 覆蓋 spawn 位置（確保使用我們計算的排列）
 	config.player_spawns.clear()
@@ -483,8 +578,10 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 		spawn.cell = enemy_spawn_cells[i]
 		config.enemy_spawns.append(spawn)
 
-	if use_warrior_collision_course:
-		_add_obstacle_tile(config, Vector2i(1, 0), "wall")
+	if scenario_id == "push_collision":
+		_add_single_highland_tile(config, Vector2i(1, 0))
+	elif scenario_id == "cliff_fall":
+		_add_highland_platform(config, [Vector2i(-1, 0), Vector2i(0, 0)], 2)
 
 	# 地表效果：對應 tiles 設定 surface_id
 	var surface_id: String = _get_selected_surface_id()
@@ -493,24 +590,72 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 
 	return config
 
-func _should_use_warrior_collision_course(player_ids: Array[String], enemy_id: String, enemy_count: int) -> bool:
-	return (
-		player_ids.size() == 1
-		and player_ids[0] == "player_warrior"
-		and enemy_id == "enemy_warrior"
-		and enemy_count == 1
-		and not _is_highland_enabled()
-		and _get_selected_surface_id() == "none"
-	)
+func _resolve_valid_spawn_cells(config: LevelConfigData, requested_cells: Array[Vector2i], used_cells: Dictionary) -> Array[Vector2i]:
+	var resolved: Array[Vector2i] = []
+	var candidates: Array[Vector2i] = []
+	var radius: int = config.map_radius
+	for q: int in range(-radius, radius + 1):
+		for r_ax: int in range(-radius, radius + 1):
+			var candidate := Vector2i(q, r_ax)
+			if maxi(maxi(abs(q), abs(r_ax)), abs(q + r_ax)) > radius:
+				continue
+			if not _is_spawn_cell_blocked(config, candidate):
+				candidates.append(candidate)
 
-func _add_obstacle_tile(config: LevelConfigData, cell: Vector2i, terrain_variant: String) -> void:
+	for requested in requested_cells:
+		var chosen: Vector2i = requested
+		if not _is_valid_free_spawn_cell(config, chosen, used_cells):
+			var ranked: Array[Vector2i] = candidates.duplicate()
+			ranked.sort_custom(func(a: Vector2i, b: Vector2i): return _hex_distance(a, requested) < _hex_distance(b, requested))
+			chosen = Vector2i(-9999, -9999)
+			for candidate in ranked:
+				if _is_valid_free_spawn_cell(config, candidate, used_cells):
+					chosen = candidate
+					break
+		if chosen == Vector2i(-9999, -9999):
+			push_error("Skill test could not find a valid spawn cell.")
+			continue
+		used_cells[chosen] = true
+		resolved.append(chosen)
+	return resolved
+
+func _is_valid_free_spawn_cell(config: LevelConfigData, cell: Vector2i, used_cells: Dictionary) -> bool:
+	var radius: int = config.map_radius
+	if maxi(maxi(abs(cell.x), abs(cell.y)), abs(cell.x + cell.y)) > radius:
+		return false
+	return not used_cells.has(cell) and not _is_spawn_cell_blocked(config, cell)
+
+func _is_spawn_cell_blocked(config: LevelConfigData, cell: Vector2i) -> bool:
+	var tile := _find_tile_in_config(config, cell)
+	if tile == null:
+		return false
+	if tile.tile_type == LevelTileData.TileType.OBSTACLE:
+		return true
+	return tile.terrain_variant == "chasm" or tile.terrain_variant == "deep_water"
+
+func _hex_distance(a: Vector2i, b: Vector2i) -> int:
+	var dq: int = a.x - b.x
+	var dr: int = a.y - b.y
+	return (abs(dq) + abs(dr) + abs(dq + dr)) / 2
+
+func _add_single_highland_tile(config: LevelConfigData, cell: Vector2i) -> void:
 	var tile := LevelTileData.new()
 	tile.cell = cell
-	tile.tile_type = LevelTileData.TileType.OBSTACLE
-	tile.height = config.base_height
+	tile.tile_type = LevelTileData.TileType.NORMAL
+	tile.height = config.base_height + 1
 	tile.surface_id = "none"
-	tile.terrain_variant = terrain_variant
+	tile.terrain_variant = "mountain"
 	config.tiles.append(tile)
+
+func _add_highland_platform(config: LevelConfigData, cells: Array[Vector2i], height: int) -> void:
+	for cell in cells:
+		var tile := LevelTileData.new()
+		tile.cell = cell
+		tile.tile_type = LevelTileData.TileType.NORMAL
+		tile.height = config.base_height + height
+		tile.surface_id = "none"
+		tile.terrain_variant = "mountain"
+		config.tiles.append(tile)
 
 func _build_random_terrain_config(map_r: int, player_ids: Array[String], enemy_id: String, enemy_count: int) -> LevelConfigData:
 	var gen = RandomMapGeneratorScript.new()
@@ -627,22 +772,16 @@ func _respawn_enemies() -> void:
 		_respawn_pending = false
 		return
 	
-	var enemy_id: String = _original_enemy_id
-	var count: int = _original_enemy_count
-	
-	# 計算重生位置：右側排列
-	var r: int = map_radius
-	var enemy_col: int = r - 1
-	var enemy_start_row: int = -(count - 1)
-	
 	var ids: Array[String] = []
 	var positions: Array = []
-	for i: int in range(count):
-		ids.append(enemy_id)
-		positions.append(Vector2i(enemy_col, enemy_start_row + i * 2))
+	for spawn in level_config.enemy_spawns:
+		if spawn != null:
+			ids.append(spawn.unit_id)
+			positions.append(spawn.cell)
 	
 	# 使用既有 debug 重生邏輯
 	debug_reset_enemies(ids, positions)
+	_configure_scenario_enemy_skills()
 	
 	_respawn_pending = false
 

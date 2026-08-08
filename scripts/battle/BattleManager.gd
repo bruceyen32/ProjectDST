@@ -59,6 +59,7 @@ var _two_phase_in_progress: bool = false
 
 var _reachable_tiered: Dictionary = {}
 var _reachable_cells: Array = []
+var _jump_down_cells: Array[Vector2i] = []
 var _targetable_cells: Array = []
 var _cached_unreachable_cells: Array[Vector2i] = []
 var _cached_basic_attack_range_cells: Array[Vector2i] = []
@@ -73,6 +74,11 @@ var _status_state := BattleStatusState.new()
 # Aliases kept for backwards compatibility during staged refactor.
 var _off_balance_rounds_by_unit: Dictionary = _status_state.off_balance_rounds_by_unit
 var _root_rounds_by_unit: Dictionary = _status_state.root_rounds_by_unit
+var _timed_statuses_by_id: Dictionary = _status_state.timed_statuses_by_id
+var _taunt_source_by_unit: Dictionary = _status_state.taunt_source_by_unit
+var _taunt_rounds_by_unit: Dictionary = _status_state.taunt_rounds_by_unit
+var _ap_max_penalty_by_unit: Dictionary = _status_state.ap_max_penalty_by_unit
+var _ap_max_penalty_rounds_by_unit: Dictionary = _status_state.ap_max_penalty_rounds_by_unit
 var _bleed_rounds_by_unit: Dictionary = _status_state.bleed_rounds_by_unit
 var _stun_rounds_by_unit: Dictionary = _status_state.stun_rounds_by_unit
 var _burning_rounds_by_unit: Dictionary = _status_state.burning_rounds_by_unit
@@ -83,6 +89,18 @@ var _counter_rounds_by_unit: Dictionary = _status_state.counter_rounds_by_unit
 var _death_ward_rounds_by_unit: Dictionary = _status_state.death_ward_rounds_by_unit
 var _damage_transfer_target_by_guardian: Dictionary = _status_state.damage_transfer_target_by_guardian
 var _damage_transfer_rounds_by_guardian: Dictionary = _status_state.damage_transfer_rounds_by_guardian
+var _guard_oath_target_by_guardian: Dictionary = _status_state.guard_oath_target_by_guardian
+var _guard_oath_rounds_by_guardian: Dictionary = _status_state.guard_oath_rounds_by_guardian
+var _guard_oath_ratio_by_guardian: Dictionary = _status_state.guard_oath_ratio_by_guardian
+var _line_counter_rounds_by_unit: Dictionary = _status_state.line_counter_rounds_by_unit
+var _line_counter_movement_blocked_by_unit: Dictionary = _status_state.line_counter_movement_blocked_by_unit
+var _indomitable_damage_by_unit: Dictionary = _status_state.indomitable_damage_by_unit
+var _indomitable_pending_by_unit: Dictionary = _status_state.indomitable_pending_by_unit
+var _indomitable_triggered_by_unit: Dictionary = _status_state.indomitable_triggered_by_unit
+var _indomitable_ap_bonus_by_unit: Dictionary = _status_state.indomitable_ap_bonus_by_unit
+var _anchor_rounds_by_unit: Dictionary = _status_state.anchor_rounds_by_unit
+var _anchor_charges_by_unit: Dictionary = _status_state.anchor_charges_by_unit
+var _anchor_source_by_unit: Dictionary = _status_state.anchor_source_by_unit
 var _intercept_counter_ready_by_guardian: Dictionary = _status_state.intercept_counter_ready_by_guardian
 var _reactive_guard_bonus_percent_by_unit: Dictionary = _status_state.reactive_guard_bonus_percent_by_unit
 var _delayed_detonation_markers: Dictionary = _status_state.delayed_detonation_markers  ## cell -> marker payload
@@ -94,6 +112,10 @@ var _skill_runtime_context: Dictionary = {}
 
 ## 技能測試模式：敵人全滅時不觸發戰鬥結束，而是交由外部自動重生。
 var skill_test_mode: bool = false
+
+## 正式敵人 AI 的決策品質。Roguelite runtime payload 會以關卡 difficulty_id 覆寫。
+@export_enum("story", "normal", "hard", "challenge") var ai_difficulty_id: String = "normal"
+@export var ai_debug_decisions: bool = false
 
 const PASSIVE_SHOVE_STAGGER := "passive_shove_stagger"
 const PASSIVE_SHOVE_EXTENSION := "passive_shove_extension"
@@ -213,7 +235,22 @@ func _begin_next_turn() -> void:
 	var unit_id = unit.get_instance_id()
 	if not _round_started_units.has(unit_id):
 		_round_started_units[unit_id] = true
-		unit.start_turn()
+		var activate_indomitable: bool = _indomitable_pending_by_unit.has(unit_id)
+		if activate_indomitable:
+			_indomitable_pending_by_unit.erase(unit_id)
+			_indomitable_ap_bonus_by_unit[unit_id] = true
+		unit.start_turn(get_effective_max_ap(unit))
+		if activate_indomitable:
+			unit.reset_all_skill_cooldowns()
+			var old_ap: int = unit.current_ap
+			unit.current_ap = mini(get_effective_max_ap(unit), unit.current_ap + 2)
+			EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
+			unit.set_ap_display_max(get_effective_max_ap(unit))
+			unit.show_status_text(GameText.text("battle.status.indomitable", "Indomitable"), Color(1.0, 0.72, 0.3, 1.0))
+		# 累積窗口跨過所有敵人行動，並在戰士下一次開始行動時結束。
+		# 不論是否達門檻，都從此刻開始累積下一輪敵方攻勢。
+		if unit.data.team == 0 and _unit_has_skill_key(unit, "skill.warrior_indomitable_counterattack.name"):
+			_indomitable_damage_by_unit.erase(unit_id)
 		await _apply_fire_dot_if_needed(unit)
 		var stunned_on_turn_start := StatusSystem.get_status_rounds(_stun_rounds_by_unit, unit) > 0
 		await StatusSystem.apply_turn_start_effects(self, unit)
@@ -246,6 +283,12 @@ func _begin_next_turn() -> void:
 func advance_turn() -> void:
 	if state == BattleState.BATTLE_END:
 		return
+	var ending_unit = selected_unit
+	if ending_unit == null and turn_index >= 0 and turn_index < turn_order.size():
+		ending_unit = turn_order[turn_index]
+	if ending_unit != null and is_instance_valid(ending_unit):
+		StatusSystem.apply_turn_end_effects(self, ending_unit)
+		_clear_indomitable_ap_bonus_at_turn_end(ending_unit)
 	if selected_unit and is_instance_valid(selected_unit):
 		selected_unit.set_selected(false)
 		selected_unit.set_turn_done()
@@ -264,6 +307,9 @@ func advance_turn() -> void:
 func request_move() -> void:
 	if state != BattleState.PLAYER_TURN:
 		return
+	if StatusSystem.get_status_rounds(_root_rounds_by_unit, selected_unit) > 0:
+		selected_unit.show_status_text(GameText.text("battle.status.root", "Root"), Color(1.0, 0.75, 0.52, 1.0))
+		return
 	_enter_player_command_phase()
 
 ## 玩家按下「攻擊」按鈕
@@ -279,6 +325,9 @@ func request_skill(skill) -> void:
 	if selected_unit.current_ap < skill.ap_cost:
 		return
 	if selected_unit.has_method("is_skill_on_cooldown") and selected_unit.is_skill_on_cooldown(skill):
+		return
+	if SkillExecutor.blocks_when_rooted(self, selected_unit, skill) and StatusSystem.get_status_rounds(_root_rounds_by_unit, selected_unit) > 0:
+		selected_unit.show_status_text(GameText.text("battle.status.root", "Root"), Color(1.0, 0.75, 0.52, 1.0))
 		return
 	pending_skill = skill
 	_two_phase_in_progress = false
@@ -447,14 +496,42 @@ func _handle_player_turn_click(cell: Vector2i) -> void:
 		return
 	if cell in _reachable_cells:
 		_handle_player_move_click(cell)
+	elif cell in _jump_down_cells:
+		await _execute_jump_down(cell)
 
 func _handle_player_move_click(cell: Vector2i) -> void:
+	if StatusSystem.get_status_rounds(_root_rounds_by_unit, selected_unit) > 0:
+		return
 	var path = _grid().find_path(selected_unit.grid_pos, cell, selected_unit, true)
 	if path.is_empty():
 		return
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
 	await _move_unit_with_surface_checks(selected_unit, path)
+	if not is_instance_valid(selected_unit) or not selected_unit.is_alive:
+		if state != BattleState.BATTLE_END:
+			_begin_next_turn()
+		return
+	if state != BattleState.BATTLE_END:
+		_enter_player_command_phase()
+
+func _execute_jump_down(cell: Vector2i) -> void:
+	if not _is_valid_jump_down_destination(selected_unit, cell):
+		return
+	_enter_state(BattleState.ANIMATING)
+	EventBus.tile_highlight_cleared.emit()
+	selected_unit.spend_ap(1)
+	var origin: Vector2i = selected_unit.grid_pos
+	_grid().set_unit_on_cell(origin, null)
+	_grid().set_unit_on_cell(cell, selected_unit)
+	await selected_unit.move_to_cell(cell, _grid().cell_to_world(cell), _grid().get_cell_height(cell))
+	selected_unit.show_status_text(GameText.text("battle.action.jump_down", "Jump Down"), Color(0.72, 0.5, 1.0, 1.0))
+	await SkillExecutor.trigger_jump_down(self, selected_unit, origin, cell)
+	if not is_instance_valid(selected_unit) or not selected_unit.is_alive:
+		if state != BattleState.BATTLE_END:
+			_begin_next_turn()
+		return
+	await _apply_surface_on_enter_effects(selected_unit, true)
 	if not is_instance_valid(selected_unit) or not selected_unit.is_alive:
 		if state != BattleState.BATTLE_END:
 			_begin_next_turn()
@@ -520,6 +597,12 @@ func _execute_basic_attack(attacker, target) -> void:
 	await BasicAttackSystem.execute_basic_attack(self, attacker, target)
 
 func _handle_move_select(cell: Vector2i) -> void:
+	if StatusSystem.get_status_rounds(_root_rounds_by_unit, selected_unit) > 0:
+		_cancel_selection()
+		return
+	if cell in _jump_down_cells:
+		await _execute_jump_down(cell)
+		return
 	if not cell in _reachable_cells:
 		# 點擊無效格子 = 取消
 		_cancel_selection()
@@ -695,11 +778,34 @@ func _ignite_connected_oils(origin_cell: Vector2i, caster = null) -> Array:
 	return await SurfaceSystem.ignite_connected_oils(self, origin_cell, caster)
 
 ## 擊退：沿施法者→目標方向推移 knockback_force 格
-func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = null) -> void:
+func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = null) -> Dictionary:
+	var result := {
+		"source_unit": source_unit,
+		"target_unit": target,
+		"origin_cell": Vector2i(-9999, -9999),
+		"final_cell": Vector2i(-9999, -9999),
+		"requested_force": force,
+		"moved_steps": 0,
+		"blocked": false,
+		"collided": false,
+		"collision_cell": Vector2i(-9999, -9999),
+		"collision_target": null,
+		"origin_height": 0,
+		"final_height": 0,
+		"fall_height": 0,
+		"forced": true,
+		"movement_kind": "knockback",
+	}
 	if not is_instance_valid(target) or not _can_displace_target(target):
-		return
+		return result
+	if _consume_anchor_displacement_resistance(target):
+		result["blocked"] = true
+		return result
 	if _grid().is_displacement_blocked(target.grid_pos):
-		return
+		return result
+	result["origin_cell"] = target.grid_pos
+	result["final_cell"] = target.grid_pos
+	result["origin_height"] = _grid().get_cell_height(target.grid_pos)
 
 	var direction = Vector2i(
 		sign(target.grid_pos.x - source_cell.x),
@@ -707,7 +813,7 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 	)
 	if direction == Vector2i.ZERO:
 		target.resolve_pending_death()
-		return
+		return result
 
 	var steps_remaining = abs(force)
 	var forward = sign(force)  # 1=推遠, -1=拉近
@@ -725,9 +831,18 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 
 		var desired_next = current + push_dir
 		var next = desired_next
-		if not _grid().can_traverse(current, next, target):
+		# 強制位移可平推或推落，但不能把目標硬推上更高的地形。
+		var uphill_blocked: bool = _grid().is_valid_cell(next) and _grid().get_cell_height(next) > _grid().get_cell_height(current)
+		var can_forced_step: bool = _grid().can_traverse(current, next, target)
+		if not can_forced_step and _can_force_fall_step(current, next, target):
+			can_forced_step = true
+		if uphill_blocked or not can_forced_step:
 			next = _resolve_displacement_fallback_cell(current, desired_next, source_cell, target, force)
 		if next == Vector2i(-9999, -9999):
+			result["blocked"] = true
+			result["collided"] = true
+			result["collision_cell"] = desired_next
+			result["collision_target"] = _grid().get_unit_on_cell(desired_next)
 			_try_damage_collided_wall(desired_next)
 			# 撞牆：套用戰士碰撞額外傷害。
 			if target.current_hp > 0:
@@ -739,6 +854,7 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 		_grid().set_unit_on_cell(current, null)
 		_grid().set_unit_on_cell(next, target)
 		current = next
+		result["moved_steps"] = int(result["moved_steps"]) + 1
 		await target.move_to_cell(current, _grid().cell_to_world(current), _grid().get_cell_height(current))
 		await _try_trigger_seismic_guard_on_enter(target)
 		await _apply_surface_on_enter_effects(target, false)
@@ -750,6 +866,39 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 
 	if is_instance_valid(target):
 		target.resolve_pending_death()
+		result["final_cell"] = target.grid_pos
+		result["final_height"] = _grid().get_cell_height(target.grid_pos)
+		result["fall_height"] = maxi(0, int(result["origin_height"]) - int(result["final_height"]))
+		if int(result["fall_height"]) > 0:
+			var fall_damage: int = int(result["fall_height"]) * _get_warrior_tuning_int("fall", "damage_per_height", 10)
+			if fall_damage > 0 and source_unit != null and is_instance_valid(source_unit):
+				await CombatResolver.apply_combat_damage(self, source_unit, target, fall_damage, true, Color(0.86, 0.58, 0.3, 1.0))
+	return result
+
+## 強制位移可從斷崖直接落至較低相鄰格；它不沿用一般移動所需的坡道／高度差限制。
+func _can_force_fall_step(from_cell: Vector2i, to_cell: Vector2i, target) -> bool:
+	var grid = _grid()
+	if not grid.is_valid_cell(to_cell) or grid.is_obstacle_cell(to_cell) or grid.is_displacement_blocked(to_cell):
+		return false
+	if not to_cell in grid.get_neighbors(from_cell):
+		return false
+	if grid.get_cell_terrain_variant(to_cell) in ["chasm", "deep_water"]:
+		return false
+	var occupant = grid.get_unit_on_cell(to_cell)
+	if occupant != null and occupant != target:
+		return false
+	return grid.get_cell_height(to_cell) < grid.get_cell_height(from_cell)
+
+func _consume_anchor_displacement_resistance(unit) -> bool:
+	if unit == null or not is_instance_valid(unit):
+		return false
+	var unit_id: int = unit.get_instance_id()
+	if int(_anchor_charges_by_unit.get(unit_id, 0)) <= 0:
+		return false
+	_anchor_charges_by_unit.erase(unit_id)
+	_anchor_rounds_by_unit.erase(unit_id)
+	unit.show_status_text(GameText.text("battle.status.anchor", "Anchored"), Color(0.72, 0.62, 1.0, 1.0))
+	return true
 
 # ═══════════════════════════════════════════════════════════════
 #  AI（委派至 EnemyAI）
@@ -769,7 +918,99 @@ func _can_displace_target(target) -> bool:
 		return false
 	if not target.can_be_displaced():
 		return false
-	return StatusSystem.get_status_rounds(_root_rounds_by_unit, target) <= 0
+	return true
+
+func get_effective_max_ap(unit) -> int:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return 0
+	var penalty: int = int(_ap_max_penalty_by_unit.get(unit.get_instance_id(), 0))
+	var bonus: int = 2 if _indomitable_ap_bonus_by_unit.has(unit.get_instance_id()) else 0
+	return maxi(0, int(unit.data.max_ap) - penalty + bonus)
+
+func _record_indomitable_enemy_damage(victim, attacker, actual_damage: int) -> void:
+	if actual_damage <= 0 or victim == null or attacker == null or not is_instance_valid(victim) or not is_instance_valid(attacker):
+		return
+	if victim.data == null or attacker.data == null or victim.data.team == attacker.data.team:
+		return
+	if not _unit_has_skill_key(victim, "skill.warrior_indomitable_counterattack.name"):
+		return
+	var victim_id: int = victim.get_instance_id()
+	if _indomitable_triggered_by_unit.has(victim_id) or _indomitable_pending_by_unit.has(victim_id):
+		return
+	var total: int = int(_indomitable_damage_by_unit.get(victim_id, 0)) + actual_damage
+	_indomitable_damage_by_unit[victim_id] = total
+	var threshold: int = maxi(1, int(ceil(float(victim.data.get_effective_max_hp()) * 0.25)))
+	if total >= threshold:
+		_indomitable_triggered_by_unit[victim_id] = true
+		_indomitable_pending_by_unit[victim_id] = true
+		victim.show_status_text(GameText.text("battle.status.indomitable_ready", "Indomitable Ready"), Color(1.0, 0.72, 0.3, 1.0))
+	else:
+		victim.show_status_text("%s %d/%d" % [GameText.text("battle.status.indomitable_ready", "Indomitable"), total, threshold], Color(1.0, 0.72, 0.3, 1.0))
+
+func _clear_indomitable_ap_bonus_at_turn_end(unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var unit_id: int = unit.get_instance_id()
+	if not _indomitable_ap_bonus_by_unit.has(unit_id):
+		return
+	_indomitable_ap_bonus_by_unit.erase(unit_id)
+	var base_max: int = int(unit.data.max_ap)
+	if unit.current_ap > base_max:
+		var old_ap: int = unit.current_ap
+		unit.current_ap = base_max
+		EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
+	unit.set_ap_display_max(get_effective_max_ap(unit))
+
+func _unit_has_skill_key(unit, skill_key: String) -> bool:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return false
+	for skill in unit.data.get_effective_skills():
+		if skill != null and String(skill.skill_name_key) == skill_key:
+			return true
+	return false
+
+func apply_ap_max_penalty(unit, amount: int, rounds: int = 1) -> void:
+	if unit == null or not is_instance_valid(unit) or amount <= 0 or rounds <= 0:
+		return
+	var unit_id: int = unit.get_instance_id()
+	_ap_max_penalty_by_unit[unit_id] = maxi(int(_ap_max_penalty_by_unit.get(unit_id, 0)), amount)
+	StatusSystem.apply_timed_status(self, StatusSystem.STATUS_AP_MAX_PENALTY, _ap_max_penalty_rounds_by_unit, unit, StatusSystem.EXPIRES_TARGET_TURN_END_AFTER_ACTION)
+	var effective_max: int = get_effective_max_ap(unit)
+	if unit.current_ap > effective_max:
+		var old_ap: int = unit.current_ap
+		unit.current_ap = effective_max
+		EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
+	unit.show_status_text(GameText.text("battle.status.ap_max_down", "AP Limit"), Color(0.95, 0.7, 0.36, 1.0))
+
+func _is_shoulder_charge_skill(skill) -> bool:
+	return _is_skill_key(skill, "skill.warrior_shoulder_charge.name")
+
+func _skill_bypasses_generic_melee_height_filter(caster, skill) -> bool:
+	return SkillExecutor.bypasses_generic_melee_height_filter(self, caster, skill)
+
+func apply_taunt(source, target, rounds: int = 1) -> void:
+	if source == null or target == null or not is_instance_valid(source) or not is_instance_valid(target):
+		return
+	if source.data == null or target.data == null or source.data.team == target.data.team:
+		return
+	_taunt_source_by_unit[target.get_instance_id()] = source.get_instance_id()
+	StatusSystem.apply_timed_status(self, StatusSystem.STATUS_TAUNT, _taunt_rounds_by_unit, target, StatusSystem.EXPIRES_TARGET_TURN_END_AFTER_ACTION, source)
+	target.show_status_text(GameText.text("battle.status.taunt", "Taunted"), Color(1.0, 0.5, 0.35, 1.0))
+
+func get_taunt_source_for(unit):
+	if unit == null or not is_instance_valid(unit):
+		return null
+	var unit_id: int = unit.get_instance_id()
+	if StatusSystem.get_status_rounds(_taunt_rounds_by_unit, unit) <= 0:
+		return null
+	var source_id: int = int(_taunt_source_by_unit.get(unit_id, 0))
+	for candidate in all_units:
+		if candidate != null and is_instance_valid(candidate) and candidate.is_alive and candidate.get_instance_id() == source_id:
+			return candidate
+	return null
+
+func get_taunt_attack_target(attacker):
+	return get_taunt_source_for(attacker)
 
 func _is_skill_key(skill, key: String) -> bool:
 	if skill == null:
@@ -993,6 +1234,35 @@ func _manhattan(a: Vector2i, b: Vector2i) -> int:
 func _chebyshev(a: Vector2i, b: Vector2i) -> int:
 	return maxi(abs(a.x - b.x), abs(a.y - b.y))
 
+func _attack_grid_distance(a: Vector2i, b: Vector2i) -> int:
+	var grid = _grid()
+	if grid != null and "map_radius" in grid:
+		return grid.hex_distance(a, b)
+	return _chebyshev(a, b)
+
+func get_jump_down_cells(unit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if unit == null or not is_instance_valid(unit) or unit.data == null or unit.current_ap < 1:
+		return cells
+	if StatusSystem.get_status_rounds(_root_rounds_by_unit, unit) > 0:
+		return cells
+	for cell in _grid().get_neighbors(unit.grid_pos):
+		if _is_valid_jump_down_destination(unit, cell):
+			cells.append(cell)
+	return cells
+
+func _is_valid_jump_down_destination(unit, cell: Vector2i) -> bool:
+	if unit == null or not is_instance_valid(unit) or unit.data == null or unit.current_ap < 1:
+		return false
+	var grid = _grid()
+	if not grid.is_valid_cell(cell) or grid.is_obstacle_cell(cell) or grid.is_displacement_blocked(cell):
+		return false
+	if grid.get_unit_on_cell(cell) != null:
+		return false
+	if grid.get_cell_terrain_variant(cell) in ["chasm", "deep_water"]:
+		return false
+	return grid.get_cell_height(unit.grid_pos) - grid.get_cell_height(cell) >= 2
+
 func _get_max_downhill_range_bonus(from_cell: Vector2i) -> int:
 	var from_height = _grid().get_cell_height(from_cell)
 	var min_height = from_height
@@ -1009,7 +1279,7 @@ func _is_in_effective_range_with_high_ground_bonus(from_cell: Vector2i, to_cell:
 	var from_height = _grid().get_cell_height(from_cell)
 	var to_height = _grid().get_cell_height(to_cell)
 	var downhill_bonus = maxi(0, from_height - to_height)
-	return _chebyshev(from_cell, to_cell) <= base_range + downhill_bonus
+	return _attack_grid_distance(from_cell, to_cell) <= base_range + downhill_bonus
 
 func _is_ranged_basic_attack(attacker) -> bool:
 	if attacker == null or not is_instance_valid(attacker):
@@ -1034,21 +1304,18 @@ func _is_in_basic_attack_range_from_cell(attacker, from_cell: Vector2i, target_c
 		return _is_in_effective_range_with_high_ground_bonus(from_cell, target_cell, attacker.data.attack_range)
 	if not _can_melee_target_from_cell(from_cell, target_cell):
 		return false
-	return _chebyshev(from_cell, target_cell) <= attacker.data.attack_range
+	return _attack_grid_distance(from_cell, target_cell) <= attacker.data.attack_range
+
+## 近戰高度觸及的共用判定；平面距離、視線與落點合法性由呼叫端另外處理。
+func can_target_with_height(from_cell: Vector2i, target_cell: Vector2i, max_up: int, max_down: int) -> bool:
+	var grid = _grid()
+	if grid == null or not grid.is_valid_cell(from_cell) or not grid.is_valid_cell(target_cell):
+		return false
+	var height_delta: int = grid.get_cell_height(target_cell) - grid.get_cell_height(from_cell)
+	return height_delta <= max_up and -height_delta <= max_down
 
 func _can_melee_target_from_cell(origin_cell: Vector2i, target_cell: Vector2i) -> bool:
-	if not _grid().is_valid_cell(origin_cell) or not _grid().is_valid_cell(target_cell):
-		return false
-	var origin_height: int = _grid().get_cell_height(origin_cell)
-	var target_height: int = _grid().get_cell_height(target_cell)
-	if target_height <= origin_height:
-		return true
-	if target_height != origin_height + 1:
-		return false
-	if not _grid().is_ramp_cell(origin_cell):
-		return false
-	var uphill_dir: Vector2i = _grid().get_ramp_uphill_dir(origin_cell)
-	return uphill_dir != Vector2i.ZERO and target_cell == origin_cell + uphill_dir
+	return can_target_with_height(origin_cell, target_cell, 1, 1)
 
 func _resolve_displacement_fallback_cell(current_cell: Vector2i, desired_next: Vector2i, source_cell: Vector2i, target, force: int) -> Vector2i:
 	if force >= 0:

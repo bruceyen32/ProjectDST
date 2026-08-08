@@ -57,6 +57,8 @@ enum AttackTrajectory {
 @export var core_question_rel: String = "" # 核心考題（REL-001 ~ REL-009）
 @export var level_band: String = ""       # 出現段位（early/mid/late）
 @export var ai_behavior_tag: String = ""  # AI 行為標籤（warrior/trap_thrower/...）
+@export var ai_profile_id: String = ""    # 共用 AI profile；空值時由 ai_behavior_tag 映射
+@export var ai_modifier_ids: Array[String] = [] # 疊加在共用 profile 上的單位專屬行為
 
 # ── 核心屬性（對應 GDD 4.1 六大屬性門檻系統）─────────────────
 @export_group("Attributes")

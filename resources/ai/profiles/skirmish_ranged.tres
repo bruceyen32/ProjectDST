@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "skirmish_ranged"
+display_name = "Ranged Skirmisher"
+description = "Maintain firing distance, value elevation and avoid melee engagement."
+utility_weights = {"damage": 1.0, "kill": 2.2, "position": 1.5, "survival": 1.0, "teamwork": 0.25, "skill": 0.8}
+default_modifier_ids = ["retreat_from_melee"]
+movement_candidate_limit = 10

@@ -29,6 +29,7 @@ var wet_rounds: int = 0
 var skill_cooldowns: Dictionary = {}
 var movement_buffer: int = 0            # 剩餘移動配額（回合開始時歸零, GDD 3.6）
 var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP，避免開場重複加值
+var _ap_display_max: int = 0
 # ?? 摮?暺??剁??典?臭葉閮剔蔭嚗????????????????????????????????
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var health_bar: ProgressBar = $HealthBar
@@ -39,6 +40,8 @@ var _is_first_turn: bool = true         # 首次輪到此角色時不再補 AP�
 var action_indicator_label: Label = null
 var _wet_icon_bg: ColorRect = null
 var _wet_icon_label: Label = null
+var _off_balance_icon_bg: ColorRect = null
+var _off_balance_icon_label: Label = null
 var _body_polygon: Polygon2D = null
 var _facing_indicator: Polygon2D = null
 var _enemy_ai_node: Node = null
@@ -60,7 +63,7 @@ func _attach_enemy_ai() -> void:
 		return
 	if _enemy_ai_node != null and is_instance_valid(_enemy_ai_node):
 		return
-	var ai_node = EnemyAIFactory.create_ai(String(data.ai_behavior_tag))
+	var ai_node = EnemyAIFactory.create_ai_for_unit(data)
 	if ai_node == null:
 		return
 	ai_node.owner_unit = self
@@ -71,6 +74,7 @@ func _initialize_from_data() -> void:
 	current_hp = data.get_effective_max_hp()
 	# 戰鬥開始時先給基礎 AP，等同 ap_per_turn
 	current_ap = min(data.ap_per_turn, data.max_ap)
+	_ap_display_max = data.max_ap
 	_is_first_turn = true
 	# 載入視覺資料（若有 catalog）
 	_visual_data = data.get_visual_data()
@@ -167,12 +171,15 @@ func get_facing_dir() -> Vector2i:
 	return facing_dir
 
 # ?? ????嚗???AP嚗??? AP嚗?銝??????????????????
-func start_turn() -> void:
+func start_turn(max_ap_override: int = -1) -> void:
 	var old_ap = current_ap
+	var effective_max_ap: int = data.max_ap if max_ap_override < 0 else max_ap_override
+	_ap_display_max = effective_max_ap
 	if _is_first_turn:
 		_is_first_turn = false
 	else:
-		current_ap = min(current_ap + data.ap_per_turn, data.max_ap)
+		current_ap = min(current_ap + data.ap_per_turn, effective_max_ap)
+	current_ap = min(current_ap, effective_max_ap)
 	if wet_rounds > 0:
 		wet_rounds -= 1
 	_tick_skill_cooldowns()
@@ -235,6 +242,13 @@ func reduce_skill_cooldowns(amount: int) -> int:
 	for key in to_clear:
 		skill_cooldowns.erase(key)
 	return reduced_count
+
+func reset_all_skill_cooldowns() -> void:
+	skill_cooldowns.clear()
+
+func set_ap_display_max(value: int) -> void:
+	_ap_display_max = maxi(0, value)
+	_update_ap_label()
 
 func _tick_skill_cooldowns() -> void:
 	if skill_cooldowns.is_empty():
@@ -404,7 +418,8 @@ func _update_health_bar() -> void:
 
 func _update_ap_label() -> void:
 	if ap_label and data:
-		ap_label.text = "AP:%d/%d" % [current_ap, data.max_ap]
+		var display_max: int = _ap_display_max if _ap_display_max > 0 else data.max_ap
+		ap_label.text = "AP:%d/%d" % [current_ap, display_max]
 
 func _play_hit_flash() -> void:
 	var tween = create_tween()
@@ -600,6 +615,23 @@ func _make_capsule_points(w: float, bot_y: float, top_y: float, steps: int) -> P
 	return pts
 
 func _setup_status_icons() -> void:
+	_off_balance_icon_bg = ColorRect.new()
+	_off_balance_icon_bg.name = "OffBalanceIcon"
+	_off_balance_icon_bg.size = Vector2(26, 14)
+	_off_balance_icon_bg.position = Vector2(-34, -52)
+	_off_balance_icon_bg.color = Color(0.92, 0.62, 0.18, 0.92)
+	_off_balance_icon_bg.visible = false
+	add_child(_off_balance_icon_bg)
+
+	_off_balance_icon_label = Label.new()
+	_off_balance_icon_label.text = GameText.text("battle.status.off_balance", "Off Balance")
+	_off_balance_icon_label.add_theme_font_size_override("font_size", 8)
+	_off_balance_icon_label.add_theme_color_override("font_color", Color.WHITE)
+	_off_balance_icon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_off_balance_icon_label.size = Vector2(26, 14)
+	_off_balance_icon_label.position = Vector2(0, -1)
+	_off_balance_icon_bg.add_child(_off_balance_icon_label)
+
 	_wet_icon_bg = ColorRect.new()
 	_wet_icon_bg.name = "WetIcon"
 	_wet_icon_bg.size = Vector2(22, 14)
@@ -618,6 +650,10 @@ func _setup_status_icons() -> void:
 func _update_status_icons() -> void:
 	if _wet_icon_bg != null:
 		_wet_icon_bg.visible = wet_rounds > 0
+
+func set_off_balance_indicator(active: bool) -> void:
+	if _off_balance_icon_bg != null:
+		_off_balance_icon_bg.visible = active
 
 func _play_slip_stagger() -> void:
 	var base_rotation = rotation

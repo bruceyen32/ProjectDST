@@ -1,5 +1,5 @@
 id,class_name_key,fallback_class_name,description_key,primary_stat,skill_ids
-warrior,class.warrior.name,Warrior,class.warrior.desc,str,warrior_push
+warrior,class.warrior.name,Warrior,class.warrior.desc,str,warrior_shoulder_charge
 mage,class.mage.name,Mage,class.mage.desc,int,mage_fireball
 rogue,class.rogue.name,Rogue,class.rogue.desc,dex,rogue_shadow_stab
 cleric,class.cleric.name,Cleric,class.cleric.desc,int,cleric_holy_mend

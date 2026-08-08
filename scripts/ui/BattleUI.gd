@@ -70,8 +70,10 @@ var _skill_tooltip_panel: PanelContainer = null
 var _skill_tooltip_label: RichTextLabel = null
 const PLAYER_TURN_COLOR := Color(0.45, 0.9, 1.0)
 const ENEMY_TURN_COLOR := Color(1.0, 0.7, 0.35)
-const AP_DOT_SLOTS := 6
+const BASE_AP_DOT_SLOTS := 6
+const AP_DOT_SLOTS := 8
 const AP_DOT_ACTIVE_COLOR := Color(1.0, 0.86, 0.35, 1.0)
+const AP_DOT_OVERFLOW_COLOR := Color(0.72, 0.42, 1.0, 1.0)
 const AP_DOT_INACTIVE_COLOR := Color(0.23, 0.25, 0.29, 1.0)
 
 # ── 標籤配置模式 ────────────────────────────────────────────
@@ -519,7 +521,7 @@ func refresh_skill_buttons(unit) -> void:
 		if unit.has_method("get_skill_cooldown_remaining"):
 			cooldown_left = unit.get_skill_cooldown_remaining(skill)
 		var btn = Button.new()
-		btn.text = "%s\nAP:%d" % [skill.get_display_name(), skill.ap_cost]
+		btn.text = "%s\n%s" % [skill.get_display_name(), "被動" if skill.is_passive else "AP:%d" % skill.ap_cost]
 		btn.custom_minimum_size = Vector2(92, 56)
 		btn.clip_text = true
 		btn.tooltip_text = ""
@@ -533,16 +535,17 @@ func refresh_skill_buttons(unit) -> void:
 			cd_badge.position = Vector2(4, 2)
 			btn.add_child(cd_badge)
 		# 若 AP 不足則禁用
-		btn.disabled = unit.current_ap < skill.ap_cost or cooldown_left > 0
+		btn.disabled = skill.is_passive or unit.current_ap < skill.ap_cost or cooldown_left > 0
 		btn.mouse_entered.connect(func():
 			_show_skill_tooltip(btn, skill, cooldown_left)
 		)
 		btn.mouse_exited.connect(_hide_skill_tooltip)
 		btn.focus_exited.connect(_hide_skill_tooltip)
-		btn.pressed.connect(func():
-			if battle_manager:
-				battle_manager.request_skill(skill)
-		)
+		if not skill.is_passive:
+			btn.pressed.connect(func():
+				if battle_manager:
+					battle_manager.request_skill(skill)
+			)
 		skill_container.add_child(btn)
 
 func _show_skill_tooltip(anchor: Control, skill: SkillData, cooldown_left: int) -> void:
@@ -708,7 +711,7 @@ func _update_unit_info(unit) -> void:
 		"[b]%s[/b]\nHP: %d / %d\nAP: %d / %d" % [
 			unit.data.get_display_name(),
 			unit.current_hp, unit.data.get_effective_max_hp(),
-			unit.current_ap, unit.data.max_ap
+			unit.current_ap, _get_effective_max_ap(unit)
 		]
 	)
 
@@ -737,11 +740,25 @@ func _refresh_ap_dots(unit) -> void:
 	var max_ap := 0
 	if unit != null and unit.data != null:
 		current_ap = clampi(int(unit.current_ap), 0, AP_DOT_SLOTS)
-		max_ap = clampi(int(unit.data.max_ap), 0, AP_DOT_SLOTS)
+		max_ap = clampi(_get_effective_max_ap(unit), 0, AP_DOT_SLOTS)
 	for i in range(_ap_dot_labels.size()):
 		var dot = _ap_dot_labels[i]
 		var is_active = i < current_ap and i < max_ap
-		dot.add_theme_color_override("font_color", AP_DOT_ACTIVE_COLOR if is_active else AP_DOT_INACTIVE_COLOR)
+		# 額外 AP 只在實際持有超過一般上限時顯示，避免平時誤認為有八格可用。
+		dot.visible = i < BASE_AP_DOT_SLOTS or i < current_ap
+		if not is_active:
+			dot.add_theme_color_override("font_color", AP_DOT_INACTIVE_COLOR)
+		elif i >= BASE_AP_DOT_SLOTS:
+			dot.add_theme_color_override("font_color", AP_DOT_OVERFLOW_COLOR)
+		else:
+			dot.add_theme_color_override("font_color", AP_DOT_ACTIVE_COLOR)
+
+func _get_effective_max_ap(unit) -> int:
+	if unit == null or unit.data == null:
+		return 0
+	if battle_manager != null and battle_manager.has_method("get_effective_max_ap"):
+		return int(battle_manager.get_effective_max_ap(unit))
+	return int(unit.data.max_ap)
 
 var _log_lines: Array[String] = []
 const MAX_LOG_LINES := 12

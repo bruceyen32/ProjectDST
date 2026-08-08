@@ -2,6 +2,7 @@ extends RefCounted
 
 const TargetingSystem = preload("res://scripts/battle/TargetingSystem.gd")
 const SkillExecutor = preload("res://scripts/battle/skills/SkillExecutor.gd")
+const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -13,6 +14,7 @@ static func _grid(manager):
 static func refresh_player_command_preview(manager) -> void:
 	manager._reachable_tiered = {}
 	manager._reachable_cells.clear()
+	manager._jump_down_cells.clear()
 	manager._targetable_cells.clear()
 	manager._cached_unreachable_cells.clear()
 	manager._cached_basic_attack_range_cells.clear()
@@ -27,6 +29,7 @@ static func refresh_player_command_preview(manager) -> void:
 		return
 	manager._reachable_tiered = build_reachable_tiered_for_selected_unit(manager)
 	manager._reachable_cells.assign(manager._reachable_tiered.keys())
+	manager._jump_down_cells = manager.get_jump_down_cells(manager.selected_unit)
 	if not manager._reachable_tiered.is_empty():
 		var g = _grid(manager)
 		for cell in g.get_all_cells():
@@ -40,6 +43,8 @@ static func refresh_player_command_preview(manager) -> void:
 
 static func build_reachable_tiered_for_selected_unit(manager) -> Dictionary:
 	if manager.selected_unit == null or not is_instance_valid(manager.selected_unit):
+		return {}
+	if StatusSystem.get_status_rounds(manager._root_rounds_by_unit, manager.selected_unit) > 0:
 		return {}
 	var g = _grid(manager)
 	var tiered: Dictionary = g.get_reachable_tiered(
@@ -83,9 +88,11 @@ static func refresh_skill_preview(manager, hovered_cell: Vector2i) -> void:
 			if hovered_cell in manager._targetable_cells:
 				manager.EventBus.tile_highlight_requested.emit([hovered_cell], "select")
 		return
-	if manager._targetable_cells.is_empty():
-		return
-	manager.EventBus.tile_highlight_requested.emit(manager._targetable_cells, "skill")
+	var range_cells: Array = TargetingSystem.get_skill_range_preview_cells(manager, manager.selected_unit, manager.pending_skill)
+	if not range_cells.is_empty():
+		manager.EventBus.tile_highlight_requested.emit(range_cells, "skill")
+	if not manager._targetable_cells.is_empty():
+		manager.EventBus.tile_highlight_requested.emit(manager._targetable_cells, "select")
 	if hovered_cell in manager._targetable_cells:
 		var preview_cells: Array = TargetingSystem.get_skill_affected_cells(manager, manager.selected_unit, manager.pending_skill, hovered_cell)
 		if not preview_cells.is_empty():
@@ -120,6 +127,8 @@ static func sync_player_turn_cursor(manager, cell: Vector2i) -> void:
 		if not path.is_empty():
 			path.insert(0, manager.selected_unit.grid_pos)
 		g.draw_path_preview(path)
+	elif cell in manager._jump_down_cells:
+		g.draw_path_preview([manager.selected_unit.grid_pos, cell])
 	else:
 		g.clear_path_preview()
 
@@ -133,6 +142,8 @@ static func show_attack_preview_for_target(manager, target) -> void:
 		manager.EventBus.tile_highlight_requested.emit(manager._cached_unreachable_cells, "move_unreachable")
 	if not manager._cached_attackable_enemy_cells.is_empty():
 		manager.EventBus.tile_highlight_requested.emit(manager._cached_attackable_enemy_cells, "attackable_enemy")
+	if not manager._jump_down_cells.is_empty():
+		manager.EventBus.tile_highlight_requested.emit(manager._jump_down_cells, "jump_down")
 	if not manager._cached_basic_attack_range_cells.is_empty():
 		manager.EventBus.tile_highlight_requested.emit(manager._cached_basic_attack_range_cells, "attack")
 	manager.EventBus.tile_highlight_requested.emit([target.grid_pos], "select")
@@ -145,6 +156,8 @@ static func show_move_preview_from_cache(manager) -> void:
 		manager.EventBus.tile_highlight_requested.emit(manager._cached_unreachable_cells, "move_unreachable")
 	if not manager._cached_attackable_enemy_cells.is_empty():
 		manager.EventBus.tile_highlight_requested.emit(manager._cached_attackable_enemy_cells, "attackable_enemy")
+	if not manager._jump_down_cells.is_empty():
+		manager.EventBus.tile_highlight_requested.emit(manager._jump_down_cells, "jump_down")
 
 # ═══════════════════════════════════════════════════════════════
 #  快取攻擊格計算

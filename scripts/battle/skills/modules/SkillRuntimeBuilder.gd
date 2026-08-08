@@ -62,6 +62,24 @@ static func should_ignore_line_of_sight_modular(skill: SkillData) -> bool:
 			return true
 	return false
 
+static func blocks_when_rooted_modular(manager, caster, skill: SkillData) -> bool:
+	if skill == null or skill.effects.is_empty() or skill.implementation_status != SkillData.ImplementationStatus.COMPLETE:
+		return false
+	var context := _build_context(manager, caster, skill, Vector2i(-1, -1))
+	for effect in skill.effects:
+		if effect != null and effect.enabled and effect.blocks_when_rooted(context):
+			return true
+	return false
+
+static func bypasses_generic_melee_height_filter_modular(manager, caster, skill: SkillData) -> bool:
+	if skill == null or skill.effects.is_empty() or skill.implementation_status != SkillData.ImplementationStatus.COMPLETE:
+		return false
+	var context := _build_context(manager, caster, skill, Vector2i(-1, -1))
+	for effect in skill.effects:
+		if effect != null and effect.enabled and effect.bypasses_generic_melee_height_filter(context):
+			return true
+	return false
+
 
 ## 回合更新（模組管線版本）。
 static func advance_round_modular(manager) -> void:
@@ -136,6 +154,17 @@ static func execute_two_phase_modular(manager, caster, skill: SkillData, final_c
 		if effect == null or not effect.enabled:
 			continue
 		await effect.execute_two_phase(context, final_cell)
+
+static func trigger_jump_down_modular(manager, caster, origin_cell: Vector2i, landing_cell: Vector2i) -> void:
+	if caster == null or not is_instance_valid(caster) or caster.data == null:
+		return
+	for skill in caster.data.get_effective_skills():
+		if skill == null or skill.effects.is_empty() or skill.implementation_status != SkillData.ImplementationStatus.COMPLETE:
+			continue
+		var context := _build_context(manager, caster, skill, landing_cell)
+		for effect in skill.effects:
+			if effect != null and effect.enabled:
+				await effect.on_jump_down(context, origin_cell, landing_cell)
 
 
 # ── 內部輔助 ──────────────────────────────────────────────────

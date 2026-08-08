@@ -3,8 +3,19 @@ extends RefCounted
 
 const SKILL_PATHS := {
 	# ── WARRIOR ──────────────────────────────────────────────────────────────
+	"warrior_shoulder_charge": "res://resources/units/skills/skill_warrior_shoulder_charge.tres",
+	"warrior_heavy_suppression": "res://resources/units/skills/skill_warrior_heavy_suppression.tres",
+	"warrior_challenge_roar": "res://resources/units/skills/skill_warrior_challenge_roar.tres",
+	"warrior_shield_stance": "res://resources/units/skills/skill_warrior_shield_stance.tres",
+	"warrior_guard_oath": "res://resources/units/skills/skill_warrior_guard_oath.tres",
+	"warrior_line_counter": "res://resources/units/skills/skill_warrior_line_counter.tres",
+	"warrior_indomitable_counterattack": "res://resources/units/skills/skill_warrior_indomitable_counterattack.tres",
 	"warrior_push": "res://resources/units/skills/skill_push.tres",
 	"warrior_sweep": "res://resources/units/skills/skill_slash.tres",
+	"warrior_formation_execution": "res://resources/units/skills/skill_warrior_formation_execution.tres",
+	"warrior_cliff_crash": "res://resources/units/skills/skill_warrior_cliff_crash.tres",
+	"warrior_cliff_execution": "res://resources/units/skills/skill_warrior_cliff_execution.tres",
+	"warrior_anchor_roar": "res://resources/units/skills/skill_warrior_anchor_roar.tres",
 	"warrior_iron_pin": "res://resources/units/skills/skill_iron_pin.tres",
 	"warrior_shield_step": "res://resources/units/skills/skill_shield_step.tres",
 	"warrior_wall_raise": "res://resources/units/skills/skill_wall_raise.tres",

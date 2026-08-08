@@ -57,6 +57,8 @@ static func load_units(csv_path: String) -> Dictionary:
 		d.core_question_rel = _value_by_name(header, row, "core_question_rel")
 		d.level_band = _value_by_name(header, row, "level_band")
 		d.ai_behavior_tag = _value_by_name(header, row, "ai_behavior_tag")
+		d.ai_profile_id = _value_by_name(header, row, "ai_profile_id")
+		d.ai_modifier_ids = _parse_string_list(_value_by_name(header, row, "ai_modifier_ids"))
 
 		# 技能載入：優先使用 class_id 對應的職業技能庫；無職業時回退至 skills 欄
 		var cid := _value_by_name(header, row, "class_id")
@@ -134,4 +136,12 @@ static func _parse_skills(text: String) -> Array:
 		var skill := SkillDataCsvLoader.load_skill(key)
 		if skill != null:
 			out.append(skill)
+	return out
+
+static func _parse_string_list(text: String) -> Array[String]:
+	var out: Array[String] = []
+	for token in text.split("|", false):
+		var value := String(token).strip_edges().to_lower()
+		if not value.is_empty() and not out.has(value):
+			out.append(value)
 	return out

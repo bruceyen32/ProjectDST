@@ -62,6 +62,14 @@ func should_skip_damage_target(context: SkillExecutionContext, target) -> bool:
 func should_ignore_line_of_sight(_context: SkillExecutionContext) -> bool:
 	return false
 
+## 主動位移模組覆寫此項；BattleManager 會以它統一處理定身限制。
+func blocks_when_rooted(_context: SkillExecutionContext) -> bool:
+	return false
+
+## 高低差特殊近戰覆寫此項，略過通用「上下各一層」的預篩。
+func bypasses_generic_melee_height_filter(_context: SkillExecutionContext) -> bool:
+	return false
+
 
 ## 是否為兩階段技能（如傳送選點 → 執行）
 func is_two_phase(_context: SkillExecutionContext) -> bool:
@@ -80,6 +88,10 @@ func begin_phase2(_context: SkillExecutionContext, _phase1_cell: Vector2i) -> Ar
 
 ## 執行第二階段
 func execute_two_phase(context: SkillExecutionContext, final_cell: Vector2i) -> void:
+	pass
+
+## 一般跳下落地後的被動反應；僅由 SkillExecutor 的共用事件入口呼叫。
+func on_jump_down(_context: SkillExecutionContext, _origin_cell: Vector2i, _landing_cell: Vector2i) -> void:
 	pass
 
 

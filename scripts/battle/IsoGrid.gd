@@ -1103,8 +1103,42 @@ func _on_highlight_requested(cells: Array, mode: String) -> void:
 		"select": color = COLOR_SELECT
 		"path":   color = COLOR_PATH
 		"move_unreachable": color = COLOR_MOVE_UNREACHABLE
+		"jump_down": color = Color(0.66, 0.38, 0.95, 0.72)
 		"attackable_enemy": color = COLOR_ATTACKABLE_ENEMY
-	highlight_cells(cells, color)
+	append_highlight_cells(cells, color)
+
+func append_highlight_cells(cells: Array, color: Color) -> void:
+	var sorted_cells: Array = cells.duplicate()
+	sorted_cells.sort_custom(func(a, b):
+		var cell_a: Vector2i = a
+		var cell_b: Vector2i = b
+		var height_a := get_cell_height(cell_a)
+		var height_b := get_cell_height(cell_b)
+		if height_a != height_b:
+			return height_a > height_b
+		return (cell_a.x + cell_a.y) > (cell_b.x + cell_b.y)
+	)
+	var occluders: Array = []
+	for cell in sorted_cells:
+		var base_poly: PackedVector2Array = get_display_polygon(cell)
+		var visible_parts: Array = [base_poly]
+		for occ in occluders:
+			var clipped_parts: Array = []
+			for part in visible_parts:
+				for piece in Geometry2D.clip_polygons(part, occ):
+					clipped_parts.append(piece)
+			visible_parts = clipped_parts
+			if visible_parts.is_empty():
+				break
+		for piece in visible_parts:
+			var poly = Polygon2D.new()
+			poly.polygon = piece
+			poly.color = color
+			poly.z_as_relative = false
+			poly.z_index = GridDepthScript.highlight(cell, get_cell_height(cell))
+			highlight_layer.add_child(poly)
+			_highlight_polys.append(poly)
+		occluders.append(base_poly)
 
 ## 游標懸停格子
 func _on_cell_hovered(cell: Vector2i) -> void:

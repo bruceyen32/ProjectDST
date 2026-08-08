@@ -1,5 +1,7 @@
 extends BaseEnemyAI
 
+const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
+
 const OPENING_ROUNDS: int = 2
 const OPENING_ACTION_BUDGET: int = 2
 const COOLDOWN_ACTION_BUDGET: int = 1
@@ -21,6 +23,9 @@ func run_turn(manager) -> void:
 		var target = _pick_target(manager)
 		if target == null:
 			break
+		if await _try_skill_test_push(manager, target):
+			decisions_taken += 1
+			continue
 
 		if await EnemyAI._enemy_try_basic_attack(manager, owner_unit, target):
 			decisions_taken += 1
@@ -63,7 +68,41 @@ func get_priority_targets(manager) -> Array:
 	return player_units
 
 func _pick_target(manager):
+	var taunt_target = manager.get_taunt_attack_target(owner_unit)
+	if taunt_target != null:
+		return taunt_target
 	var targets: Array = get_priority_targets(manager)
 	if targets.is_empty():
 		return null
 	return targets[0]
+
+func _try_skill_test_push(manager, target) -> bool:
+	if not manager.skill_test_mode or owner_unit == null or owner_unit.data == null:
+		return false
+	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return false
+	var push_skill = null
+	for skill in owner_unit.data.get_effective_skills():
+		if skill != null and String(skill.skill_name_key) == "skill.warrior_push.name":
+			push_skill = skill
+			break
+	if push_skill == null or owner_unit.current_ap < push_skill.ap_cost:
+		return false
+	if owner_unit.has_method("is_skill_on_cooldown") and owner_unit.is_skill_on_cooldown(push_skill):
+		return false
+	if not manager._is_in_basic_attack_range(owner_unit, target.grid_pos):
+		return false
+	if not manager.can_target_with_height(owner_unit.grid_pos, target.grid_pos, 0, 1):
+		return false
+
+	owner_unit.spend_ap(push_skill.ap_cost)
+	owner_unit.face_towards_cell(target.grid_pos)
+	var damage: int = int(push_skill.base_damage + owner_unit.data.get_effective_attack() * push_skill.damage_multiplier)
+	var hit_result: Dictionary = await CombatResolver.apply_combat_damage(manager, owner_unit, target, damage, true, Color.WHITE, push_skill)
+	var displaced_target = hit_result.get("final_target", target)
+	if is_instance_valid(displaced_target) and displaced_target.is_alive and manager._can_displace_target(displaced_target):
+		await manager._apply_knockback(displaced_target, owner_unit.grid_pos, push_skill.knockback_force, owner_unit)
+	if owner_unit.has_method("put_skill_on_cooldown"):
+		owner_unit.put_skill_on_cooldown(push_skill)
+	manager.EventBus.unit_used_skill.emit(owner_unit, push_skill.skill_name_key, [target.grid_pos])
+	return true

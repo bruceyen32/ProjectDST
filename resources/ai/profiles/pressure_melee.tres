@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "pressure_melee"
+display_name = "Pressure Melee"
+description = "Close distance, finish wounded targets and maintain frontline pressure."
+utility_weights = {"damage": 1.0, "kill": 3.0, "position": 1.2, "survival": 0.35, "teamwork": 0.25, "skill": 0.8}
+movement_candidate_limit = 8

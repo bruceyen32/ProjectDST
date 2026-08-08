@@ -3,9 +3,15 @@ warrior,wall_raise,duration_rounds,3,spawned wall duration
 warrior,wall_raise,wall_hp,2,spawned wall hp
 warrior,collision,wall_damage,1,damage dealt to spawned wall on collision
 warrior,collision,unit_damage,5,collision damage dealt to displaced unit
+warrior,guard_oath,transfer_ratio,0.5,fraction of the protected ally first hit transferred to the warrior
+warrior,line_counter,damage_multiplier,0.6,attack multiplier for the move-cancelling shield hit
 warrior,seismic_guard,fallback_base_damage,18,fallback base damage if skill row missing
 warrior,seismic_guard,fallback_damage_multiplier,0.5,fallback attack multiplier if skill row missing
 warrior,seismic_guard,base_knockback_force,1,base knockback on seismic burst
+warrior,fall,damage_per_height,10,base damage dealt for each height dropped by forced movement
+warrior,cliff_crash,base_damage,8,base damage dealt to each adjacent enemy after a warrior jump down
+warrior,cliff_crash,damage_multiplier_per_height,0.3,attack multiplier per descended height for cliff crash
+warrior,cliff_execution,damage_multiplier_per_height,0.5,extra attack multiplier for each height jumped down
 mage,steam_veil,duration_rounds,2,steam veil cloud duration
 mage,fireball,burn_rounds,2,base burning rounds applied on hit
 mage,flash_ignition,burn_rounds_per_stack,1,extra burning rounds per passive stack when fire ignites oil

@@ -22,6 +22,12 @@ static func run_enemy_ai(manager, unit) -> void:
 		if target == null:
 			break
 
+		# 技能測試關的遠程敵人會先嘗試拉開戰士，再維持射程攻擊，
+		# 方便驗證戰士的追擊、突進與嘲諷互動。
+		if await try_skill_test_ranged_retreat(manager, unit, target):
+			decisions_taken += 1
+			continue
+
 		if await _enemy_try_basic_attack(manager, unit, target):
 			decisions_taken += 1
 			continue
@@ -46,6 +52,9 @@ static func run_enemy_ai(manager, unit) -> void:
 		manager.advance_turn()
 
 static func _select_target_by_behavior(manager, unit):
+	var taunt_target = manager.get_taunt_attack_target(unit)
+	if taunt_target != null:
+		return taunt_target
 	var behavior_tag: String = ""
 	if unit != null and unit.data != null:
 		behavior_tag = String(unit.data.ai_behavior_tag)
@@ -118,6 +127,74 @@ static func _get_edge_exposed_player_unit(manager, unit):
 				return pu
 
 	return _get_nearest_player_unit(manager, unit)
+
+## 僅限技能測試關：遠程敵人在仍可攻擊目前目標時，優先移至離戰士更遠的射擊格。
+## 挑釁中的敵人必須維持對施放者的絕對優先權，因此不套用此測試行為。
+static func try_skill_test_ranged_retreat(manager, unit, attack_target) -> bool:
+	if manager == null or not manager.skill_test_mode:
+		return false
+	if unit == null or not is_instance_valid(unit) or not unit.is_alive or unit.data == null:
+		return false
+	if int(unit.data.attack_range) <= 1:
+		return false
+	if manager.get_taunt_attack_target(unit) != null:
+		return false
+	if attack_target == null or not is_instance_valid(attack_target) or not attack_target.is_alive:
+		return false
+
+	var warrior = _get_test_warrior(manager)
+	if warrior == null:
+		return false
+	# 只在目前已可攻擊時後撤；尚未進入射程時仍應正常接近目標。
+	if not manager._is_in_basic_attack_range(unit, attack_target.grid_pos):
+		return false
+
+	var current_distance: int = _cell_distance(manager, unit.grid_pos, warrior.grid_pos)
+	var reachable_tiered: Dictionary = _grid(manager).get_reachable_tiered(
+		unit.grid_pos, unit.movement_buffer, unit.data.move_rate, unit.current_ap, unit
+	)
+	var reachable: Array = reachable_tiered.keys()
+	var retreat_cell := Vector2i(-9999, -9999)
+	var retreat_distance: int = current_distance
+	var retreat_ap_cost: int = 2147483647
+	for cell in reachable:
+		if not manager._is_in_basic_attack_range_from_cell(unit, cell, attack_target.grid_pos):
+			continue
+		if not manager._has_basic_attack_line_of_sight(unit, cell, attack_target.grid_pos):
+			continue
+		var distance: int = _cell_distance(manager, cell, warrior.grid_pos)
+		if distance <= current_distance:
+			continue
+		var ap_cost: int = int(reachable_tiered.get(cell, 2147483647))
+		# 預留一點 AP 給緊接著的基本攻擊，避免後撤後沒有行動力射擊。
+		if ap_cost > unit.current_ap - 1:
+			continue
+		if distance > retreat_distance or (distance == retreat_distance and ap_cost < retreat_ap_cost):
+			retreat_cell = cell
+			retreat_distance = distance
+			retreat_ap_cost = ap_cost
+
+	if retreat_cell == Vector2i(-9999, -9999):
+		return false
+	var path: Array = _grid(manager).find_path(unit.grid_pos, retreat_cell, unit)
+	if path.is_empty():
+		return false
+	await manager._move_unit_with_surface_checks(unit, path)
+	return true
+
+static func _get_test_warrior(manager):
+	for candidate in manager.all_units:
+		if candidate == null or not is_instance_valid(candidate) or not candidate.is_alive or candidate.data == null:
+			continue
+		if candidate.data.team == 0 and String(candidate.data.class_id) == "warrior":
+			return candidate
+	return null
+
+static func _cell_distance(manager, a: Vector2i, b: Vector2i) -> int:
+	var g = _grid(manager)
+	if g != null and "map_radius" in g:
+		return g.hex_distance(a, b)
+	return abs(a.x - b.x) + abs(a.y - b.y)
 
 static func _enemy_move_toward_target(manager, unit, target) -> bool:
 	var ai_tiered = _grid(manager).get_reachable_tiered(

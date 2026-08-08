@@ -2,6 +2,8 @@ extends RefCounted
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
+const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
+const WarriorSkillLogic = preload("res://scripts/battle/skills/WarriorSkillLogic.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -13,9 +15,15 @@ static func _grid(manager):
 static func move_unit_with_surface_checks(manager, unit, path: Array) -> void:
 	if not is_instance_valid(unit) or not unit.is_alive:
 		return
+	if manager._line_counter_movement_blocked_by_unit.has(unit.get_instance_id()):
+		return
+	if StatusSystem.get_status_rounds(manager._root_rounds_by_unit, unit) > 0:
+		return
 	var prev_cell = unit.grid_pos
 	for i in range(path.size()):
 		var step: Vector2i = path[i]
+		if await WarriorSkillLogic.try_intercept_line_departure(manager, unit, prev_cell, step):
+			return
 		var is_last_step: bool = i == path.size() - 1
 		var step_occupant = _grid(manager).get_unit_on_cell(step)
 		var passing_through_ally = step_occupant != null and step_occupant != unit and step_occupant.data != null and unit.data != null and step_occupant.data.team == unit.data.team and not is_last_step

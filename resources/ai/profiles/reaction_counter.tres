@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "reaction_counter"
+display_name = "Reaction Counter"
+description = "Observe surfaces and statuses, then punish elemental setup."
+utility_weights = {"damage": 0.8, "kill": 1.8, "position": 0.8, "survival": 0.8, "teamwork": 1.0, "skill": 1.8}
+default_modifier_ids = ["prefer_surface_combo"]
+movement_candidate_limit = 8
