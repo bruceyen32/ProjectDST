@@ -7,7 +7,7 @@
 
 | Status | 含義 | 模組管線行為 |
 |--------|------|-------------|
-| `COMPLETE` | 完整實裝，已通過模組管線遷移並驗證 | 走模組管線（SkillRuntimeBuilder） |
+| `COMPLETE` | 完整實裝並驗證；可由通用配方與／或專屬能力模組組成 | 走正式技能管線（SkillRuntimeBuilder） |
 | `COMPLETE (legacy)` | 完整實裝並已驗證，但尚未遷移至模組管線 | 走職業 Logic 備援 |
 | `RETIRED (compat)` | 不再出現在玩家技能池，僅保留舊存檔／舊關卡相容 | 不新增內容；僅維護既有執行路徑 |
 | `PARTIAL` | 部分實裝，缺功能或邊界處理不完整 | 強制沿用職業 Logic |
@@ -18,13 +18,13 @@
 
 ## 當前狀態總覽
 
-最後更新：2026-08-08（戰士核心迭代 I0–I6 功能與測試驗收完成；模組化遷移待排程）
+最後更新：2026-08-13（法師新版 M0 已建立 STUB 資料；M1 地表反應基礎進行中）
 
 ### 概覽
 
 | | 總計 | COMPLETE (modular) | COMPLETE (legacy) | PARTIAL | STUB | DEPRECATED |
 |---|------|--------------------|--------------------|---------|------|------------|
-| **玩家技能** | 32 | 11 | 16 | 5 | 0 | 0 |
+| **玩家技能** | 32 | 12 | 15 | 5 | 0 | 0 |
 | **敵方技能** | 10 | 0 | 0 | 0 | 10 | 0 |
 
 ---
@@ -43,6 +43,7 @@
 | `cleric_consecrated_lane` | SurfacePaintModule (holy, line, owner=cast) | 2026-07-31 |
 | `cleric_clockwork_benediction` | HealModule + ApCooldownModule (CD-1, max 2 allies) | 2026-07-31 |
 | `cleric_sanctify_rain` | HealModule + SurfacePaintModule (water, AoE) | 2026-07-31 |
+| `warrior_indomitable_counterattack` | IndomitableCounterattackModule（受傷累積、下回合 CD 重置、暫時 +2 AP 上限） | 2026-08-09 |
 
 ---
 
@@ -58,7 +59,7 @@
 | `warrior_shield_stance` | COMPLETE (legacy) | 已驗收；待事件期限狀態模組化 | 模組化遷移 |
 | `warrior_guard_oath` | COMPLETE (legacy) | 已驗收；待一次性護衛模組化 | 模組化遷移 |
 | `warrior_line_counter` | COMPLETE (legacy) | 已驗收；待移動事件反應模組化 | 模組化遷移 |
-| `warrior_indomitable_counterattack` | COMPLETE (legacy) | 已驗收；待受傷事件被動模組化 | 模組化遷移 |
+| `warrior_indomitable_counterattack` | COMPLETE | — | — |
 | `warrior_push` | RETIRED (compat) | 保留作敵方推擊測試與舊內容相容；不再出現在玩家池 | — |
 | `warrior_sweep` | COMPLETE (legacy) | 已驗收；待失衡條件與 AP 修正模組化 | 模組化遷移 |
 | `warrior_formation_execution` | COMPLETE (legacy) | 已驗收；待失衡條件與消耗模組化 | 模組化遷移 |
@@ -76,14 +77,21 @@
 
 | 技能 ID | 狀態 | 缺漏項目 | 預計補齊階段 |
 |---------|------|---------|-------------|
-| `mage_fireball` | COMPLETE | — | — |
-| `mage_thunder_lance` | COMPLETE | — | — |
+| `mage_fireball` | PARTIAL | 舊版功能可用；待遷移至新版油轉火海、對稱水火蒸汽與火系技能池規格 | 法師核心迭代 |
+| `mage_thunder_lance` | PARTIAL | 舊版功能可用；待遷移至新版受限水域感電、2 回合持續與地表型 AP 壓力規格 | 法師核心迭代 |
 | `mage_teleport` | PARTIAL | 有兩階段 hook（is_two_phase / begin_phase2 / execute_two_phase），但 execute() 未處理。需確認 phase2 是否覆蓋所有邊界 | B |
-| `mage_steam_veil` | COMPLETE | — | — |
-| `mage_ice_bridge` | COMPLETE | — | — |
-| `mage_delayed_detonation` | COMPLETE | — | — |
-| `mage_tempest_drop` | COMPLETE | — | — |
-| `mage_phase_mortar` | COMPLETE | — | — |
+| `mage_frost_fan` | STUB | runtime 資料、資源、標籤與文字已建立；待 M2 共用扇形／冰冷與 M3 技能效果 | M2–M3 |
+| `mage_flame_resonance` | STUB | runtime 資料、資源、標籤與文字已建立；待 M4 相連火海追擊能力 | M4 |
+| `mage_ice_crystal_shatter` | STUB | runtime 資料、資源、標籤與文字已建立；待 M4 相連冰計數與消耗能力 | M4 |
+| `mage_lightning_grid_lock` | STUB | runtime 資料、資源、標籤與文字已建立；待 M2 超載原語與 M4 接入 | M2–M4 |
+| `mage_molten_core_bombardment` | STUB | runtime 資料、資源、標籤與文字已建立；待 M5 火海讀取與擊殺擴散 | M5 |
+| `mage_ice_coffin` | STUB | runtime 資料、資源、標籤與文字已建立；待 M2 凍結與 M5 接入 | M2–M5 |
+| `mage_thunder_prison_pressure` | STUB | runtime 資料、資源、標籤與文字已建立；待 M2 AP 上限狀態與 M5 地表快照 | M2–M5 |
+| `mage_steam_veil` | RETIRED (compat) | 蒸汽改由水火反應產生；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
+| `mage_ice_bridge` | RETIRED (compat) | 新版冰不造路；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
+| `mage_delayed_detonation` | RETIRED (compat) | 新版法師不採延遲引爆；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
+| `mage_tempest_drop` | RETIRED (compat) | 由雷獄降壓取代高階雷系定位；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
+| `mage_phase_mortar` | RETIRED (compat) | 不在新版 10 招法師正式池；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
 
 ### 🗡️ Rogue（盜賊）
 

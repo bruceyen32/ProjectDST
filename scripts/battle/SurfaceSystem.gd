@@ -151,7 +151,7 @@ static func apply_surface_effect(manager, skill, cell: Vector2i, override_surfac
 
 	if skill.damage_type == SkillData.DamageType.FIRE:
 		if current_surface_id == "oil":
-			await ignite_connected_oils(manager, cell)
+			ignite_connected_oils(manager, cell)
 			_grid(manager).draw_base_map()
 		elif current_surface_id == "water" or current_surface_id == "electrified_water":
 			_grid(manager).set_cell_surface(cell, "steam")
@@ -168,32 +168,18 @@ static func resolve_surface_reaction(current_surface_id: String, incoming_surfac
 	var incoming_is_water = incoming_surface_id == "water" or incoming_surface_id == "electrified_water"
 	if (current_surface_id == "fire" and incoming_is_water) or (incoming_surface_id == "fire" and current_is_water):
 		return "steam"
+	if (current_surface_id == "fire" and incoming_surface_id == "ice") or (current_surface_id == "ice" and incoming_surface_id == "fire"):
+		return "water"
 	return ""
 
-static func ignite_connected_oils(manager, origin_cell: Vector2i, caster = null) -> Array:
+static func ignite_connected_oils(manager, origin_cell: Vector2i, _caster = null) -> Array:
 	var connected_oils = _grid(manager).find_connected_surfaces(origin_cell, "oil")
 	if connected_oils.is_empty():
 		return []
-
-	var explosion_surface = _grid(manager).get_surface_data("explosion")
-	var explosion_damage = 0
-	var explosion_damage_color = Color(1.0, 0.63, 0.2, 1.0)
-	if explosion_surface != null:
-		explosion_damage = maxi(0, explosion_surface.step_damage)
-		explosion_damage_color = Color(explosion_surface.tint.r, explosion_surface.tint.g, explosion_surface.tint.b, 1.0)
-
-	if explosion_damage > 0:
-		for oil_cell in connected_oils:
-			var unit = _grid(manager).get_unit_on_cell(oil_cell)
-			if unit != null and is_instance_valid(unit) and unit.is_alive:
-				await CombatResolver.apply_combat_damage(manager, caster, unit, explosion_damage, false, explosion_damage_color)
-
-	_grid(manager).convert_surfaces(connected_oils, "oil", "explosion")
-	await manager.get_tree().create_timer(0.3).timeout
-	_grid(manager).convert_surfaces(connected_oils, "explosion", "fire")
+	_grid(manager).convert_surfaces(connected_oils, "oil", "fire")
 	return connected_oils
 
-static func electrify_connected_waters(manager, cells: Array) -> bool:
+static func electrify_connected_waters(manager, cells: Array, max_cells_per_block: int = 12, duration_rounds: int = 2) -> bool:
 	var processed: Dictionary = {}
 	var changed_any := false
 	for cell in cells:
@@ -205,10 +191,16 @@ static func electrify_connected_waters(manager, cells: Array) -> bool:
 		var connected_waters = _grid(manager).find_connected_surfaces(cell, "water")
 		if connected_waters.is_empty():
 			continue
-
+		var capped_waters: Array = []
 		for water_cell in connected_waters:
+			if max_cells_per_block > 0 and capped_waters.size() >= max_cells_per_block:
+				break
+			capped_waters.append(water_cell)
+
+		for water_cell in capped_waters:
 			processed[water_cell] = true
-		_grid(manager).convert_surfaces(connected_waters, "water", "electrified_water")
+		for water_cell in capped_waters:
+			_grid(manager).set_cell_surface(water_cell, "electrified_water", false, duration_rounds)
 		changed_any = true
 
 	return changed_any
@@ -225,13 +217,16 @@ static func process_fire_skill_surfaces(manager, skill, affected_cells: Array, c
 	for cell in affected_cells:
 		var current_surface_id: String = _grid(manager).get_cell_surface_id(cell)
 		if current_surface_id == "oil" and not oil_blocks_processed.has(cell):
-			var connected_oils: Array = await ignite_connected_oils(manager, cell, caster)
+			var connected_oils: Array = ignite_connected_oils(manager, cell, caster)
 			for oil_cell in connected_oils:
 				oil_blocks_processed[oil_cell] = true
 				(result["ignited_oil_cells"] as Array).append(oil_cell)
 		elif current_surface_id == "water" or current_surface_id == "electrified_water":
 			_grid(manager).set_cell_surface(cell, "steam")
 			(result["steamed_cells"] as Array).append(cell)
+			steam_changed = true
+		elif current_surface_id == "ice":
+			_grid(manager).set_cell_surface(cell, "water", false)
 			steam_changed = true
 	if not oil_blocks_processed.is_empty() or steam_changed:
 		_grid(manager).draw_base_map()

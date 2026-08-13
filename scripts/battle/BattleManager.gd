@@ -94,10 +94,6 @@ var _guard_oath_rounds_by_guardian: Dictionary = _status_state.guard_oath_rounds
 var _guard_oath_ratio_by_guardian: Dictionary = _status_state.guard_oath_ratio_by_guardian
 var _line_counter_rounds_by_unit: Dictionary = _status_state.line_counter_rounds_by_unit
 var _line_counter_movement_blocked_by_unit: Dictionary = _status_state.line_counter_movement_blocked_by_unit
-var _indomitable_damage_by_unit: Dictionary = _status_state.indomitable_damage_by_unit
-var _indomitable_pending_by_unit: Dictionary = _status_state.indomitable_pending_by_unit
-var _indomitable_triggered_by_unit: Dictionary = _status_state.indomitable_triggered_by_unit
-var _indomitable_ap_bonus_by_unit: Dictionary = _status_state.indomitable_ap_bonus_by_unit
 var _anchor_rounds_by_unit: Dictionary = _status_state.anchor_rounds_by_unit
 var _anchor_charges_by_unit: Dictionary = _status_state.anchor_charges_by_unit
 var _anchor_source_by_unit: Dictionary = _status_state.anchor_source_by_unit
@@ -235,22 +231,8 @@ func _begin_next_turn() -> void:
 	var unit_id = unit.get_instance_id()
 	if not _round_started_units.has(unit_id):
 		_round_started_units[unit_id] = true
-		var activate_indomitable: bool = _indomitable_pending_by_unit.has(unit_id)
-		if activate_indomitable:
-			_indomitable_pending_by_unit.erase(unit_id)
-			_indomitable_ap_bonus_by_unit[unit_id] = true
+		SkillExecutor.trigger_turn_start(self, unit)
 		unit.start_turn(get_effective_max_ap(unit))
-		if activate_indomitable:
-			unit.reset_all_skill_cooldowns()
-			var old_ap: int = unit.current_ap
-			unit.current_ap = mini(get_effective_max_ap(unit), unit.current_ap + 2)
-			EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
-			unit.set_ap_display_max(get_effective_max_ap(unit))
-			unit.show_status_text(GameText.text("battle.status.indomitable", "Indomitable"), Color(1.0, 0.72, 0.3, 1.0))
-		# 累積窗口跨過所有敵人行動，並在戰士下一次開始行動時結束。
-		# 不論是否達門檻，都從此刻開始累積下一輪敵方攻勢。
-		if unit.data.team == 0 and _unit_has_skill_key(unit, "skill.warrior_indomitable_counterattack.name"):
-			_indomitable_damage_by_unit.erase(unit_id)
 		await _apply_fire_dot_if_needed(unit)
 		var stunned_on_turn_start := StatusSystem.get_status_rounds(_stun_rounds_by_unit, unit) > 0
 		await StatusSystem.apply_turn_start_effects(self, unit)
@@ -288,7 +270,7 @@ func advance_turn() -> void:
 		ending_unit = turn_order[turn_index]
 	if ending_unit != null and is_instance_valid(ending_unit):
 		StatusSystem.apply_turn_end_effects(self, ending_unit)
-		_clear_indomitable_ap_bonus_at_turn_end(ending_unit)
+		SkillExecutor.trigger_turn_end(self, ending_unit)
 	if selected_unit and is_instance_valid(selected_unit):
 		selected_unit.set_selected(false)
 		selected_unit.set_turn_done()
@@ -924,42 +906,12 @@ func get_effective_max_ap(unit) -> int:
 	if unit == null or not is_instance_valid(unit) or unit.data == null:
 		return 0
 	var penalty: int = int(_ap_max_penalty_by_unit.get(unit.get_instance_id(), 0))
-	var bonus: int = 2 if _indomitable_ap_bonus_by_unit.has(unit.get_instance_id()) else 0
+	var bonus: int = SkillExecutor.get_temporary_ap_max_bonus(self, unit)
 	return maxi(0, int(unit.data.max_ap) - penalty + bonus)
 
-func _record_indomitable_enemy_damage(victim, attacker, actual_damage: int) -> void:
-	if actual_damage <= 0 or victim == null or attacker == null or not is_instance_valid(victim) or not is_instance_valid(attacker):
-		return
-	if victim.data == null or attacker.data == null or victim.data.team == attacker.data.team:
-		return
-	if not _unit_has_skill_key(victim, "skill.warrior_indomitable_counterattack.name"):
-		return
-	var victim_id: int = victim.get_instance_id()
-	if _indomitable_triggered_by_unit.has(victim_id) or _indomitable_pending_by_unit.has(victim_id):
-		return
-	var total: int = int(_indomitable_damage_by_unit.get(victim_id, 0)) + actual_damage
-	_indomitable_damage_by_unit[victim_id] = total
-	var threshold: int = maxi(1, int(ceil(float(victim.data.get_effective_max_hp()) * 0.25)))
-	if total >= threshold:
-		_indomitable_triggered_by_unit[victim_id] = true
-		_indomitable_pending_by_unit[victim_id] = true
-		victim.show_status_text(GameText.text("battle.status.indomitable_ready", "Indomitable Ready"), Color(1.0, 0.72, 0.3, 1.0))
-	else:
-		victim.show_status_text("%s %d/%d" % [GameText.text("battle.status.indomitable_ready", "Indomitable"), total, threshold], Color(1.0, 0.72, 0.3, 1.0))
-
-func _clear_indomitable_ap_bonus_at_turn_end(unit) -> void:
-	if unit == null or not is_instance_valid(unit):
-		return
-	var unit_id: int = unit.get_instance_id()
-	if not _indomitable_ap_bonus_by_unit.has(unit_id):
-		return
-	_indomitable_ap_bonus_by_unit.erase(unit_id)
-	var base_max: int = int(unit.data.max_ap)
-	if unit.current_ap > base_max:
-		var old_ap: int = unit.current_ap
-		unit.current_ap = base_max
-		EventBus.unit_ap_changed.emit(unit, old_ap, unit.current_ap)
-	unit.set_ap_display_max(get_effective_max_ap(unit))
+## CombatResolver 只回報事實事件；被動效果由 SkillExecutor 的模組鏈統一派送。
+func _dispatch_skill_damage_taken(victim, attacker, actual_damage: int) -> void:
+	SkillExecutor.trigger_damage_taken(self, victim, attacker, actual_damage)
 
 func _unit_has_skill_key(unit, skill_key: String) -> bool:
 	if unit == null or not is_instance_valid(unit) or unit.data == null:

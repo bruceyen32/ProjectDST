@@ -35,6 +35,7 @@ const TERRAIN_MOUNTAIN := "mountain"
 @export var elevation_step: int = 18
 @export_enum("4-way", "8-way") var movement_directions: int = 1
 @export var fire_duration_rounds: int = 3
+@export var ice_duration_rounds: int = 2
 @export var electrified_water_duration_rounds: int = 2
 @export var steam_duration_rounds: int = 3
 
@@ -202,6 +203,11 @@ func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: 
 			surface_duration_rounds[cell] = override_duration_rounds
 		else:
 			surface_duration_rounds[cell] = maxi(1, electrified_water_duration_rounds)
+	elif surface_id == "ice":
+		if override_duration_rounds > 0:
+			surface_duration_rounds[cell] = override_duration_rounds
+		else:
+			surface_duration_rounds[cell] = maxi(1, ice_duration_rounds)
 	else:
 		surface_duration_rounds.erase(cell)
 
@@ -290,6 +296,8 @@ func get_cell_surface_text(cell: Vector2i) -> String:
 	if surface.surface_id == "steam" and surface_duration_rounds.has(cell):
 		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
 	if surface.surface_id == "electrified_water" and surface_duration_rounds.has(cell):
+		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
+	if surface.surface_id == "ice" and surface_duration_rounds.has(cell):
 		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
 	if surface.paralysis_chance > 0.0:
 		lines.append("麻痺機率 %.0f%%（觸發時 -1 AP）" % (surface.paralysis_chance * 100.0))
@@ -1424,6 +1432,7 @@ func advance_surface_round() -> void:
 	var fire_to_clear: Array = []
 	var steam_to_clear: Array = []
 	var electrified_to_water: Array = []
+	var ice_to_clear: Array = []
 	for cell in cell_surfaces.keys():
 		var sid := get_cell_surface_id(cell)
 		if sid == "fire":
@@ -1444,6 +1453,12 @@ func advance_surface_round() -> void:
 				electrified_to_water.append(cell)
 			else:
 				surface_duration_rounds[cell] = elec_rounds_left
+		elif sid == "ice":
+			var ice_rounds_left = int(surface_duration_rounds.get(cell, maxi(1, ice_duration_rounds))) - 1
+			if ice_rounds_left <= 0:
+				ice_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = ice_rounds_left
 
 	for cell in fire_to_clear:
 		clear_cell_surface(cell)
@@ -1451,6 +1466,8 @@ func advance_surface_round() -> void:
 		clear_cell_surface(cell)
 	for cell in electrified_to_water:
 		set_cell_surface(cell, "water", false)
+	for cell in ice_to_clear:
+		clear_cell_surface(cell)
 
-	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty():
+	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty() or not ice_to_clear.is_empty():
 		draw_base_map()

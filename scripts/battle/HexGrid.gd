@@ -929,8 +929,10 @@ func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: 
 	cell_surfaces[cell] = surface_id
 	if override_duration_rounds > 0:
 		surface_duration_rounds[cell] = override_duration_rounds
-	elif surface_id == "fire" or surface_id == "steam" or surface_id == "electrified_water":
+	elif surface_id == "fire" or surface_id == "steam":
 		surface_duration_rounds[cell] = 3
+	elif surface_id == "electrified_water" or surface_id == "ice":
+		surface_duration_rounds[cell] = 2
 	else:
 		surface_duration_rounds.erase(cell)
 
@@ -1124,6 +1126,7 @@ func advance_surface_round() -> void:
 	var fire_to_clear: Array = []
 	var steam_to_clear: Array = []
 	var electrified_to_water: Array = []
+	var ice_to_clear: Array = []
 	for cell in cell_surfaces.keys():
 		var sid := get_cell_surface_id(cell)
 		if sid == "fire":
@@ -1139,11 +1142,17 @@ func advance_surface_round() -> void:
 			else:
 				surface_duration_rounds[cell] = rounds_left
 		elif sid == "electrified_water":
-			var rounds_left = int(surface_duration_rounds.get(cell, 3)) - 1
+			var rounds_left = int(surface_duration_rounds.get(cell, 2)) - 1
 			if rounds_left <= 0:
 				electrified_to_water.append(cell)
 			else:
 				surface_duration_rounds[cell] = rounds_left
+		elif sid == "ice":
+			var ice_rounds_left = int(surface_duration_rounds.get(cell, 2)) - 1
+			if ice_rounds_left <= 0:
+				ice_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = ice_rounds_left
 
 	for cell in fire_to_clear:
 		clear_cell_surface(cell)
@@ -1151,8 +1160,10 @@ func advance_surface_round() -> void:
 		clear_cell_surface(cell)
 	for cell in electrified_to_water:
 		set_cell_surface(cell, "water", false)
+	for cell in ice_to_clear:
+		clear_cell_surface(cell)
 
-	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty():
+	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty() or not ice_to_clear.is_empty():
 		draw_base_map()
 
 # ═══════════════════════════════════════════════════════════════

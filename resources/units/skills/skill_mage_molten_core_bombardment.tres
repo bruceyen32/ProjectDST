@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.mage_molten_core_bombardment.name"
+description_key = "skill.mage_molten_core_bombardment.desc"
+implementation_status = 2
+ap_cost = 4
+cooldown_turns = 4
+range = 6
+target_type = 0
+damage_type = 1
+base_damage = 52
+damage_multiplier = 1.2
+

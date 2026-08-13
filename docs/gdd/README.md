@@ -18,3 +18,8 @@
 12. [12-terrain-tile-design.md](12-terrain-tile-design.md)
 13. [14-skill-pool-concrete-design.csv](14-skill-pool-concrete-design.csv)
 14. [15-element-status-system-design.md](15-element-status-system-design.md)
+15. [25-warrior-core-skill-iteration.md](25-warrior-core-skill-iteration.md)
+16. [26-mage-core-skill-iteration.md](26-mage-core-skill-iteration.md)
+17. [27-skill-architecture-policy.md](27-skill-architecture-policy.md)
+18. [skill-creation-sop.md](skill-creation-sop.md)
+19. [skill-implementation-status.md](skill-implementation-status.md)

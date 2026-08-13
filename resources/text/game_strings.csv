@@ -57,10 +57,24 @@ skill.warrior_breach_hook.name,破陣拉鉤,Breach Hook
 skill.warrior_breach_hook.desc,向前方最多 3 格射出鉤鍊將目標強制拉至正前方 1 格並打斷敵方陣型,Fire a chain up to 3 tiles to forcibly drag the target to your front and break enemy formation
 skill.mage_fireball.name,火球術,Fireball
 skill.mage_fireball.desc,向目標區域發射火球在半徑 1 格範圍鋪設火地表並對命中目標造成 35 + 80% 攻擊力火焰傷害,Launch a fireball to the target area; deal 35 + 80% attack fire damage in radius 1 and create fire surface
+skill.mage_frost_fan.name,霜晶扇,Frost Fan
+skill.mage_frost_fan.desc,向指定方向的三格扇形施放冰霜並鋪設冰地 2 回合,Fan frost across three tiles in a chosen direction and create ice for 2 turns
 skill.mage_thunder_lance.name,導雷槍,Thunder Lance
 skill.mage_thunder_lance.desc,發射雷光直線穿透前方 6 格所有目標；命中潮濕或水地表目標時觸發感電追加傷害,Fire lightning through all targets in a 6-tile line; trigger Electrify bonus vs Wet or water-surface targets
 skill.mage_teleport.name,傳送術,Teleport
 skill.mage_teleport.desc,將指定單位瞬移至最遠 5 格外的合法空格以重置站位或製造背刺角度,Teleport a unit to an empty cell within range 5 to reset formation or create a backstab angle
+skill.mage_flame_resonance.name,烈焰共鳴,Flame Resonance
+skill.mage_flame_resonance.desc,對敵人造成火傷；若其位於火海，追擊同片火海中的其他敵人,Deal fire damage; if the target stands in fire, strike other enemies in the same connected fire
+skill.mage_ice_crystal_shatter.name,冰晶碎裂,Ice Crystal Shatter
+skill.mage_ice_crystal_shatter.desc,消耗相連冰地並在指定冰格周圍引爆；冰地越多傷害越高,Consume connected ice and detonate around a chosen ice tile; more ice increases damage
+skill.mage_lightning_grid_lock.name,雷網封鎖,Lightning Grid Lock
+skill.mage_lightning_grid_lock.desc,超載一片感電水域，使其短暫大幅壓制行動點,Overload electrified water to impose intense short-term AP pressure
+skill.mage_molten_core_bombardment.name,熔核轟擊,Molten Core Bombardment
+skill.mage_molten_core_bombardment.desc,造成極高單體火傷；擊殺時在目標周圍擴散大片火海,Deal extreme single-target fire damage; on kill, spread a large fire area around the target
+skill.mage_ice_coffin.name,冰封之棺,Ice Coffin
+skill.mage_ice_coffin.desc,凍結站在冰地上的敵人，持續兩次完整行動,Frozen an enemy standing on ice for two complete actions
+skill.mage_thunder_prison_pressure.name,雷獄降壓,Thunder Prison Pressure
+skill.mage_thunder_prison_pressure.desc,依目標地表降低敵人下一次行動的 AP 上限,Lower enemies' AP cap for their next action based on their terrain
 skill.mage_steam_veil.name,蒸汽幕,Steam Veil
 skill.mage_steam_veil.desc,在指定區域生成蒸汽霧幕阻斷所有穿越霧區的遠程射線持續 2 回合,Generate a steam veil in the area blocking all ranged targeting lines through the fog for 2 turns
 skill.mage_ice_bridge.name,冰橋,Ice Bridge

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.mage_frost_fan.name"
+description_key = "skill.mage_frost_fan.desc"
+implementation_status = 2
+ap_cost = 2
+cooldown_turns = 2
+range = 3
+target_type = 2
+effect_pattern = 1
+damage_type = 2
+base_damage = 16
+damage_multiplier = 0.45
+can_target_empty_cell = true
+

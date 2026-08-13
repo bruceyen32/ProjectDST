@@ -52,15 +52,15 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 		var guardian_hp_before: int = guard_oath_guardian.current_hp
 		final_target.take_damage(final_damage - transferred_damage, defer_death, damage_color)
 		guard_oath_guardian.take_damage(transferred_damage, defer_death, damage_color)
-		manager._record_indomitable_enemy_damage(final_target, attacker, target_hp_before - final_target.current_hp)
-		manager._record_indomitable_enemy_damage(guard_oath_guardian, attacker, guardian_hp_before - guard_oath_guardian.current_hp)
+		manager._dispatch_skill_damage_taken(final_target, attacker, target_hp_before - final_target.current_hp)
+		manager._dispatch_skill_damage_taken(guard_oath_guardian, attacker, guardian_hp_before - guard_oath_guardian.current_hp)
 		guard_oath_guardian.show_status_text(GameText.text("battle.status.guard_oath", "Guard Oath"), Color(0.72, 0.9, 1.0, 1.0))
 		StatusSystem.consume_guard_oath(manager, guard_oath_guardian)
 		result["transferred_damage"] = transferred_damage
 	else:
 		var target_hp_before: int = final_target.current_hp
 		final_target.take_damage(final_damage, defer_death, damage_color)
-		manager._record_indomitable_enemy_damage(final_target, attacker, target_hp_before - final_target.current_hp)
+		manager._dispatch_skill_damage_taken(final_target, attacker, target_hp_before - final_target.current_hp)
 	if redirected_guardian != null and is_instance_valid(redirected_guardian):
 		var guardian_id: int = redirected_guardian.get_instance_id()
 		if manager._intercept_counter_ready_by_guardian.has(guardian_id):

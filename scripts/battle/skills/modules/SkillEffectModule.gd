@@ -94,6 +94,22 @@ func execute_two_phase(context: SkillExecutionContext, final_cell: Vector2i) -> 
 func on_jump_down(_context: SkillExecutionContext, _origin_cell: Vector2i, _landing_cell: Vector2i) -> void:
 	pass
 
+## 單位實際承受傷害後的被動反應。actual_damage 已包含減傷與轉移後的值。
+func on_damage_taken(_context: SkillExecutionContext, _attacker, _actual_damage: int) -> void:
+	pass
+
+## 單位開始回合前的被動反應；可在此調整當回合 AP 上限。
+func on_turn_start(_context: SkillExecutionContext) -> void:
+	pass
+
+## 單位回合結束時的被動反應。
+func on_turn_end(_context: SkillExecutionContext) -> void:
+	pass
+
+## 回傳暫時 AP 上限修正，供 BattleManager 的共用 AP 入口查詢。
+func get_temporary_ap_max_bonus(_context: SkillExecutionContext) -> int:
+	return 0
+
 
 # ── 回合更新 ──────────────────────────────────────────────────
 

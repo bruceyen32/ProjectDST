@@ -4,6 +4,12 @@ static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
 
 static func get_skill_targetable_cells(manager, caster, skill) -> Array:
+	# 自身技能的射程為 0；通用 range 查詢預設從距離 1 開始，
+	# 因此必須在進入該查詢前直接回傳施放者格，否則選取流程沒有可點目標。
+	if caster == null or not is_instance_valid(caster) or skill == null:
+		return []
+	if skill.target_type == SkillData.TargetType.SELF:
+		return [caster.grid_pos]
 	var base_range = manager._get_effective_skill_range(skill)
 	var query_range = base_range
 	if manager._is_ranged_skill(skill):

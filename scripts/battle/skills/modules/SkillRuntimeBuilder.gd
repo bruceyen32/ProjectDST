@@ -166,6 +166,51 @@ static func trigger_jump_down_modular(manager, caster, origin_cell: Vector2i, la
 			if effect != null and effect.enabled:
 				await effect.on_jump_down(context, origin_cell, landing_cell)
 
+static func trigger_damage_taken_modular(manager, victim, attacker, actual_damage: int) -> void:
+	if actual_damage <= 0 or victim == null or not is_instance_valid(victim) or victim.data == null:
+		return
+	for skill in victim.data.get_effective_skills():
+		if skill == null or skill.effects.is_empty() or skill.implementation_status != SkillData.ImplementationStatus.COMPLETE:
+			continue
+		var context := _build_context(manager, victim, skill, victim.grid_pos)
+		for effect in skill.effects:
+			if effect != null and effect.enabled:
+				effect.on_damage_taken(context, attacker, actual_damage)
+
+static func trigger_turn_start_modular(manager, unit) -> void:
+	_trigger_turn_event(manager, unit, true)
+
+static func trigger_turn_end_modular(manager, unit) -> void:
+	_trigger_turn_event(manager, unit, false)
+
+static func get_temporary_ap_max_bonus_modular(manager, unit) -> int:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return 0
+	var total := 0
+	for skill in unit.data.get_effective_skills():
+		if skill == null or skill.effects.is_empty() or skill.implementation_status != SkillData.ImplementationStatus.COMPLETE:
+			continue
+		var context := _build_context(manager, unit, skill, unit.grid_pos)
+		for effect in skill.effects:
+			if effect != null and effect.enabled:
+				total += effect.get_temporary_ap_max_bonus(context)
+	return total
+
+static func _trigger_turn_event(manager, unit, is_start: bool) -> void:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return
+	for skill in unit.data.get_effective_skills():
+		if skill == null or skill.effects.is_empty() or skill.implementation_status != SkillData.ImplementationStatus.COMPLETE:
+			continue
+		var context := _build_context(manager, unit, skill, unit.grid_pos)
+		for effect in skill.effects:
+			if effect == null or not effect.enabled:
+				continue
+			if is_start:
+				effect.on_turn_start(context)
+			else:
+				effect.on_turn_end(context)
+
 
 # ── 內部輔助 ──────────────────────────────────────────────────
 

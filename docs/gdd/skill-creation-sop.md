@@ -1,7 +1,7 @@
 # Skill Creation SOP (Standard Operating Procedure)
 
-> 本文件說明如何在 ProjectDST 中從頭建立一個新技能，使用模組化效果系統。
-> 最後更新：2026-08-08（模組優先與事件式狀態規格）
+> 本文件說明如何在 ProjectDST 中從頭建立一個新技能，使用資料配方、共用戰鬥原語與必要的專屬能力模組。
+> 最後更新：2026-08-09（依 `27-skill-architecture-policy.md` 的分層方針）
 
 ---
 
@@ -11,12 +11,14 @@
 flowchart TD
     A[新技能需求] --> B{現有模組可組裝?}
     B -->|是| C[撰寫 CSV + .tres + 組裝模組]
-    B -->|否| D[實作新 SkillEffectModule]
-    D --> E[測試模組獨立行為]
-    E --> C
-    C --> F[加入 localization key]
-    F --> G[測試關卡驗證]
-    G --> H[標記 COMPLETE]
+    B -->|否，且可重用| D[實作通用 SkillEffectModule]
+    B -->|否，且流程獨特| E[實作專屬能力模組]
+    D --> F[測試模組獨立行為]
+    E --> F
+    F --> C
+    C --> G[加入 localization key]
+    G --> H[測試關卡驗證]
+    H --> I[標記 COMPLETE]
 ```
 
 ---
@@ -72,7 +74,7 @@ skill_name_key = "skill.example.name"
 description_key = "skill.example.desc"
 ap_cost = 2
 # ...（其他欄位直接貼 CSV 值）...
-effects = Array[ExtResource("2")]([SubResource("sub_damage")])
+effects = Array[Resource]([SubResource("sub_damage")])
 ```
 
 **多模組範例**（Damage + Status）：
@@ -88,7 +90,7 @@ rounds = 2
 target_selector = 2
 # ...
 
-effects = Array[ExtResource("2")]([SubResource("sub_damage"), SubResource("sub_status")])
+effects = Array[Resource]([SubResource("sub_damage"), SubResource("sub_status")])
 ```
 
 **load_steps 計算**：`2 + (模組腳本數) + (sub_resource 數)`
@@ -144,7 +146,7 @@ effects = Array[ExtResource("2")]([SubResource("sub_damage"), SubResource("sub_s
 
 ## 何時實作新模組
 
-若需求**無法**透過組合既有模組達成（例如特殊的兩階段選取、條件觸發、複雜 AI 行為），則在 `scripts/battle/skills/modules/` 下新建一個繼承 `SkillEffectModule` 的腳本。
+若需求**無法**透過組合既有模組達成，先依 `27-skill-architecture-policy.md` 判斷它是可重用原語，還是單一技能的獨特流程。兩者都可在 `scripts/battle/skills/modules/` 下建立繼承 `SkillEffectModule` 的腳本；差異是前者需有跨技能語意，後者只封裝該技能的特殊選點、地形、事件或 AI 互動流程。
 
 新模組需實作的生命週期方法：
 - `can_execute(context)` — 判斷是否執行（必要）
@@ -157,7 +159,7 @@ effects = Array[ExtResource("2")]([SubResource("sub_damage"), SubResource("sub_s
 
 ## 模組優先規則（必須遵守）
 
-新技能先以 `SkillData` 的數值欄位與既有 `effects` 組裝；只有現有模組無法表達、且預期能被兩個以上技能重用的能力，才新增 `SkillEffectModule`。禁止為單一技能名稱寫新的職業 Logic 分支。
+新技能先以 `SkillData` 的數值欄位與既有 `effects` 組裝。預期能被兩個以上技能或一整類玩法重用的能力，才新增通用 `SkillEffectModule`；單一技能真正獨特的流程可使用專屬能力模組。禁止的是在職業 Logic 或 `BattleManager` 散落新的技能 ID 分支，而不是禁止專屬能力腳本。
 
 目前新增並應優先使用的共用模組：
 
@@ -169,6 +171,7 @@ effects = Array[ExtResource("2")]([SubResource("sub_damage"), SubResource("sub_s
 | `ChargePushModule` | 衝至敵人相鄰格後向外擊退；可配置高低差限制與失衡條件 |
 | `CliffLeapExecutionModule` | 從高地躍向相鄰低地目標、擊退並落至原格的高差跳斬 |
 | `JumpDownImpactModule` | 一般跳下落地時，依落差觸發範圍傷害與擊退的被動反應 |
+| `IndomitableCounterattackModule` | 受敵方傷害累積至生命門檻後，於自身下回合重置 CD 並暫時提高 AP 上限的每戰一次反攻被動 |
 
 實作要點：
 
@@ -177,3 +180,5 @@ effects = Array[ExtResource("2")]([SubResource("sub_damage"), SubResource("sub_s
 3. 主動位移模組必須覆寫 `blocks_when_rooted()`；高度例外近戰必須覆寫 `bypasses_generic_melee_height_filter()`，讓定身／高度規則仍由共用入口處理。
 4. 被動事件應掛在 `SkillEffectModule` 的事件 hook，並由 `SkillExecutor` 的共用事件入口派送；不得以職業或技能 ID 在 `BattleManager` 中硬編碼。
 5. `.tres` 的 effects 陣列順序就是效果順序：先目標條件，再位移／傷害，最後套用或消耗狀態。每一條新鏈都要在技能測試關驗證。
+6. 受傷型被動使用 `on_damage_taken()`，回合型被動使用 `on_turn_start()`／`on_turn_end()`；實際傷害值必須在減傷、傷害轉移與免死結算後才派送。
+7. 合併前執行配方驗證：資源能載入、effects 順序與陣列語法合法、狀態 ID／期限／事件 hook 合法，且專屬能力未把技能 ID 分支回流到中心系統。

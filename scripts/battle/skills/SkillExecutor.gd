@@ -46,6 +46,19 @@ static func begin_phase2_modular(manager, caster, skill, phase1_cell: Vector2i) 
 static func execute_two_phase_modular(manager, caster, skill, final_cell: Vector2i) -> void:
 	await SkillRuntimeBuilder.execute_two_phase_modular(manager, caster, skill, final_cell)
 
+## 共用被動事件入口；戰鬥系統不得以技能 ID 分派事件型被動。
+static func trigger_damage_taken(manager, victim, attacker, actual_damage: int) -> void:
+	SkillRuntimeBuilder.trigger_damage_taken_modular(manager, victim, attacker, actual_damage)
+
+static func trigger_turn_start(manager, unit) -> void:
+	SkillRuntimeBuilder.trigger_turn_start_modular(manager, unit)
+
+static func trigger_turn_end(manager, unit) -> void:
+	SkillRuntimeBuilder.trigger_turn_end_modular(manager, unit)
+
+static func get_temporary_ap_max_bonus(manager, unit) -> int:
+	return SkillRuntimeBuilder.get_temporary_ap_max_bonus_modular(manager, unit)
+
 # ── 傳統職業 Logic（向後相容 / 降級備援）─────────────────────
 ##
 ## 執行順序：先嘗試模組管線；若無模組定義或非 COMPLETE 狀態則回退職業 Logic。
