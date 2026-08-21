@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/GaleLineModule.gd" id="2"]
+
+[sub_resource type="Resource" id="GaleLine"]
+script = ExtResource("2")
+module_id = "gale_line"
+fire_duration_rounds = 3
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_gale_line.name"
+description_key = "skill.shaman_gale_line.desc"
+effects = Array[Resource]([SubResource("GaleLine")])
+implementation_status = 0
+ap_cost = 3
+cooldown_turns = 3
+range = 6
+target_type = 4
+trajectory_type = 1
+line_width = 3
+damage_type = 0
+base_damage = 10
+damage_multiplier = 0.35
+can_target_empty_cell = true

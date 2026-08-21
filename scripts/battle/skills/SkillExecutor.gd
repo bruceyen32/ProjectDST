@@ -13,6 +13,7 @@ const MageSkillLogic = preload("res://scripts/battle/skills/MageSkillLogic.gd")
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 const ClericSkillLogic = preload("res://scripts/battle/skills/ClericSkillLogic.gd")
 const SkillRuntimeBuilder = preload("res://scripts/battle/skills/modules/SkillRuntimeBuilder.gd")
+const TerrainHeightModuleScript = preload("res://scripts/battle/skills/modules/TerrainHeightModule.gd")
 
 # ── 模組管線入口（對外 API）──────────────────────────────────
 
@@ -111,27 +112,40 @@ static func advance_round(manager) -> void:
 	RogueSkillLogic.advance_round(manager)
 	await MageSkillLogic.advance_round(manager)
 	await ClericSkillLogic.advance_round(manager)
+	await TerrainHeightModuleScript.new().advance_round(manager)
 
 static func clear_all_state(manager) -> void:
 	RogueSkillLogic.clear_all_state(manager)
 	MageSkillLogic.clear_all_state(manager)
 	ClericSkillLogic.clear_all_state(manager)
+	TerrainHeightModuleScript.new().clear_all_state(manager)
+	SkillRuntimeBuilder.clear_all_module_state(manager)
 
 static func clear_unit_state(manager, unit) -> void:
 	RogueSkillLogic.clear_unit_state(manager, unit)
 	MageSkillLogic.clear_unit_state(manager, unit)
 	ClericSkillLogic.clear_unit_state(manager, unit)
+	SkillRuntimeBuilder.clear_unit_module_state(manager, unit)
 
 static func is_two_phase_skill(skill) -> bool:
+	if skill is SkillData and skill.implementation_status == SkillData.ImplementationStatus.COMPLETE and not skill.effects.is_empty():
+		return SkillRuntimeBuilder.is_two_phase_skill_modular(skill)
 	return MageSkillLogic.is_two_phase_skill(skill)
 
 static func get_phase1_cells(manager, caster, skill) -> Array:
+	if skill is SkillData and skill.implementation_status == SkillData.ImplementationStatus.COMPLETE and not skill.effects.is_empty():
+		return SkillRuntimeBuilder.get_phase1_cells_modular(manager, caster, skill)
 	return MageSkillLogic.get_phase1_cells(manager, caster, skill)
 
 static func begin_phase2(manager, caster, skill, phase1_cell: Vector2i) -> Array:
+	if skill is SkillData and skill.implementation_status == SkillData.ImplementationStatus.COMPLETE and not skill.effects.is_empty():
+		return SkillRuntimeBuilder.begin_phase2_modular(manager, caster, skill, phase1_cell)
 	return MageSkillLogic.begin_phase2(manager, caster, skill, phase1_cell)
 
 static func execute_two_phase(manager, caster, skill, final_cell: Vector2i) -> void:
+	if skill is SkillData and skill.implementation_status == SkillData.ImplementationStatus.COMPLETE and not skill.effects.is_empty():
+		await SkillRuntimeBuilder.execute_two_phase_modular(manager, caster, skill, final_cell)
+		return
 	await MageSkillLogic.execute_two_phase(manager, caster, skill, final_cell)
 
 static func trigger_jump_down(manager, caster, origin_cell: Vector2i, landing_cell: Vector2i) -> void:

@@ -16,8 +16,10 @@ const TargetingSystem = preload("res://scripts/battle/TargetingSystem.gd")
 const EnemyAI = preload("res://scripts/battle/EnemyAI.gd")
 const BasicAttackSystem = preload("res://scripts/battle/BasicAttackSystem.gd")
 const SurfaceSystem = preload("res://scripts/battle/SurfaceSystem.gd")
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
 const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 const BattlePreviewUI = preload("res://scripts/battle/BattlePreviewUI.gd")
+const CleanseSupportModule = preload("res://scripts/battle/skills/modules/CleanseSupportModule.gd")
 
 # ── 狀態機列舉 ────────────────────────────────────────────────
 enum BattleState {
@@ -56,6 +58,8 @@ var selected_unit = null
 var pending_skill = null      # 待選擇目標的技能（SkillData）
 var _pending_two_phase_data = null      # 兩段技能的 Phase1 中間選取結果
 var _two_phase_in_progress: bool = false
+## Generic module-to-turn-state handoff for skills that explicitly end action.
+var _end_turn_after_skill: bool = false
 
 var _reachable_tiered: Dictionary = {}
 var _reachable_cells: Array = []
@@ -74,6 +78,7 @@ var _status_state := BattleStatusState.new()
 # Aliases kept for backwards compatibility during staged refactor.
 var _off_balance_rounds_by_unit: Dictionary = _status_state.off_balance_rounds_by_unit
 var _root_rounds_by_unit: Dictionary = _status_state.root_rounds_by_unit
+var _frozen_rounds_by_unit: Dictionary = _status_state.frozen_rounds_by_unit
 var _timed_statuses_by_id: Dictionary = _status_state.timed_statuses_by_id
 var _taunt_source_by_unit: Dictionary = _status_state.taunt_source_by_unit
 var _taunt_rounds_by_unit: Dictionary = _status_state.taunt_rounds_by_unit
@@ -103,6 +108,8 @@ var _delayed_detonation_markers: Dictionary = _status_state.delayed_detonation_m
 var _wire_trip_markers: Dictionary = _status_state.wire_trip_markers  ## cell -> tripwire payload
 var _poison_rounds_by_unit: Dictionary = _status_state.poison_rounds_by_unit
 var _rogue_poison_edge_rounds_by_unit: Dictionary = _status_state.rogue_poison_edge_rounds_by_unit
+## Shared stealth payloads live with the rest of the battle-scoped state.
+var _rogue_stealth_units: Dictionary = _status_state.rogue_stealth_units
 var _team_passive_ids: Array[String] = []
 var _skill_runtime_context: Dictionary = {}
 
@@ -149,7 +156,10 @@ func _ready() -> void:
 func start_battle() -> void:
 	_enter_state(BattleState.ROUND_START)
 	round_number = 0
+	_end_turn_after_skill = false
+	StealthSystem.clear_all(self)
 	StatusSystem.clear_all_skill_statuses(self)
+	_skill_runtime_context.clear()
 	_refresh_team_passives_from_run_state()
 	all_units = []
 	for child in units_layer.get_children():
@@ -165,6 +175,7 @@ func abort_battle() -> void:
 	pending_skill = null
 	_pending_two_phase_data = null
 	_two_phase_in_progress = false
+	_end_turn_after_skill = false
 	_reachable_cells.clear()
 	_targetable_cells.clear()
 	turn_order.clear()
@@ -174,7 +185,9 @@ func abort_battle() -> void:
 	_round_started_units.clear()
 	_round_delayed_units.clear()
 	_turn_entry_ap_by_unit.clear()
+	StealthSystem.clear_all(self)
 	StatusSystem.clear_all_skill_statuses(self)
+	_skill_runtime_context.clear()
 	_team_passive_ids.clear()
 	EventBus.unit_deselected.emit()
 	EventBus.tile_highlight_cleared.emit()
@@ -188,6 +201,7 @@ func _start_round() -> void:
 	_grid().advance_temporary_blocks_round()
 	if round_number > 1:
 		_grid().advance_surface_round()
+		SurfaceSystem.prune_blessed_water_metadata(self)
 	_prune_unit_lists()
 	# 依速度降冪排列行動順序（FFT 風格：快者先手）
 	turn_order.clear()
@@ -231,9 +245,13 @@ func _begin_next_turn() -> void:
 	var unit_id = unit.get_instance_id()
 	if not _round_started_units.has(unit_id):
 		_round_started_units[unit_id] = true
+		SurfaceSystem.reset_blessed_water_recovery_for_turn(self, unit)
 		SkillExecutor.trigger_turn_start(self, unit)
 		unit.start_turn(get_effective_max_ap(unit))
 		await _apply_fire_dot_if_needed(unit)
+		if await _apply_surface_turn_start_effects(unit):
+			_begin_next_turn()
+			return
 		var stunned_on_turn_start := StatusSystem.get_status_rounds(_stun_rounds_by_unit, unit) > 0
 		await StatusSystem.apply_turn_start_effects(self, unit)
 		if not is_instance_valid(unit) or not unit.is_alive:
@@ -241,6 +259,12 @@ func _begin_next_turn() -> void:
 			return
 		if stunned_on_turn_start:
 			unit.show_status_text(GameText.text("battle.status.stun", "Stun"), Color(1.0, 0.93, 0.52, 1.0))
+			turn_index += 1
+			_begin_next_turn()
+			return
+		if StatusSystem.get_status_rounds(_frozen_rounds_by_unit, unit) > 0:
+			unit.show_status_text(GameText.text("battle.status.frozen", "Frozen"), Color(0.58, 0.88, 1.0, 1.0))
+			StatusSystem.apply_turn_end_effects(self, unit)
 			turn_index += 1
 			_begin_next_turn()
 			return
@@ -304,7 +328,7 @@ func request_attack() -> void:
 func request_skill(skill) -> void:
 	if state != BattleState.PLAYER_TURN:
 		return
-	if selected_unit.current_ap < skill.ap_cost:
+	if selected_unit.current_ap < get_effective_skill_ap_cost(selected_unit, skill):
 		return
 	if selected_unit.has_method("is_skill_on_cooldown") and selected_unit.is_skill_on_cooldown(skill):
 		return
@@ -333,6 +357,37 @@ func request_end_turn() -> void:
 	if state in [BattleState.SELECT_MOVE, BattleState.SELECT_ATTACK, BattleState.SELECT_SKILL]:
 		_cancel_selection()
 	advance_turn()
+
+## Skill modules cannot call request_end_turn while the manager is ANIMATING.
+## They queue the transition instead; the shared cast boundary consumes it after
+## AP/cooldown bookkeeping has completed.
+func queue_end_turn_after_skill() -> void:
+	_end_turn_after_skill = true
+
+func consume_end_turn_after_skill() -> bool:
+	var queued := _end_turn_after_skill
+	_end_turn_after_skill = false
+	return queued
+
+
+## Thin manager wrappers keep skill modules independent from system file paths.
+func apply_stealth(unit, preserve_next_attack: bool = false) -> bool:
+	return StealthSystem.apply_stealth(self, unit, preserve_next_attack)
+
+func remove_stealth(unit) -> bool:
+	return StealthSystem.remove_stealth(self, unit)
+
+func is_unit_stealthed(unit) -> bool:
+	return StealthSystem.is_stealthed(self, unit)
+
+func consume_stealth_on_attack(unit) -> bool:
+	return StealthSystem.consume_stealth_on_attack(self, unit)
+
+func is_steam_cell(cell: Vector2i) -> bool:
+	return SurfaceSystem.is_steam_cell(self, cell)
+
+func is_unit_in_steam(unit) -> bool:
+	return SurfaceSystem.is_unit_in_steam(self, unit)
 
 ## 玩家按下「推遲行動」按鈕
 ## 將當前角色移到本大回合行動序列最後，不觸發二次回合開始效果
@@ -415,6 +470,10 @@ func force_end_battle(winner: String) -> void:
 	pending_skill = null
 	_pending_two_phase_data = null
 	_two_phase_in_progress = false
+	_end_turn_after_skill = false
+	StealthSystem.clear_all(self)
+	StatusSystem.clear_all_skill_statuses(self)
+	_skill_runtime_context.clear()
 	EventBus.unit_deselected.emit()
 	EventBus.tile_highlight_cleared.emit()
 	if battle_camera and battle_camera.has_method("stop_follow"):
@@ -538,7 +597,7 @@ func _handle_player_basic_attack_click(target) -> void:
 		if state != BattleState.BATTLE_END:
 			_enter_player_command_phase()
 		return
-	if selected_unit.current_ap < 1:
+	if selected_unit.current_ap < BasicAttackSystem.BASIC_ATTACK_AP_COST:
 		if state != BattleState.BATTLE_END:
 			_enter_player_command_phase()
 		return
@@ -639,20 +698,31 @@ func _handle_skill_select(cell: Vector2i) -> void:
 			return
 		_enter_state(BattleState.ANIMATING)
 		EventBus.tile_highlight_cleared.emit()
-		selected_unit.spend_ap(pending_skill.ap_cost)
+		_end_turn_after_skill = false
+		var effective_ap_cost := get_effective_skill_ap_cost(selected_unit, pending_skill)
+		selected_unit.spend_ap(effective_ap_cost)
+		consume_next_skill_ap_discount(selected_unit)
 		selected_unit.face_towards_cell(cell)
 		await SkillExecutor.execute_two_phase(self, selected_unit, pending_skill, cell)
+		StealthSystem.finish_active_attack(self, selected_unit)
 		if selected_unit.has_method("put_skill_on_cooldown"):
 			selected_unit.put_skill_on_cooldown(pending_skill)
 			EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
+		var end_after_two_phase := consume_end_turn_after_skill()
 		_two_phase_in_progress = false
 		_pending_two_phase_data = null
 		pending_skill = null
+		if end_after_two_phase and state != BattleState.BATTLE_END:
+			advance_turn()
+			return
 		if state != BattleState.BATTLE_END:
 			_enter_player_command_phase()
 		return
 
 	var target = _grid().get_unit_on_cell(cell)
+	if not TargetingSystem.can_select_single_target(self, selected_unit, pending_skill, target):
+		_cancel_selection()
+		return
 	if pending_skill.effect_pattern == SkillData.EffectPattern.SINGLE:
 		if target == null:
 			if not pending_skill.can_target_empty_cell:
@@ -676,13 +746,20 @@ func _handle_skill_select(cell: Vector2i) -> void:
 	
 	_enter_state(BattleState.ANIMATING)
 	EventBus.tile_highlight_cleared.emit()
-	selected_unit.spend_ap(pending_skill.ap_cost)
+	_end_turn_after_skill = false
+	var effective_ap_cost := get_effective_skill_ap_cost(selected_unit, pending_skill)
+	selected_unit.spend_ap(effective_ap_cost)
+	consume_next_skill_ap_discount(selected_unit)
 	selected_unit.face_towards_cell(cell)
 	await _execute_skill(selected_unit, pending_skill, cell)
 	if selected_unit.has_method("put_skill_on_cooldown"):
 		selected_unit.put_skill_on_cooldown(pending_skill)
 		EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
+	var end_after_skill := consume_end_turn_after_skill()
 	pending_skill = null
+	if end_after_skill and state != BattleState.BATTLE_END:
+		advance_turn()
+		return
 	if state != BattleState.BATTLE_END:
 		_enter_player_command_phase()
 
@@ -692,6 +769,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 
 func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 	if await SkillExecutor.execute(self, caster, skill, target_cell):
+		StealthSystem.finish_active_attack(self, caster)
 		return
 
 	var affected_cells: Array = TargetingSystem.get_skill_affected_cells(self, caster, skill, target_cell)
@@ -742,6 +820,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 
 	EventBus.unit_used_skill.emit(caster, skill.skill_name_key, affected_cells)
 	await get_tree().create_timer(0.2).timeout
+	StealthSystem.finish_active_attack(self, caster)
 
 func _electrify_connected_waters(cells: Array) -> bool:
 	return SurfaceSystem.electrify_connected_waters(self, cells)
@@ -909,6 +988,12 @@ func get_effective_max_ap(unit) -> int:
 	var bonus: int = SkillExecutor.get_temporary_ap_max_bonus(self, unit)
 	return maxi(0, int(unit.data.max_ap) - penalty + bonus)
 
+func get_effective_skill_ap_cost(unit, skill) -> int:
+	return CleanseSupportModule.get_effective_skill_ap_cost(self, unit, skill)
+
+func consume_next_skill_ap_discount(unit) -> void:
+	CleanseSupportModule.consume_skill_ap_discount(self, unit)
+
 ## CombatResolver 只回報事實事件；被動效果由 SkillExecutor 的模組鏈統一派送。
 func _dispatch_skill_damage_taken(victim, attacker, actual_damage: int) -> void:
 	SkillExecutor.trigger_damage_taken(self, victim, attacker, actual_damage)
@@ -962,7 +1047,10 @@ func get_taunt_source_for(unit):
 	return null
 
 func get_taunt_attack_target(attacker):
-	return get_taunt_source_for(attacker)
+	var target = get_taunt_source_for(attacker)
+	if target == null or not StealthSystem.can_hostile_single_target(self, attacker, target):
+		return null
+	return target
 
 func _is_skill_key(skill, key: String) -> bool:
 	if skill == null:
@@ -1033,6 +1121,9 @@ func _check_oil_slip_interrupt(unit) -> bool:
 func _apply_fire_dot_if_needed(unit) -> void:
 	await SurfaceSystem.apply_fire_dot_if_needed(self, unit)
 
+func _apply_surface_turn_start_effects(unit) -> bool:
+	return await SurfaceSystem.apply_surface_turn_start_effects(self, unit)
+
 func _apply_surface_on_enter_effects(unit, stop_on_ap_depleted: bool = false) -> bool:
 	return await SurfaceSystem.apply_surface_on_enter_effects(self, unit, stop_on_ap_depleted)
 
@@ -1041,6 +1132,7 @@ func _apply_surface_on_enter_effects(unit, stop_on_ap_depleted: bool = false) ->
 # ═══════════════════════════════════════════════════════════════
 
 func _on_unit_died(unit) -> void:
+	StealthSystem.clear_unit(self, unit)
 	StatusSystem.clear_unit_statuses(self, unit)
 	var dead_index = turn_order.find(unit)
 	all_units.erase(unit)

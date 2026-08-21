@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfacePaintModule.gd" id="2"]
+
+[sub_resource type="Resource" id="TarOil"]
+script = ExtResource("2")
+module_id = "rogue_tar_flask_oil"
+surface_id = "oil"
+duration_rounds = 2
+no_surface_only = true
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.rogue_tar_flask.name"
+description_key = "skill.rogue_tar_flask.desc"
+effects = Array[Resource]([SubResource("TarOil")])
+implementation_status = 0
+ap_cost = 1
+cooldown_turns = 2
+range = 4
+area_radius = 1
+target_type = 2
+effect_pattern = 0
+damage_type = 0
+base_damage = 0
+damage_multiplier = 0.0
+can_target_empty_cell = true
+surface_effect = "oil"

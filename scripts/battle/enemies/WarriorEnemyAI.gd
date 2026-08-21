@@ -1,6 +1,7 @@
 extends BaseEnemyAI
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
 
 const OPENING_ROUNDS: int = 2
 const OPENING_ACTION_BUDGET: int = 2
@@ -63,7 +64,11 @@ func select_action(manager) -> Dictionary:
 	}
 
 func get_priority_targets(manager) -> Array:
-	var player_units: Array = manager.all_units.filter(func(unit): return unit.is_alive and unit.data.team == 0)
+	var player_units: Array = manager.all_units.filter(func(unit):
+		return unit != null and is_instance_valid(unit) and unit.is_alive and unit.data != null \
+			and int(unit.data.team) == 0 \
+			and StealthSystem.can_hostile_single_target(manager, owner_unit, unit)
+	)
 	player_units.sort_custom(func(a, b): return manager._manhattan(owner_unit.grid_pos, a.grid_pos) < manager._manhattan(owner_unit.grid_pos, b.grid_pos))
 	return player_units
 
@@ -80,6 +85,8 @@ func _try_skill_test_push(manager, target) -> bool:
 	if not manager.skill_test_mode or owner_unit == null or owner_unit.data == null:
 		return false
 	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return false
+	if not StealthSystem.can_hostile_single_target(manager, owner_unit, target):
 		return false
 	var push_skill = null
 	for skill in owner_unit.data.get_effective_skills():

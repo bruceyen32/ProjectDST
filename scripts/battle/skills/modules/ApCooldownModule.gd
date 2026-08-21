@@ -113,7 +113,10 @@ func _apply_to_target(context: SkillExecutionContext, target) -> void:
 			if target.data == null:
 				return
 			var old_ap: int = int(target.current_ap)
-			target.current_ap = clampi(old_ap + amount, 0, int(target.data.max_ap))
+			var effective_max_ap := int(target.data.max_ap)
+			if context.manager.has_method("get_effective_max_ap"):
+				effective_max_ap = int(context.manager.get_effective_max_ap(target))
+			target.current_ap = clampi(old_ap + amount, 0, effective_max_ap)
 			if target.current_ap != old_ap and context.manager.has_method("emit_signal"):
 				context.manager.EventBus.unit_ap_changed.emit(target, old_ap, target.current_ap)
 

@@ -5,10 +5,13 @@
 
 extends PartyFollowerMotionMixin
 
+@onready var RogueliteRun: Node = get_node("/root/RogueliteRun")
+
 const UNIT_SCENE               := preload("res://scenes/units/BattleUnit.tscn")
 const WorldNpcActorScript      = preload("res://scripts/world/WorldNpcActor.gd")
 const WorldNpcCatalogScript    = preload("res://scripts/world/WorldNpcCatalog.gd")
 const UnitDataCsvLoader         = preload("res://scripts/units/UnitDataCsvLoader.gd")
+const SkillDataCsvLoader        = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const LevelConfigRuntimeScript  = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const GridDepthScript           = preload("res://scripts/battle/GridDepth.gd")
 
@@ -37,6 +40,8 @@ var _npc_desc_label: Label = null
 var _npc_action_primary_btn: Button = null
 var _npc_action_secondary_btn: Button = null
 var _party_status_label: Label = null
+var _starting_skill_panel: PanelContainer = null
+var _starting_skill_rows: VBoxContainer = null
 
 func _get_static_blocked_cells() -> Dictionary:
 	var blocked: Dictionary = {}
@@ -217,6 +222,23 @@ func _build_ui() -> void:
 	_party_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_party_status_label.custom_minimum_size = Vector2(0, 60)
 	layout.add_child(_party_status_label)
+
+	_starting_skill_panel = PanelContainer.new()
+	_starting_skill_panel.custom_minimum_size = Vector2(0, 145)
+	layout.add_child(_starting_skill_panel)
+	var starting_content := VBoxContainer.new()
+	starting_content.add_theme_constant_override("separation", 5)
+	_starting_skill_panel.add_child(starting_content)
+	var starting_title := Label.new()
+	starting_title.text = GameText.text("roguelite.space.starting_skills.title", "Choose Starting Skills")
+	starting_title.add_theme_font_size_override("font_size", 16)
+	starting_content.add_child(starting_title)
+	var starting_hint := Label.new()
+	starting_hint.text = GameText.text("roguelite.space.starting_skills.hint", "Choose one skill for each hero before entering the tower.")
+	starting_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	starting_content.add_child(starting_hint)
+	_starting_skill_rows = VBoxContainer.new()
+	starting_content.add_child(_starting_skill_rows)
 	
 	layout.add_child(Control.new()) # 積分空間
 	layout.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -262,6 +284,52 @@ func _refresh_ui() -> void:
 		status_text += "%s (%s)\n" % [unit_name, class_str]
 	
 	_party_status_label.text = status_text
+	_refresh_starting_skill_picker(party_rows)
+	_depart_button.disabled = not _roguelite_run.can_depart_town()
+
+func _refresh_starting_skill_picker(party_rows: Array) -> void:
+	if _starting_skill_rows == null:
+		return
+	for child in _starting_skill_rows.get_children():
+		child.queue_free()
+	for raw_row in party_rows:
+		if typeof(raw_row) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = raw_row
+		var unit_id := String(row.get("unit_id", "")).strip_edges().to_lower()
+		if unit_id.is_empty():
+			continue
+		var selector_row := HBoxContainer.new()
+		selector_row.add_theme_constant_override("separation", 8)
+		_starting_skill_rows.add_child(selector_row)
+		var hero_label := Label.new()
+		hero_label.custom_minimum_size = Vector2(135, 0)
+		hero_label.text = "%s (%s)" % [String(row.get("name", unit_id)), String(row.get("class_name", ""))]
+		selector_row.add_child(hero_label)
+		var picker := OptionButton.new()
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picker.add_item(GameText.text("roguelite.space.starting_skills.placeholder", "Select a skill"))
+		var selected_skill_id := ""
+		var slots: Array[String] = RogueliteRun.get_party_skill_slots(unit_id)
+		if not slots.is_empty():
+			selected_skill_id = String(slots[0])
+		for skill_id in RogueliteRun.get_starting_skill_candidates(unit_id):
+			var skill = SkillDataCsvLoader.load_skill(skill_id)
+			var display_name: String = skill.get_display_name() if skill != null else skill_id
+			picker.add_item(display_name)
+			picker.set_item_metadata(picker.item_count - 1, skill_id)
+			if skill_id == selected_skill_id:
+				picker.select(picker.item_count - 1)
+		picker.item_selected.connect(_on_starting_skill_selected.bind(unit_id, picker))
+		selector_row.add_child(picker)
+
+func _on_starting_skill_selected(_index: int, unit_id: String, picker: OptionButton) -> void:
+	if picker.selected <= 0:
+		return
+	var skill_id := String(picker.get_item_metadata(picker.selected)).strip_edges().to_lower()
+	var result: Dictionary = RogueliteRun.set_starting_skill(unit_id, skill_id)
+	_hint_label.text = String(result.get("message", ""))
+	_refresh_ui()
 
 func _on_town_world_clicked(world_pos: Vector2, cell: Vector2i) -> void:
 	if _player_unit == null or not is_instance_valid(_player_unit):
@@ -397,7 +465,7 @@ func _on_depart_pressed() -> void:
 	if _roguelite_run == null:
 		return
 	if not _roguelite_run.can_depart_town():
-		_hint_label.text = GameText.text("roguelite.town.need_full_party", "All four protagonists must be ready before departure.")
+		_hint_label.text = GameText.text("roguelite.space.starting_skills.required", "Choose one starting skill for every hero before departure.")
 		return
 	var error := get_tree().change_scene_to_file(ROGUELITE_TOWER_SCENE)
 	if error != OK:

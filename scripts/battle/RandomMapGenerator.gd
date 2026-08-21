@@ -46,6 +46,9 @@ var cluster_strength: float = 0.5
 
 ## Hill count multiplier relative to default density (1.0 = baseline).
 var hill_density: float = 1.0
+## Optional map-wide base terrain forwarded to HexMapGenerator.  Empty keeps
+## the editor and sandbox generator's existing mixed-terrain behaviour.
+var terrain_theme: String = ""
 
 ## Hill dispersion (0.0 = tightly clustered plateaus, 1.0 = widely scattered).
 ## Controls minimum spacing between hill centres, reduces hill radii at high values,
@@ -400,6 +403,7 @@ func _generate_hex_height_map() -> void:
 	hgen.max_elevation = max_elevation
 	hgen.hill_density  = hill_density
 	hgen.blob_strength = clampf(1.0 - hill_dispersion * 0.7, 0.2, 1.0)
+	hgen.terrain_theme = terrain_theme
 
 	var data = hgen.generate()
 	var hex_heights: Dictionary = data["height"]

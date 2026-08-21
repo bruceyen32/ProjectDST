@@ -1,6 +1,23 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/HealModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/RescuePullModule.gd" id="3"]
+
+[sub_resource type="Resource" id="sub_heal"]
+script = ExtResource("2")
+module_id = "guiding_lift_heal"
+display_name = "Guiding Lift Heal"
+use_skill_values = true
+single_target_only = true
+
+[sub_resource type="Resource" id="sub_rescue"]
+script = ExtResource("3")
+module_id = "guiding_lift_rescue"
+display_name = "Guiding Lift Rescue"
+target_max_hp_ratio = 0.0
+prefer_blessed_water = true
+block_origin_rounds = 1
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +38,4 @@ can_target_empty_cell = false
 ignore_line_of_sight = false
 surface_effect = ""
 surface_effect_when_hit = ""
+effects = [SubResource("sub_heal"), SubResource("sub_rescue")]

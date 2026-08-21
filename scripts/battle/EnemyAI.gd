@@ -2,6 +2,8 @@ extends RefCounted
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
+const BasicAttackSystem = preload("res://scripts/battle/BasicAttackSystem.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -70,7 +72,7 @@ static func _select_target_by_behavior(manager, unit):
 			return _get_nearest_player_unit(manager, unit)
 
 static func _get_nearest_player_unit(manager, unit):
-	var player_units = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	var player_units: Array = _get_targetable_player_units(manager, unit)
 	if player_units.is_empty():
 		return null
 	var nearest = player_units[0]
@@ -80,7 +82,7 @@ static func _get_nearest_player_unit(manager, unit):
 	return nearest
 
 static func _get_high_mobility_player_unit(manager, unit):
-	var player_units: Array = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	var player_units: Array = _get_targetable_player_units(manager, unit)
 	if player_units.is_empty():
 		return null
 
@@ -93,7 +95,7 @@ static func _get_high_mobility_player_unit(manager, unit):
 	return best
 
 static func _get_high_ap_player_unit(manager, unit):
-	var player_units: Array = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	var player_units: Array = _get_targetable_player_units(manager, unit)
 	if player_units.is_empty():
 		return null
 
@@ -104,7 +106,7 @@ static func _get_high_ap_player_unit(manager, unit):
 	return best
 
 static func _get_edge_exposed_player_unit(manager, unit):
-	var player_units: Array = manager.all_units.filter(func(u): return u.is_alive and u.data.team == 0)
+	var player_units: Array = _get_targetable_player_units(manager, unit)
 	if player_units.is_empty():
 		return null
 
@@ -127,6 +129,14 @@ static func _get_edge_exposed_player_unit(manager, unit):
 				return pu
 
 	return _get_nearest_player_unit(manager, unit)
+
+
+static func _get_targetable_player_units(manager, observer) -> Array:
+	return manager.all_units.filter(func(candidate):
+		return candidate != null and is_instance_valid(candidate) and candidate.is_alive \
+			and candidate.data != null and int(candidate.data.team) == 0 \
+			and StealthSystem.can_hostile_single_target(manager, observer, candidate)
+	)
 
 ## 僅限技能測試關：遠程敵人在仍可攻擊目前目標時，優先移至離戰士更遠的射擊格。
 ## 挑釁中的敵人必須維持對施放者的絕對優先權，因此不套用此測試行為。
@@ -302,15 +312,17 @@ static func _enemy_find_shortest_path_to_any_goal(manager, unit, goals: Array[Ve
 	return best_path
 
 static func _enemy_try_basic_attack(manager, unit, target) -> bool:
-	if unit.current_ap < 1:
+	if unit.current_ap < BasicAttackSystem.BASIC_ATTACK_AP_COST:
 		return false
 	if not is_instance_valid(target) or not target.is_alive:
+		return false
+	if not StealthSystem.can_hostile_single_target(manager, unit, target):
 		return false
 	if not manager._is_in_basic_attack_range(unit, target.grid_pos):
 		return false
 	if not manager._has_basic_attack_line_of_sight(unit, unit.grid_pos, target.grid_pos):
 		return false
-	unit.spend_ap(1)
+	unit.spend_ap(BasicAttackSystem.BASIC_ATTACK_AP_COST)
 	unit.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(unit):
 		await manager._play_projectile(_grid(manager).cell_to_world(unit.grid_pos), _grid(manager).cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)

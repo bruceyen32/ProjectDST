@@ -18,6 +18,8 @@ enum Expiry { SOURCE_TURN_START, TARGET_TURN_END_AFTER_ACTION, TARGET_TURN_START
 @export var target_selector: TargetSelector = TargetSelector.TARGET_CELL
 @export var expiry: Expiry = Expiry.TARGET_TURN_END_AFTER_ACTION
 @export var value: int = 1
+## 僅凍結使用；目標必須完整結束多少次行動後才解除。
+@export var complete_actions: int = 2
 @export var only_if_has_status: String = ""
 @export var status_text_key: String = ""
 @export var status_text_color: Color = Color.WHITE
@@ -71,15 +73,24 @@ func _resolve_targets(context: SkillExecutionContext) -> Array:
 	return []
 
 func _apply(context: SkillExecutionContext, target) -> void:
-	var status_map: Dictionary = _get_status_map(context.manager, status_id)
-	if status_map.is_empty():
+	if not _is_supported_status(status_id):
 		return
+	var status_map: Dictionary = _get_status_map(context.manager, status_id)
 	if status_id == StatusSystem.STATUS_AP_MAX_PENALTY:
-		context.manager._ap_max_penalty_by_unit[target.get_instance_id()] = maxi(1, value)
-		if target.current_ap > context.manager.get_effective_max_ap(target):
-			var old_ap: int = target.current_ap
-			target.current_ap = context.manager.get_effective_max_ap(target)
-			context.manager.EventBus.unit_ap_changed.emit(target, old_ap, target.current_ap)
+		context.manager.apply_ap_max_penalty(target, value)
+		return
+	if status_id == StatusSystem.STATUS_FROZEN:
+		StatusSystem.apply_frozen(context.manager, target, context.caster, complete_actions)
+		if not status_text_key.is_empty():
+			target.show_status_text(GameText.text(status_text_key, ""), status_text_color)
+		return
+	# 失衡有固定的「目標完整行動一次後，於下次行動開始前解除」生命週期，
+	# 並需同步 BattleUnit 的失衡指示器；統一走 StatusSystem 專用入口。
+	if status_id == StatusSystem.STATUS_OFF_BALANCE:
+		StatusSystem.apply_off_balance(context.manager, target)
+		if not status_text_key.is_empty():
+			target.show_status_text(GameText.text(status_text_key, ""), status_text_color)
+		return
 	StatusSystem.apply_timed_status(context.manager, status_id, status_map, target, _expiry_key(), context.caster)
 	if status_id == StatusSystem.STATUS_ANCHOR:
 		context.manager._anchor_charges_by_unit[target.get_instance_id()] = maxi(1, value)
@@ -97,12 +108,25 @@ static func _get_status_map(manager, id: String) -> Dictionary:
 	match id:
 		StatusSystem.STATUS_OFF_BALANCE: return manager._off_balance_rounds_by_unit
 		StatusSystem.STATUS_ROOT: return manager._root_rounds_by_unit
+		StatusSystem.STATUS_FROZEN: return manager._frozen_rounds_by_unit
 		StatusSystem.STATUS_TAUNT: return manager._taunt_rounds_by_unit
 		StatusSystem.STATUS_AP_MAX_PENALTY: return manager._ap_max_penalty_rounds_by_unit
 		StatusSystem.STATUS_GUARD: return manager._guard_rounds_by_unit
 		StatusSystem.STATUS_LINE_COUNTER: return manager._line_counter_rounds_by_unit
 		StatusSystem.STATUS_ANCHOR: return manager._anchor_rounds_by_unit
 	return {}
+
+static func _is_supported_status(id: String) -> bool:
+	return id in [
+		StatusSystem.STATUS_OFF_BALANCE,
+		StatusSystem.STATUS_ROOT,
+		StatusSystem.STATUS_FROZEN,
+		StatusSystem.STATUS_TAUNT,
+		StatusSystem.STATUS_AP_MAX_PENALTY,
+		StatusSystem.STATUS_GUARD,
+		StatusSystem.STATUS_LINE_COUNTER,
+		StatusSystem.STATUS_ANCHOR,
+	]
 
 static func _has_status(manager, id: String, target) -> bool:
 	return StatusSystem.get_status_rounds(_get_status_map(manager, id), target) > 0

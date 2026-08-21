@@ -3,6 +3,7 @@ extends RefCounted
 const TargetingSystem = preload("res://scripts/battle/TargetingSystem.gd")
 const SkillExecutor = preload("res://scripts/battle/skills/SkillExecutor.gd")
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
+const BasicAttackSystem = preload("res://scripts/battle/BasicAttackSystem.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -192,9 +193,9 @@ static func build_attackable_enemy_cells_fast(manager) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if manager.selected_unit == null or not is_instance_valid(manager.selected_unit) or manager.selected_unit.data == null:
 		return cells
-	if manager.selected_unit.current_ap < 1:
+	if manager.selected_unit.current_ap < BasicAttackSystem.BASIC_ATTACK_AP_COST:
 		return cells
-	var max_move_ap: int = manager.selected_unit.current_ap - 1
+	var max_move_ap: int = manager.selected_unit.current_ap - BasicAttackSystem.BASIC_ATTACK_AP_COST
 	for u in manager.all_units:
 		if not is_instance_valid(u) or not u.is_alive or u == manager.selected_unit:
 			continue

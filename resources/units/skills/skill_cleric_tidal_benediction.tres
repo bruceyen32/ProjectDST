@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/TidalBenedictionModule.gd" id="2"]
+
+[sub_resource type="Resource" id="sub_tidal_benediction"]
+script = ExtResource("2")
+module_id = "tidal_benediction"
+display_name = "Tidal Benediction"
+base_heal = 12
+heal_multiplier = 0.3
+guard_rounds = 1
+max_connected_cells = 12
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.cleric_tidal_benediction.name"
+description_key = "skill.cleric_tidal_benediction.desc"
+ap_cost = 3
+cooldown_turns = 4
+range = 4
+area_radius = 0
+target_type = 2
+effect_pattern = 0
+damage_type = 4
+base_damage = 12
+damage_multiplier = 0.3
+knockback_force = 0
+can_target_empty_cell = true
+surface_effect = "water"
+surface_effect_when_hit = ""
+effects = [SubResource("sub_tidal_benediction")]

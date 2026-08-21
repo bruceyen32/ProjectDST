@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/VolcanicEruptionModule.gd" id="2"]
+
+[sub_resource type="Resource" id="Volcano"]
+script = ExtResource("2")
+module_id = "volcanic_eruption"
+use_targeting_cells = true
+fire_rain_count = 6
+fire_duration_rounds = 3
+minimum_fire_distance = 2
+target_exclusion_radius = -1
+rng_seed = -1
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_volcanic_eruption.name"
+description_key = "skill.shaman_volcanic_eruption.desc"
+effects = Array[Resource]([SubResource("Volcano")])
+implementation_status = 0
+ap_cost = 4
+cooldown_turns = 5
+range = 5
+area_radius = 2
+target_type = 2
+damage_type = 0
+base_damage = 32
+damage_multiplier = 0.8
+can_target_empty_cell = true

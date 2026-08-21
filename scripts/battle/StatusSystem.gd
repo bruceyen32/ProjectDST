@@ -2,6 +2,7 @@ extends RefCounted
 
 const STATUS_OFF_BALANCE := "off_balance"
 const STATUS_ROOT := "root"
+const STATUS_FROZEN := "frozen"
 const STATUS_TAUNT := "taunt"
 const STATUS_AP_MAX_PENALTY := "ap_max_penalty"
 const STATUS_GUARD := "guard"
@@ -13,7 +14,7 @@ const EXPIRES_TARGET_TURN_END_AFTER_ACTION := "target_turn_end_after_action"
 const EXPIRES_TARGET_TURN_START_AFTER_ACTION := "target_turn_start_after_action"
 
 ## 新版事件式狀態入口。舊 map 保持為相容查詢面，期限改由 metadata 控制。
-static func apply_timed_status(manager, status_id: String, status_map: Dictionary, target, expires_on: String, source = null) -> void:
+static func apply_timed_status(manager, status_id: String, status_map: Dictionary, target, expires_on: String, source = null, actions_to_complete: int = 1) -> void:
 	if manager == null or target == null or not is_instance_valid(target):
 		return
 	var target_id: int = target.get_instance_id()
@@ -24,6 +25,7 @@ static func apply_timed_status(manager, status_id: String, status_map: Dictionar
 		"source_id": source_id,
 		"expires_on": expires_on,
 		"target_started_once": false,
+		"actions_remaining": maxi(1, actions_to_complete),
 	}
 	manager._timed_statuses_by_id[status_id] = records
 
@@ -47,6 +49,8 @@ static func _remove_timed_status(manager, status_id: String, target_id: int, tar
 				target.set_off_balance_indicator(false)
 		STATUS_ROOT:
 			manager._root_rounds_by_unit.erase(target_id)
+		STATUS_FROZEN:
+			manager._frozen_rounds_by_unit.erase(target_id)
 		STATUS_TAUNT:
 			manager._taunt_rounds_by_unit.erase(target_id)
 			manager._taunt_source_by_unit.erase(target_id)
@@ -104,7 +108,13 @@ static func _process_timed_statuses_for_turn_end(manager, unit) -> void:
 			var expires_on: String = String(record.get("expires_on", ""))
 			if expires_on == EXPIRES_TARGET_TURN_END_AFTER_ACTION and target_id == unit_id \
 					and bool(record.get("target_started_once", false)):
-				_remove_timed_status(manager, status_id, target_id, unit)
+				var actions_remaining := int(record.get("actions_remaining", 1)) - 1
+				if actions_remaining <= 0:
+					_remove_timed_status(manager, status_id, target_id, unit)
+				else:
+					record["actions_remaining"] = actions_remaining
+					records[target_id] = record
+					manager._timed_statuses_by_id[status_id] = records
 
 static func apply_status_rounds(status_map: Dictionary, unit, rounds: int) -> void:
 	if unit == null or not is_instance_valid(unit):
@@ -119,6 +129,20 @@ static func apply_off_balance(manager, unit) -> void:
 	apply_timed_status(manager, STATUS_OFF_BALANCE, manager._off_balance_rounds_by_unit, unit, EXPIRES_TARGET_TURN_START_AFTER_ACTION)
 	if unit.has_method("set_off_balance_indicator"):
 		unit.set_off_balance_indicator(true)
+
+## 凍結封鎖目標的完整行動；以事件期限避免速度順序造成少跳或多跳一回合。
+static func apply_frozen(manager, unit, source = null, complete_actions: int = 2) -> void:
+	if manager == null or unit == null or not is_instance_valid(unit):
+		return
+	apply_timed_status(
+		manager,
+		STATUS_FROZEN,
+		manager._frozen_rounds_by_unit,
+		unit,
+		EXPIRES_TARGET_TURN_END_AFTER_ACTION,
+		source,
+		maxi(1, complete_actions)
+	)
 
 static func get_status_rounds(status_map: Dictionary, unit) -> int:
 	if unit == null or not is_instance_valid(unit):
@@ -250,6 +274,7 @@ static func clear_all_skill_statuses(manager) -> void:
 	manager._timed_statuses_by_id.clear()
 	manager._off_balance_rounds_by_unit.clear()
 	manager._root_rounds_by_unit.clear()
+	manager._frozen_rounds_by_unit.clear()
 	manager._taunt_source_by_unit.clear()
 	manager._taunt_rounds_by_unit.clear()
 	manager._ap_max_penalty_by_unit.clear()
@@ -287,6 +312,7 @@ static func clear_unit_statuses(manager, unit) -> void:
 	if unit.has_method("set_off_balance_indicator"):
 		unit.set_off_balance_indicator(false)
 	manager._root_rounds_by_unit.erase(unit_id)
+	manager._frozen_rounds_by_unit.erase(unit_id)
 	manager._taunt_source_by_unit.erase(unit_id)
 	manager._taunt_rounds_by_unit.erase(unit_id)
 	for taunted_id in manager._taunt_source_by_unit.keys().duplicate():

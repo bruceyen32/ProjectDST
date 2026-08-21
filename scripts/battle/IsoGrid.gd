@@ -55,6 +55,10 @@ var ramp_cells: Dictionary = {}
 var terrain_variant_map: Dictionary = {}
 var cell_surfaces: Dictionary = {}
 var surface_duration_rounds: Dictionary = {}
+# A temporary ice surface made by freezing water returns to water when it expires.
+# Ordinary ice has no entry here and simply clears on expiry.
+var surface_expiry_restore_by_cell: Dictionary = {}
+var electrified_water_overload_rounds: Dictionary = {}
 var surface_catalog: Dictionary = {}
 var object_map: Dictionary = {}  ## cell → object_type (int)
 var temporary_block_cells: Dictionary = {}
@@ -175,7 +179,7 @@ func _register_surface(surface: SurfaceData) -> void:
 		return
 	surface_catalog[surface.surface_id] = surface
 
-func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: bool = true, override_duration_rounds: int = -1) -> void:
+func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: bool = true, override_duration_rounds: int = -1, expire_restore_surface_id: String = "") -> void:
 	if not is_valid_cell(cell):
 		return
 	if get_cell_terrain_variant(cell) == TERRAIN_CHASM and surface_id != SURFACE_NONE and not surface_id.is_empty():
@@ -183,33 +187,31 @@ func set_cell_surface(cell: Vector2i, surface_id: String, propagate_from_water: 
 	if surface_id == SURFACE_NONE or surface_id.is_empty():
 		cell_surfaces.erase(cell)
 		surface_duration_rounds.erase(cell)
+		surface_expiry_restore_by_cell.erase(cell)
+		electrified_water_overload_rounds.erase(cell)
 		return
 	if not surface_catalog.has(surface_id):
 		push_warning("Unknown surface id: %s" % surface_id)
 		return
 	cell_surfaces[cell] = surface_id
-	if surface_id == "fire":
-		if override_duration_rounds > 0:
-			surface_duration_rounds[cell] = override_duration_rounds
-		else:
-			surface_duration_rounds[cell] = maxi(1, fire_duration_rounds)
+	if override_duration_rounds > 0:
+		surface_duration_rounds[cell] = override_duration_rounds
+	elif surface_id == "fire":
+		surface_duration_rounds[cell] = maxi(1, fire_duration_rounds)
 	elif surface_id == "steam":
-		if override_duration_rounds > 0:
-			surface_duration_rounds[cell] = override_duration_rounds
-		else:
-			surface_duration_rounds[cell] = maxi(1, steam_duration_rounds)
+		surface_duration_rounds[cell] = maxi(1, steam_duration_rounds)
 	elif surface_id == "electrified_water":
-		if override_duration_rounds > 0:
-			surface_duration_rounds[cell] = override_duration_rounds
-		else:
-			surface_duration_rounds[cell] = maxi(1, electrified_water_duration_rounds)
+		surface_duration_rounds[cell] = maxi(1, electrified_water_duration_rounds)
 	elif surface_id == "ice":
-		if override_duration_rounds > 0:
-			surface_duration_rounds[cell] = override_duration_rounds
-		else:
-			surface_duration_rounds[cell] = maxi(1, ice_duration_rounds)
+		surface_duration_rounds[cell] = maxi(1, ice_duration_rounds)
 	else:
 		surface_duration_rounds.erase(cell)
+	if expire_restore_surface_id.is_empty():
+		surface_expiry_restore_by_cell.erase(cell)
+	else:
+		surface_expiry_restore_by_cell[cell] = expire_restore_surface_id
+	if surface_id != "electrified_water":
+		electrified_water_overload_rounds.erase(cell)
 
 	if surface_id == "water" and propagate_from_water:
 		_propagate_electrified_water(cell)
@@ -218,10 +220,23 @@ func clear_cell_surface(cell: Vector2i) -> void:
 	if is_valid_cell(cell):
 		cell_surfaces.erase(cell)
 		surface_duration_rounds.erase(cell)
+		surface_expiry_restore_by_cell.erase(cell)
+		electrified_water_overload_rounds.erase(cell)
+
+func consume_ice_surface(cell: Vector2i) -> void:
+	if get_cell_surface_id(cell) != "ice":
+		return
+	var restore_surface_id := String(surface_expiry_restore_by_cell.get(cell, ""))
+	if restore_surface_id.is_empty():
+		clear_cell_surface(cell)
+	else:
+		set_cell_surface(cell, restore_surface_id, false)
 
 func clear_all_surfaces() -> void:
 	cell_surfaces.clear()
 	surface_duration_rounds.clear()
+	surface_expiry_restore_by_cell.clear()
+	electrified_water_overload_rounds.clear()
 	temporary_block_cells.clear()
 
 func reset_level_layout() -> void:
@@ -299,6 +314,8 @@ func get_cell_surface_text(cell: Vector2i) -> String:
 		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
 	if surface.surface_id == "ice" and surface_duration_rounds.has(cell):
 		lines.append("剩餘回合 %d" % int(surface_duration_rounds[cell]))
+	if surface.surface_id == "electrified_water" and is_electrified_water_overloaded(cell):
+		lines.append("超載：入格額外 -1 AP")
 	if surface.paralysis_chance > 0.0:
 		lines.append("麻痺機率 %.0f%%（觸發時 -1 AP）" % (surface.paralysis_chance * 100.0))
 	if surface.blocks_line_of_sight:
@@ -1428,11 +1445,26 @@ func _get_adjacent_electrified_duration(cell: Vector2i) -> int:
 		best_rounds = maxi(best_rounds, rounds)
 	return best_rounds
 
+func set_electrified_water_overload(cell: Vector2i, rounds: int = 1) -> void:
+	if not is_valid_cell(cell) or get_cell_surface_id(cell) != "electrified_water":
+		return
+	electrified_water_overload_rounds[cell] = maxi(1, rounds)
+
+func is_electrified_water_overloaded(cell: Vector2i) -> bool:
+	return get_cell_surface_id(cell) == "electrified_water" and int(electrified_water_overload_rounds.get(cell, 0)) > 0
+
 func advance_surface_round() -> void:
 	var fire_to_clear: Array = []
 	var steam_to_clear: Array = []
+	var water_to_clear: Array = []
 	var electrified_to_water: Array = []
-	var ice_to_clear: Array = []
+	var ice_to_expire: Array = []
+	for cell in electrified_water_overload_rounds.keys().duplicate():
+		var rounds_left := int(electrified_water_overload_rounds[cell]) - 1
+		if rounds_left <= 0:
+			electrified_water_overload_rounds.erase(cell)
+		else:
+			electrified_water_overload_rounds[cell] = rounds_left
 	for cell in cell_surfaces.keys():
 		var sid := get_cell_surface_id(cell)
 		if sid == "fire":
@@ -1447,6 +1479,12 @@ func advance_surface_round() -> void:
 				steam_to_clear.append(cell)
 			else:
 				surface_duration_rounds[cell] = steam_rounds_left
+		elif sid == "water" and surface_duration_rounds.has(cell):
+			var water_rounds_left = int(surface_duration_rounds[cell]) - 1
+			if water_rounds_left <= 0:
+				water_to_clear.append(cell)
+			else:
+				surface_duration_rounds[cell] = water_rounds_left
 		elif sid == "electrified_water":
 			var elec_rounds_left = int(surface_duration_rounds.get(cell, maxi(1, electrified_water_duration_rounds))) - 1
 			if elec_rounds_left <= 0:
@@ -1456,7 +1494,7 @@ func advance_surface_round() -> void:
 		elif sid == "ice":
 			var ice_rounds_left = int(surface_duration_rounds.get(cell, maxi(1, ice_duration_rounds))) - 1
 			if ice_rounds_left <= 0:
-				ice_to_clear.append(cell)
+				ice_to_expire.append(cell)
 			else:
 				surface_duration_rounds[cell] = ice_rounds_left
 
@@ -1464,10 +1502,16 @@ func advance_surface_round() -> void:
 		clear_cell_surface(cell)
 	for cell in steam_to_clear:
 		clear_cell_surface(cell)
+	for cell in water_to_clear:
+		clear_cell_surface(cell)
 	for cell in electrified_to_water:
 		set_cell_surface(cell, "water", false)
-	for cell in ice_to_clear:
-		clear_cell_surface(cell)
+	for cell in ice_to_expire:
+		var restore_surface_id := String(surface_expiry_restore_by_cell.get(cell, ""))
+		if restore_surface_id.is_empty():
+			clear_cell_surface(cell)
+		else:
+			set_cell_surface(cell, restore_surface_id, false)
 
-	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not electrified_to_water.is_empty() or not ice_to_clear.is_empty():
+	if not fire_to_clear.is_empty() or not steam_to_clear.is_empty() or not water_to_clear.is_empty() or not electrified_to_water.is_empty() or not ice_to_expire.is_empty():
 		draw_base_map()

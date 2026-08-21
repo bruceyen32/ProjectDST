@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ReserveApModule.gd" id="2"]
+
+[sub_resource type="Resource" id="ReserveAp"]
+script = ExtResource("2")
+module_id = "reserve_ap"
+maximum_reserved_ap = 6
+maximum_total_ap = 10
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.rogue_veil_reserve.name"
+description_key = "skill.rogue_veil_reserve.desc"
+effects = Array[ExtResource("2")]([SubResource("ReserveAp")])
+ap_cost = 0
+cooldown_turns = 3
+range = 0
+target_type = 3
+damage_type = 0
+can_target_empty_cell = true
+implementation_status = 0

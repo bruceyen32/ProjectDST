@@ -3,6 +3,53 @@ unit.player_warrior.name,戰士,Warrior
 unit.player_mage.name,法師,Mage
 unit.player_cleric.name,牧師,Cleric
 unit.player_rogue.name,盜賊,Rogue
+skill.rogue_tar_flask.name,焦油瓶,Tar Flask
+skill.rogue_tar_flask.desc,"投擲焦油瓶，在射程 4 的半徑 1 區域鋪設 2 回合油污，不造成直接傷害。","Throw a tar flask within range 4 to coat a radius-1 area in oil for 2 rounds. Deals no direct damage."
+skill.rogue_ambush_stab.name,伏擊刺擊,Ambush Stab
+skill.rogue_ambush_stab.desc,"對相鄰敵人造成 20 + 110% 攻擊力物理傷害；若從潛行發動，本次技能總傷害提高 50%。","Deal 20 + 110% Attack physical damage to an adjacent enemy. When used from Stealth, this skill's total damage is increased by 50%."
+skill.rogue_shadow_feint.name,影遁,Shadow Feint
+skill.rogue_shadow_feint.desc,"衝刺至 2 格內合法空格並進入潛行。若起點或終點位於蒸氣中，下一次傷害技能不會解除潛行。","Dash to a legal empty tile within 2 and enter Stealth. If the start or destination is in steam, your next damaging skill does not break Stealth."
+skill.rogue_veil_reserve.name,潛影蓄力,Veil Reserve
+skill.rogue_veil_reserve.desc,"立刻進入潛行並結束本回合，儲存所有剩餘 AP（最多 6）。下次開始行動時先正常回復 AP，再取回儲存值；該回合 AP 上限暫時提高至最多 10，結束時恢復為 6。","Enter Stealth and end this turn, storing all remaining AP (max 6). At your next turn start, recover AP normally then restore the stored amount; AP cap temporarily rises to 10, reverting to 6 at turn end."
+skill.rogue_mist_step.name,霧行,Mist Step
+skill.rogue_mist_step.desc,"衝刺至 2 格內合法空格；若起點或終點位於蒸氣中，可改為衝刺 4 格並保留原有潛行，否則會解除原有潛行。本技能不會使你進入潛行。","Dash to a legal empty tile within 2. If the start or destination is in steam, the range becomes 4 and existing Stealth is preserved; otherwise existing Stealth breaks. This skill does not grant Stealth."
+skill.rogue_hunter_mark.name,獵手印記,Hunter's Mark
+skill.rogue_hunter_mark.desc,"標記一名敵人；這名盜賊對其下一次單體技能傷害提高 35%，若該次攻擊完成擊殺，再返還 1 AP。攻擊後消耗印記。","Mark an enemy. This Rogue's next single-target skill against it deals 35% more damage and refunds 1 AP if that attack kills. The mark is consumed after the attack."
+skill.rogue_silent_cut.name,無聲割喉,Silent Cut
+skill.rogue_silent_cut.desc,"對相鄰敵人造成 16 + 85% 攻擊力物理傷害。若從潛行發動，或施放前位於目標側面／背面，留下刺殺破綻：這名盜賊對其下一次單體技能傷害提高 30%，命中後消耗。","Deal 16 + 85% Attack physical damage to an adjacent enemy. Starting from Stealth or from its side/rear leaves an Assassination Opening: this Rogue's next single-target skill against it deals 30% more damage, then consumes the opening."
+skill.rogue_mist_barrage.name,霧中連刺,Mist Barrage
+skill.rogue_mist_barrage.desc,"對相鄰的單一敵人連刺 2 次，每擊造成 12 + 55% 攻擊力物理傷害；若施放者或目標位於蒸氣中，改為 3 擊。獵手印記與刺殺破綻的增傷套用於整次技能。","Strike one adjacent enemy twice for 12 + 55% Attack physical damage per hit; strike three times if the caster or target is in steam. Hunter's Mark and Assassination Opening bonuses apply to the whole skill."
+skill.rogue_throat_execution.name,斷喉處刑,Throat Execution
+skill.rogue_throat_execution.desc,"僅可對生命不高於 40% 或已被這名盜賊標記的相鄰敵人施放，造成 40 + 140% 攻擊力物理傷害；低生命目標再提高 50% 總傷害。擊殺返還 2 AP；若同時消耗獵手印記擊殺，印記另返還 1 AP。","Usable only on an adjacent enemy at 40% HP or less, or one marked by this Rogue. Deal 40 + 140% Attack physical damage, increased by 50% against low-HP targets. A kill refunds 2 AP; consuming Hunter's Mark for that kill refunds its additional 1 AP."
+skill.rogue_night_return.name,夜幕歸返,Night Return
+skill.rogue_night_return.desc,"開啟至本回合結束。下一次以新版盜賊單體傷害技能擊殺時消耗：重新潛行，並獲得相當於 1 AP 的額外移動額度。若擊殺格位於蒸氣中，除本技能外的其他冷卻各縮短 1 回合。","Active until this turn ends. Your next kill with a new Rogue single-target damaging skill consumes this effect: regain Stealth and movement allowance worth 1 AP. If the kill tile is in steam, reduce every other skill cooldown by 1 round."
+battle.status.stealth,潛行,Stealth
+battle.status.ap_reserved,AP 儲存,AP Reserved
+battle.status.hunter_mark,獵手印記,Hunter's Mark
+battle.status.assassination_opening,刺殺破綻,Assassination Opening
+battle.status.night_return,夜幕歸返,Night Return
+battle.status.free_move,額外移動,Bonus Movement
+unit.player_shaman.name,薩滿,Shaman
+class.shaman.name,薩滿,Shaman
+class.shaman.desc,操縱風與地脈，擴張異常地表並塑造高地。,Manipulates wind and earth to expand anomalous surfaces and shape high ground.
+skill.shaman_earthvein_shock.name,地脈震擊,Earthvein Shock
+skill.shaman_earthvein_shock.desc,"對指定格造成土傷並升高 1 層。若該格位於水域、油污或感電水域，整片相連地表會向外擴張一圈；冰地會被震碎。","Deal earth damage and raise the target tile by 1. If it is water, oil, or electrified water, its connected surface expands outward by one ring; ice shatters."
+skill.shaman_gale_line.name,長風穿陣,Gale Line
+skill.shaman_gale_line.desc,"向指定方向釋放寬 3 格的長直線風壓，對範圍內敵人造成傷害並推移 1 格。火海會順風延燒，蒸汽會整體向前偏移。","Release a three-tile-wide linear gale that damages and pushes enemies 1 tile. Fire spreads downwind and steam shifts forward as a whole."
+skill.shaman_earth_lift.name,地脈托舉,Earth Lift
+skill.shaman_earth_lift.desc,"將指定地格抬升 2 層、持續 2 回合；格上單位隨之升起，暫時取得高地位置。","Raise a target tile by 2 for 2 rounds. Its occupant rises with it, gaining a temporary high-ground position."
+skill.shaman_rock_stairs.name,岩階引路,Rock Steps
+skill.shaman_rock_stairs.desc,"沿指定方向將前方 3 格依序抬升 1、2、3 層、持續 2 回合，建立短暫的登高階梯。格上單位會隨地格升起。","Raise the next 3 tiles in a chosen direction by 1, 2, then 3 levels for 2 rounds, creating temporary climbing steps. Occupants rise with their tiles."
+skill.shaman_rock_ridge.name,岩脊封路,Rock Ridge
+skill.shaman_rock_ridge.desc,"以指定格為中心形成 5 格長的鋸齒岩脊；所有地格抬升 3 層、持續 2 回合，格上單位會隨之升起。","Form a five-tile zigzag ridge centered on the target. All five tiles rise by 3 levels for 2 rounds, carrying their occupants upward."
+skill.shaman_sinkhole_basin.name,陷地圍壓,Sinkhole Basin
+skill.shaman_sinkhole_basin.desc,"指定一片相連的火海、感電水域、泥沼、冰地或蒸汽，使整片地格降至 -1 高度、持續 2 回合。區域變成較難離開的盆地。","Choose a connected fire, electrified-water, mud, ice, or steam area. Its tiles sink to height -1 for 2 rounds, forming a basin that is harder to leave."
+skill.shaman_worldwind.name,天風易向,Worldwind Shift
+skill.shaman_worldwind.desc,"選擇戰場中央羅盤的任一方向，使全地圖所有敵人沿該方向被吹動 1 格；可將敵人吹落高地或推入異常地表。","Choose one direction on the compass at the battlefield center. Every enemy is blown 1 tile that way, potentially falling from high ground or entering a hazardous surface."
+skill.shaman_volcanic_eruption.name,火山噴發,Volcanic Eruption
+skill.shaman_volcanic_eruption.desc,"指定 5 格內一處，對半徑 2 造成 32 + 80% 攻擊力的土／火爆發；隨後在全地圖隨機散布 6 格持續 3 回合的火海。火雨不造成即時傷害。","Target a point within 5 to deal 32 + 80% Attack earth-and-fire damage in radius 2, then scatter 6 fire surfaces across the map for 3 rounds. The fire rain deals no immediate damage."
+skill.shaman_earthquake.name,地鳴震盪,Seismic Tremor
+skill.shaman_earthquake.desc,"指定 4 格內一處，對半徑 2 的敵人造成 14 + 40% 攻擊力土傷並施加失衡，供戰士接續壓制或處決。","Target a point within 4. Enemies in radius 2 take 14 + 40% Attack earth damage and become Off Balance, enabling Warrior suppression and execution combos."
 unit.enemy_archer_fast.name,哥布林弓手,Goblin Archer
 unit.enemy_warrior.name,地精戰士,Goblin Warrior
 unit.enemy_archer_scout.name,哥布林斥候,Goblin Scout
@@ -56,11 +103,11 @@ skill.warrior_seismic_guard.desc,進入反擊待機姿態；任何敵人進入�
 skill.warrior_breach_hook.name,破陣拉鉤,Breach Hook
 skill.warrior_breach_hook.desc,向前方最多 3 格射出鉤鍊將目標強制拉至正前方 1 格並打斷敵方陣型,Fire a chain up to 3 tiles to forcibly drag the target to your front and break enemy formation
 skill.mage_fireball.name,火球術,Fireball
-skill.mage_fireball.desc,向目標區域發射火球在半徑 1 格範圍鋪設火地表並對命中目標造成 35 + 80% 攻擊力火焰傷害,Launch a fireball to the target area; deal 35 + 80% attack fire damage in radius 1 and create fire surface
+skill.mage_fireball.desc,向目標區域發射火球，對半徑 1 格內敵人造成 35 + 65% 攻擊力火焰傷害並鋪設火海；命中油污會立即引燃整片相連油污,Launch a fireball to deal 35 + 65% attack fire damage in radius 1 and create fire; oil struck ignites its whole connected patch
 skill.mage_frost_fan.name,霜晶扇,Frost Fan
-skill.mage_frost_fan.desc,向指定方向的三格扇形施放冰霜並鋪設冰地 2 回合,Fan frost across three tiles in a chosen direction and create ice for 2 turns
+skill.mage_frost_fan.desc,向指定方向的兩排扇形施放冰霜，造成冰傷並鋪設 2 回合冰地；命中水域時局部凍結最多 5 格,Fan frost across two forward rows for ice damage and 2-turn ice; struck water locally freezes up to 5 tiles
 skill.mage_thunder_lance.name,導雷槍,Thunder Lance
-skill.mage_thunder_lance.desc,發射雷光直線穿透前方 6 格所有目標；命中潮濕或水地表目標時觸發感電追加傷害,Fire lightning through all targets in a 6-tile line; trigger Electrify bonus vs Wet or water-surface targets
+skill.mage_thunder_lance.desc,發射雷光直線穿透前方 6 格；命中一般水域時將同片相連水域最多 12 格轉為感電水域 2 回合,Fire lightning through a 6-tile line; struck ordinary water electrifies up to 12 connected water tiles for 2 turns
 skill.mage_teleport.name,傳送術,Teleport
 skill.mage_teleport.desc,將指定單位瞬移至最遠 5 格外的合法空格以重置站位或製造背刺角度,Teleport a unit to an empty cell within range 5 to reset formation or create a backstab angle
 skill.mage_flame_resonance.name,烈焰共鳴,Flame Resonance
@@ -104,29 +151,36 @@ skill.rogue_predator_arc.desc,以弧形揮斬覆蓋正前方 3 格；對失衡�
 skill.rogue_night_harvest.name,夜幕收成,Night Harvest
 skill.rogue_night_harvest.desc,對帶有燃燒流血或中毒的目標發動處刑；立即結算所有剩餘狀態層數並轉化為爆發傷害,Execute a target with burn/bleed/poison; immediately convert all remaining status stacks into burst damage
 skill.cleric_holy_mend.name,聖療術,Holy Mend
-skill.cleric_holy_mend.desc,治療單體友軍 18 + 45% 攻擊力生命並附加 1 回合保排；保排期間不會被單次攻擊直接擊倒,Heal one ally for 18 + 45% attack as HP and grant 1 turn of Guard; they cannot be one-shot during Guard
+skill.cleric_holy_mend.desc,治療單體友軍（可指定自己）18 + 45% 攻擊力生命；並賦予命途守護，在其下回合開始前首次受到致死敵方攻擊時保留 1 HP,Heal one ally (self allowed) for 18 + 45% attack as HP; grant Death Ward so the first lethal enemy attack before their next turn leaves them at 1 HP
 skill.cleric_sanctify_rain.name,淨化聖雨,Sanctify Rain
-skill.cleric_sanctify_rain.desc,在半徑 1 格範圍降下聖雨鋪設水地表並治療範圍內所有友軍 10 + 30% 攻擊力生命,Holy rain heals allies in radius 1 for 10 + 30% attack as HP and lays water surface
+skill.cleric_sanctify_rain.desc,治療半徑 1 格內友軍 10 + 30% 攻擊力生命並鋪設 2 回合祝福水域；友軍每次行動週期首次進入時回復 4 + 15% 攻擊力生命,Heal allies in radius 1 for 10 + 30% attack and create Blessed Water for 2 rounds; each ally heals for 4 + 15% attack the first time they enter per action cycle
 skill.cleric_ap_tithe.name,行動什一,AP Tithe
-skill.cleric_ap_tithe.desc,立即為單體友軍補充 1 AP 使其可在本回合額外施放一個行動,Immediately grant 1 AP to one ally so they may take an extra action this turn
+skill.cleric_ap_tithe.desc,立即為單體友軍（可指定自己）補充 1 AP 使其可在本回合額外施放一個行動,Immediately grant 1 AP to one ally (self allowed) so they may take an extra action this turn
 skill.cleric_guiding_lift.name,導引牽升,Guiding Lift
-skill.cleric_guiding_lift.desc,牽引鄰近友軍至施放者周圍的安全格並附加少量治療；移出後原格入口封鎖 1 回合,Pull one ally to a safe cell near you and add minor healing; their old entry point is blocked for 1 turn
+skill.cleric_guiding_lift.desc,治療 1 名友軍（可指定自己）14 + 35% 攻擊力生命；指定其他友軍時拉至身旁安全格，優先選擇祝福水域並封鎖原格 1 回合,Heal an ally (self allowed) for 14 + 35% attack; when targeting another ally, pull them to a safe adjacent cell preferring Blessed Water and block their old cell for 1 round
 skill.cleric_consecrated_lane.name,聖化路徑,Consecrated Lane
-skill.cleric_consecrated_lane.desc,在 4 格直線鋪設神聖地表；敵人踏入時受持續聖光傷害；友軍在聖地上攻擊時獲得防護加成,Lay holy surface along 4 tiles; enemies take holy damage on entry and allies get a defense bonus attacking from it
+skill.cleric_consecrated_lane.desc,在 4 格直線鋪設 2 回合神聖地表；敵人進入時受到聖光傷害，友軍進入時獲得 1 回合 30% 減傷,Lay holy surface along 4 tiles for 2 rounds; enemies take holy damage on entry and allies entering gain 30% damage reduction for 1 turn
 skill.cleric_vow_of_intercept.name,誓約攔截,Vow of Intercept
-skill.cleric_vow_of_intercept.desc,對單體友軍施放誓約；下一次對其造成的攻擊改由施放者承受並觸發對攻擊者的反擊視窗,Vow to protect one ally; the next hit targeting them is redirected to you and triggers a counter window
+skill.cleric_vow_of_intercept.desc,賦予 1 名友軍（可指定自己）一次性聖盾；其下次受到敵方攻擊時傷害降低 70% 並消耗聖盾,Grant an ally (self allowed) a one-use ward; their next enemy attack taken deals 70% less damage and consumes the ward
 skill.cleric_clockwork_benediction.name,時序祝禱,Clockwork Benediction
 skill.cleric_clockwork_benediction.desc,對連鎖範圍內 2 名友軍施放時序祝禱；各縮短所有冷卻中技能剩餘冷卻 1 回合,Bless 2 chained allies reducing all their active skill cooldowns by 1 turn each
 skill.cleric_last_light.name,終末微光,Last Light
-skill.cleric_last_light.desc,急救瀕死友軍使其在致命攻擊前以 1 HP 存活；並立即牽引至施放者旁的安全格,Emergency save: keep a dying ally at 1 HP before the lethal blow and pull them to your side
+skill.cleric_last_light.desc,只能指定 35% 生命以下友軍（可指定自己）；治療 36 + 70% 攻擊力生命、賦予命途守護；指定其他友軍時拉至身旁安全格，優先祝福水域,Target an ally at 35% HP or less (self allowed); heal 36 + 70% attack and grant Death Ward; when targeting another ally, pull them to an adjacent safe cell preferring Blessed Water
+skill.cleric_order_reset.name,秩序重置,Order Reset
+skill.cleric_order_reset.desc,範圍友軍各清除最多 1 個控制型與 1 個資源型減益；其下一個主動技能 AP 消耗 -1，最低為 1,Each ally in the area removes up to 1 control and 1 resource debuff; their next active skill costs 1 less AP to a minimum of 1
+skill.cleric_tidal_benediction.name,聖潮祝禱,Tidal Benediction
+skill.cleric_tidal_benediction.desc,指定一格祝福水域；同一片相連祝福水域內所有友軍立即回復 12 + 30% 攻擊力生命並獲得 1 回合 30% 減傷,Target Blessed Water; all allies in its connected Blessed Water region heal 12 + 30% attack and gain 30% damage reduction for 1 turn
+battle.status.blessed_water,祝福水域,Blessed Water
+battle.status.first_hit_ward,誓約聖盾,Vow Ward
+battle.status.order_reset,秩序重置,Order Reset
 class.warrior.name,戰士,Warrior
 class.warrior.desc,物理坦度、強制位移、封鎖前排,Physical tank who dominates space and forces displacement
 class.mage.name,法師,Mage
 class.mage.desc,改變網格屬性、觸發元素連鎖、大範圍 AoE,Alter terrain and trigger elemental chain reactions
 class.rogue.name,盜賊,Rogue
-class.rogue.desc,高機動力、繞背爆發、地形穿越,High mobility skirmisher who strikes from the shadows
+class.rogue.desc,潛行與 AP 爆發兼備的單體刺客；蒸氣能進一步強化機動與連段。,A single-target assassin built around Stealth and AP burst; steam further strengthens mobility and combos.
 class.cleric.name,牧師,Cleric
-class.cleric.desc,治療、淨化地表、行動點數轉移,Support specialist who heals allies and manages AP economy
+class.cleric.desc,以祝福水域、治療與危機救援維持隊伍續航,A sustain specialist using Blessed Water healing and emergency rescue to keep the party fighting
 equip.iron_helm.name,鐵盔,Iron Helm
 equip.iron_helm.desc,厚重鐵盔提升前線生存力並補強力量與體質,A heavy helm that improves frontline durability with added strength and constitution
 equip.sage_hood.name,賢者兜帽,Sage Hood
@@ -317,6 +371,10 @@ roguelite.town.recruit_equip_none,尚未配裝,No equipped gear
 roguelite.space.title,魔法空間,Magical Staging Space
 roguelite.space.depart,出發進塔,Depart for Tower
 roguelite.space.party_status,派對成員：,Party Members:
+roguelite.space.starting_skills.title,起始技能選擇,Choose Starting Skills
+roguelite.space.starting_skills.hint,每名主角必須選擇一項起始技能，才能進入塔內。,Choose one skill for each hero before entering the tower.
+roguelite.space.starting_skills.placeholder,選擇技能,Select a skill
+roguelite.space.starting_skills.required,請先為每名主角選擇一項起始技能。,Choose one starting skill for every hero before departure.
 roguelite.space.hint.welcome,歡迎來到魔法空間。與瘋法師進行互動吧。,Welcome to the magical staging space. Speak with the mad wizard.
 roguelite.space.hint.approach,你靠近了,Approached
 roguelite.space.hint.cannot_approach,無法靠近此 NPC。,Cannot approach this NPC.
@@ -508,7 +566,7 @@ roguelite.battle.ruin.note,狹窄遺跡更適合位移與地表組合技能。,T
 roguelite.battle.elite.note,精英守軍更硬，請預留控位與集中輸出工具。,Elite guards are sturdier, so preserve control and burst tools.
 roguelite.battle.boss.note,首領戰前請確認隊伍已有明確的破陣節奏。,Confirm the team has a defined boss-break plan before this fight.
 roguelite.recruit.player_cleric.desc,穩定的單點治療與水域轉化，適合補強續戰力。,Reliable healing and water conversion for steadier sustain.
-roguelite.recruit.player_rogue.desc,高機動側襲者，適合接管落單目標與收尾。,A mobile flanker suited to isolating stragglers and finishing kills.
+roguelite.recruit.player_rogue.desc,擅長潛行、單體爆發與 AP 連段；在蒸氣中更容易完成連續刺殺。,Excels at Stealth, single-target burst, and AP combos; steam makes chained assassinations easier.
 roguelite.recruit.npc_ranger.desc,射程與移動都不差，能彌補中距火力空缺。,Solid range and mobility make the ranger a clean mid-range filler.
 roguelite.recruit.npc_forager.desc,數值均衡，適合在資源不足時補齊隊伍人數。,Balanced stats make the forager a flexible low-cost filler.
 roguelite.recruit.npc_courier.desc,速度出色，適合快速佔位與補刀。,Excellent speed helps with tempo plays, reach, and clean-up turns.
@@ -573,6 +631,8 @@ skill.tag.intercept,承傷,Intercept
 skill.tag.cooldown,冷卻,Cooldown
 skill.tag.first_aid,急救,First Aid
 skill.tag.death_ward,免死,Death Ward
+skill.tag.stealth,潛行,Stealth
+skill.tag.mark,標記,Mark
 battle.status.slip,滑倒,Slip
 battle.status.off_balance,失衡,Off Balance
 battle.status.root,定身,Root
@@ -584,6 +644,7 @@ battle.status.indomitable,不屈反攻,Indomitable
 battle.status.ap_max_down,AP 上限降低,AP Limit Down
 battle.status.bleed,流血,Bleed
 battle.status.stun,暈眩,Stun
+battle.status.frozen,凍結,Frozen
 battle.status.burn,燃燒,Burn
 battle.status.armor_break,破甲,Armor Break
 battle.status.guard,守護,Guard

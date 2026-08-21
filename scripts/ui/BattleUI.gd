@@ -520,8 +520,11 @@ func refresh_skill_buttons(unit) -> void:
 		var cooldown_left = 0
 		if unit.has_method("get_skill_cooldown_remaining"):
 			cooldown_left = unit.get_skill_cooldown_remaining(skill)
+		var effective_ap_cost := int(skill.ap_cost)
+		if battle_manager != null and battle_manager.has_method("get_effective_skill_ap_cost"):
+			effective_ap_cost = int(battle_manager.get_effective_skill_ap_cost(unit, skill))
 		var btn = Button.new()
-		btn.text = "%s\n%s" % [skill.get_display_name(), "被動" if skill.is_passive else "AP:%d" % skill.ap_cost]
+		btn.text = "%s\n%s" % [skill.get_display_name(), "被動" if skill.is_passive else "AP:%d" % effective_ap_cost]
 		btn.custom_minimum_size = Vector2(92, 56)
 		btn.clip_text = true
 		btn.tooltip_text = ""
@@ -535,9 +538,9 @@ func refresh_skill_buttons(unit) -> void:
 			cd_badge.position = Vector2(4, 2)
 			btn.add_child(cd_badge)
 		# 若 AP 不足則禁用
-		btn.disabled = skill.is_passive or unit.current_ap < skill.ap_cost or cooldown_left > 0
+		btn.disabled = skill.is_passive or unit.current_ap < effective_ap_cost or cooldown_left > 0
 		btn.mouse_entered.connect(func():
-			_show_skill_tooltip(btn, skill, cooldown_left)
+			_show_skill_tooltip(btn, skill, cooldown_left, effective_ap_cost)
 		)
 		btn.mouse_exited.connect(_hide_skill_tooltip)
 		btn.focus_exited.connect(_hide_skill_tooltip)
@@ -548,7 +551,7 @@ func refresh_skill_buttons(unit) -> void:
 			)
 		skill_container.add_child(btn)
 
-func _show_skill_tooltip(anchor: Control, skill: SkillData, cooldown_left: int) -> void:
+func _show_skill_tooltip(anchor: Control, skill: SkillData, cooldown_left: int, effective_ap_cost: int = -1) -> void:
 	if _skill_tooltip_panel == null or _skill_tooltip_label == null:
 		return
 	if anchor == null or not is_instance_valid(anchor):
@@ -556,7 +559,8 @@ func _show_skill_tooltip(anchor: Control, skill: SkillData, cooldown_left: int) 
 
 	var lines: Array[String] = []
 	lines.append("[b]%s[/b]" % skill.get_display_name())
-	lines.append("AP 消耗: %d" % skill.ap_cost)
+	var shown_ap_cost := int(skill.ap_cost) if effective_ap_cost < 0 else effective_ap_cost
+	lines.append("AP 消耗: %d" % shown_ap_cost)
 	lines.append("冷卻: %d 回合" % int(skill.cooldown_turns))
 	if cooldown_left > 0:
 		lines.append("[color=#f4d278]剩餘冷卻: %d[/color]" % cooldown_left)

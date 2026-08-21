@@ -1,12 +1,19 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/FlameResonanceModule.gd" id="2"]
+
+[sub_resource type="Resource" id="Resonance"]
+script = ExtResource("2")
+module_id = "flame_resonance"
+resonance_damage_multiplier = 0.5
 
 [resource]
 script = ExtResource("1")
 skill_name_key = "skill.mage_flame_resonance.name"
 description_key = "skill.mage_flame_resonance.desc"
-implementation_status = 2
+effects = Array[Resource]([SubResource("Resonance")])
+implementation_status = 0
 ap_cost = 3
 cooldown_turns = 3
 range = 5
@@ -14,4 +21,3 @@ target_type = 0
 damage_type = 1
 base_damage = 28
 damage_multiplier = 0.7
-

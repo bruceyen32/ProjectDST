@@ -1,12 +1,22 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ThunderPrisonPressureModule.gd" id="2"]
+
+[sub_resource type="Resource" id="ThunderPrison"]
+script = ExtResource("2")
+module_id = "thunder_prison_pressure"
+normal_surface_ap_penalty = 1
+electrified_water_ap_penalty = 2
+overload_water_ap_penalty = 3
+water_electrify_cap = 12
 
 [resource]
 script = ExtResource("1")
 skill_name_key = "skill.mage_thunder_prison_pressure.name"
 description_key = "skill.mage_thunder_prison_pressure.desc"
-implementation_status = 2
+effects = Array[Resource]([SubResource("ThunderPrison")])
+implementation_status = 0
 ap_cost = 4
 cooldown_turns = 4
 range = 6

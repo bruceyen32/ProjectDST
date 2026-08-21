@@ -96,6 +96,39 @@ static func clear_unit_state_modular(manager, unit) -> void:
 	SkillExecutor.clear_unit_state(manager, unit)
 
 
+## 由 SkillExecutor 的正式清理入口呼叫；刻意與上方相容委派分開，
+## 避免 SkillExecutor <-> SkillRuntimeBuilder 互相遞迴。
+static func clear_all_module_state(manager) -> void:
+	if manager == null or not ("all_units" in manager):
+		return
+	var visited: Dictionary = {}
+	for unit in manager.all_units:
+		if unit == null or not is_instance_valid(unit) or unit.data == null:
+			continue
+		for skill in unit.data.get_effective_skills():
+			if skill == null:
+				continue
+			for effect in skill.effects:
+				if effect == null or not effect.enabled:
+					continue
+				var effect_id: int = effect.get_instance_id()
+				if visited.has(effect_id):
+					continue
+				visited[effect_id] = true
+				effect.clear_all_state(manager)
+
+
+static func clear_unit_module_state(manager, unit) -> void:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return
+	for skill in unit.data.get_effective_skills():
+		if skill == null:
+			continue
+		for effect in skill.effects:
+			if effect != null and effect.enabled:
+				effect.clear_unit_state(manager, unit)
+
+
 ## 兩階段技能相關委派。
 static func is_two_phase_skill_modular(skill: SkillData) -> bool:
 	if skill == null or skill.effects.is_empty():

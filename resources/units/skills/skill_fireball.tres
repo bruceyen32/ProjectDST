@@ -1,14 +1,34 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ProjectileModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/FireSurfaceReactionModule.gd" id="4"]
+
+[sub_resource type="Resource" id="Projectile"]
+script = ExtResource("2")
+module_id = "fireball_projectile"
+projectile_color = Color(1, 0.5, 0.2, 1)
+projectile_speed = 650.0
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("3")
+module_id = "area_damage"
+auto_knockback = false
+
+[sub_resource type="Resource" id="FireReaction"]
+script = ExtResource("4")
+module_id = "fire_surface_reaction"
+fire_duration_rounds = 3
 
 [resource]
 script = ExtResource("1")
-skill_name = ""
 skill_name_key = "skill.mage_fireball.name"
-description = ""
 description_key = "skill.mage_fireball.desc"
+effects = Array[Resource]([SubResource("Projectile"), SubResource("Damage"), SubResource("FireReaction")])
+implementation_status = 0
 ap_cost = 3
+cooldown_turns = 2
 range = 4
 area_radius = 1
 target_type = 2
@@ -16,7 +36,4 @@ damage_type = 1
 trajectory_type = 1
 base_damage = 35
 damage_multiplier = 0.65
-knockback_force = 0
 can_target_empty_cell = true
-surface_effect = "fire"
-surface_effect_when_hit = ""

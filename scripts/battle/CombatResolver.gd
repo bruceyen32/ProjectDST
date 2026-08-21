@@ -2,6 +2,8 @@ extends RefCounted
 
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
+const FirstHitWardModule = preload("res://scripts/battle/skills/modules/FirstHitWardModule.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -24,10 +26,14 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 			attacker.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
 
 	var final_damage: int = maxi(0, raw_damage)
+	final_damage = FirstHitWardModule.consume_damage_reduction(manager, final_target, attacker, final_damage)
 	if StatusSystem.get_status_rounds(manager._guard_rounds_by_unit, final_target) > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))
 		final_target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
-	if StatusSystem.get_status_rounds(manager._death_ward_rounds_by_unit, final_target) > 0 and final_target.current_hp > 0 and final_damage >= final_target.current_hp:
+	if attacker != null and is_instance_valid(attacker) and attacker.data != null and final_target.data != null \
+			and attacker.data.team != final_target.data.team \
+			and StatusSystem.get_status_rounds(manager._death_ward_rounds_by_unit, final_target) > 0 \
+			and final_target.current_hp > 0 and final_damage >= final_target.current_hp:
 		final_damage = maxi(0, final_target.current_hp - 1)
 		manager._death_ward_rounds_by_unit.erase(final_target.get_instance_id())
 		final_target.show_status_text(GameText.text("skill.tag.death_ward", "Death Ward"), Color(1.0, 0.96, 0.65, 1.0))
@@ -71,6 +77,11 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 		BattlePassiveSystem.consume_conductance_surface(manager, final_target)
 	result["final_target"] = final_target
 	result["damage"] = final_damage
+	# A non-null skill identifies active skill damage.  Basic attacks use their
+	# shared execution boundary instead; surfaces and delayed world damage never
+	# consume stealth.  The stealth system de-duplicates multi-hit casts.
+	if skill != null and final_damage > 0 and attacker != null and is_instance_valid(attacker):
+		StealthSystem.consume_stealth_on_attack(manager, attacker)
 	if attacker != null and is_instance_valid(attacker):
 		manager.EventBus.unit_attacked.emit(attacker, final_target, final_damage)
 	await try_trigger_counter(manager, final_target, attacker)

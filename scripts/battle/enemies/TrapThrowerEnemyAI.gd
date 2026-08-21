@@ -1,6 +1,8 @@
 extends BaseEnemyAI
 
 const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
+const BasicAttackSystem = preload("res://scripts/battle/BasicAttackSystem.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -68,7 +70,11 @@ func select_action(manager) -> Dictionary:
 	}
 
 func get_priority_targets(manager) -> Array:
-	var player_units: Array = manager.all_units.filter(func(unit): return unit.is_alive and unit.data.team == 0)
+	var player_units: Array = manager.all_units.filter(func(unit):
+		return unit != null and is_instance_valid(unit) and unit.is_alive and unit.data != null \
+			and int(unit.data.team) == 0 \
+			and StealthSystem.can_hostile_single_target(manager, owner_unit, unit)
+	)
 	player_units.sort_custom(func(a, b):
 		var a_edge_score: int = _edge_score(manager, a)
 		var b_edge_score: int = _edge_score(manager, b)
@@ -88,9 +94,11 @@ func _pick_target(manager):
 	return targets[0]
 
 func _try_trap_throw(manager, target) -> bool:
-	if owner_unit.current_ap < 1:
+	if owner_unit.current_ap < BasicAttackSystem.BASIC_ATTACK_AP_COST:
 		return false
 	if target == null or not is_instance_valid(target) or not target.is_alive:
+		return false
+	if not StealthSystem.can_hostile_single_target(manager, owner_unit, target):
 		return false
 	if not manager._can_displace_target(target):
 		return false
@@ -99,7 +107,7 @@ func _try_trap_throw(manager, target) -> bool:
 	if not manager._has_basic_attack_line_of_sight(owner_unit, owner_unit.grid_pos, target.grid_pos):
 		return false
 
-	owner_unit.spend_ap(1)
+	owner_unit.spend_ap(BasicAttackSystem.BASIC_ATTACK_AP_COST)
 	owner_unit.face_towards_cell(target.grid_pos)
 	if manager._is_linear_trajectory_basic_attack(owner_unit):
 		await manager._play_projectile(_grid(manager).cell_to_world(owner_unit.grid_pos), _grid(manager).cell_to_world(target.grid_pos), Color(0.96, 0.92, 0.78, 1.0), 850.0)

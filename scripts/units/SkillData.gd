@@ -33,6 +33,7 @@ enum DamageType {
 enum EffectPattern {
 	SINGLE,
 	FRONT_SWEEP_3,
+	RIDGE_ARC,
 }
 
 enum TrajectoryType {
@@ -71,7 +72,11 @@ enum TrajectoryType {
 @export var area_radius: int = 0         # AoE 半徑（0 = 單格）
 @export var target_type: TargetType = TargetType.SINGLE_ENEMY
 @export var effect_pattern: EffectPattern = EffectPattern.SINGLE
+## 前方扇形的縱深；1 為相鄰三格，2 則額外延伸正前方一排。
+@export_range(1, 4) var front_sweep_depth: int = 1
 @export var trajectory_type: TrajectoryType = TrajectoryType.NONE
+## 直線技能的橫向寬度；1 為中心線，3 為中心線加左右各一格。
+@export_range(1, 5) var line_width: int = 1
 
 # ── 傷害 ──────────────────────────────────────────────────────
 @export_group("Damage")

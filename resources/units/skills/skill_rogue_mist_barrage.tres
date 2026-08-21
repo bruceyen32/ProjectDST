@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/RogueSingleTargetModule.gd" id="2"]
+
+[sub_resource type="Resource" id="MistBarrage"]
+script = ExtResource("2")
+module_id = "rogue_mist_barrage"
+mode = 2
+barrage_hit_count = 2
+barrage_steam_hit_count = 3
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.rogue_mist_barrage.name"
+description_key = "skill.rogue_mist_barrage.desc"
+effects = Array[Resource]([SubResource("MistBarrage")])
+implementation_status = 0
+ap_cost = 3
+cooldown_turns = 3
+range = 1
+target_type = 0
+effect_pattern = 0
+damage_type = 0
+base_damage = 12
+damage_multiplier = 0.55

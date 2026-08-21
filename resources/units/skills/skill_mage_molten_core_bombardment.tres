@@ -1,12 +1,21 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/MoltenCoreBombardmentModule.gd" id="2"]
+
+[sub_resource type="Resource" id="MoltenCore"]
+script = ExtResource("2")
+module_id = "molten_core_bombardment"
+fire_surface_bonus_multiplier = 0.5
+kill_fire_radius = 2
+fire_duration_rounds = 3
 
 [resource]
 script = ExtResource("1")
 skill_name_key = "skill.mage_molten_core_bombardment.name"
 description_key = "skill.mage_molten_core_bombardment.desc"
-implementation_status = 2
+effects = Array[Resource]([SubResource("MoltenCore")])
+implementation_status = 0
 ap_cost = 4
 cooldown_turns = 4
 range = 6
@@ -14,4 +23,3 @@ target_type = 0
 damage_type = 1
 base_damage = 52
 damage_multiplier = 1.2
-

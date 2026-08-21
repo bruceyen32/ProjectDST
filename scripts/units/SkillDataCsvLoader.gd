@@ -38,8 +38,28 @@ const SKILL_PATHS := {
 	"mage_delayed_detonation": "res://resources/units/skills/skill_delayed_detonation.tres",
 	"mage_tempest_drop": "res://resources/units/skills/skill_tempest_drop.tres",
 	"mage_phase_mortar": "res://resources/units/skills/skill_phase_mortar.tres",
+	# ── SHAMAN ───────────────────────────────────────────────────────────────
+	"shaman_earthvein_shock": "res://resources/units/skills/skill_shaman_earthvein_shock.tres",
+	"shaman_gale_line": "res://resources/units/skills/skill_shaman_gale_line.tres",
+	"shaman_earth_lift": "res://resources/units/skills/skill_shaman_earth_lift.tres",
+	"shaman_rock_stairs": "res://resources/units/skills/skill_shaman_rock_stairs.tres",
+	"shaman_rock_ridge": "res://resources/units/skills/skill_shaman_rock_ridge.tres",
+	"shaman_sinkhole_basin": "res://resources/units/skills/skill_shaman_sinkhole_basin.tres",
+	"shaman_worldwind": "res://resources/units/skills/skill_shaman_worldwind.tres",
+	"shaman_volcanic_eruption": "res://resources/units/skills/skill_shaman_volcanic_eruption.tres",
+	"shaman_earthquake": "res://resources/units/skills/skill_shaman_earthquake.tres",
 	# ── ROGUE ────────────────────────────────────────────────────────────────
+	"rogue_tar_flask": "res://resources/units/skills/skill_rogue_tar_flask.tres",
+	"rogue_ambush_stab": "res://resources/units/skills/skill_rogue_ambush_stab.tres",
+	"rogue_shadow_feint": "res://resources/units/skills/skill_rogue_shadow_feint.tres",
 	"rogue_hook_pull": "res://resources/units/skills/skill_hook_pull.tres",
+	"rogue_veil_reserve": "res://resources/units/skills/skill_rogue_veil_reserve.tres",
+	"rogue_mist_step": "res://resources/units/skills/skill_rogue_mist_step.tres",
+	"rogue_hunter_mark": "res://resources/units/skills/skill_rogue_hunter_mark.tres",
+	"rogue_silent_cut": "res://resources/units/skills/skill_rogue_silent_cut.tres",
+	"rogue_mist_barrage": "res://resources/units/skills/skill_rogue_mist_barrage.tres",
+	"rogue_throat_execution": "res://resources/units/skills/skill_rogue_throat_execution.tres",
+	"rogue_night_return": "res://resources/units/skills/skill_rogue_night_return.tres",
 	"rogue_shadow_stab": "res://resources/units/skills/skill_shadow_stab.tres",
 	"rogue_poison_edge": "res://resources/units/skills/skill_poison_edge.tres",
 	"rogue_oil_skate": "res://resources/units/skills/skill_oil_skate.tres",
@@ -57,6 +77,8 @@ const SKILL_PATHS := {
 	"cleric_vow_of_intercept": "res://resources/units/skills/skill_vow_of_intercept.tres",
 	"cleric_clockwork_benediction": "res://resources/units/skills/skill_clockwork_benediction.tres",
 	"cleric_last_light": "res://resources/units/skills/skill_last_light.tres",
+	"cleric_order_reset": "res://resources/units/skills/skill_cleric_order_reset.tres",
+	"cleric_tidal_benediction": "res://resources/units/skills/skill_cleric_tidal_benediction.tres",
 }
 
 const SKILL_DATA_CSV := "res://resources/units/skills/skill_data.csv"
@@ -294,6 +316,7 @@ static func _apply_row(skill: SkillData, row: Dictionary) -> void:
 static func _parse_effect_pattern(text: String) -> int:
 	match text.strip_edges().to_lower():
 		"front_sweep_3", "1": return 1
+		"ridge_arc", "2": return 2
 		_:                    return 0
 
 static func _parse_target_type(text: String) -> SkillData.TargetType:

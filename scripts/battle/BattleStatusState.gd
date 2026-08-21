@@ -2,6 +2,7 @@ extends RefCounted
 
 var off_balance_rounds_by_unit: Dictionary = {}
 var root_rounds_by_unit: Dictionary = {}
+var frozen_rounds_by_unit: Dictionary = {}
 var timed_statuses_by_id: Dictionary = {}
 var taunt_source_by_unit: Dictionary = {}
 var taunt_rounds_by_unit: Dictionary = {}
@@ -31,3 +32,5 @@ var delayed_detonation_markers: Dictionary = {}
 var wire_trip_markers: Dictionary = {}
 var poison_rounds_by_unit: Dictionary = {}
 var rogue_poison_edge_rounds_by_unit: Dictionary = {}
+## unit instance id -> stealth payload (preserve/active-attack flags)
+var rogue_stealth_units: Dictionary = {}

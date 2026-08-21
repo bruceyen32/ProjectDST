@@ -19,7 +19,10 @@ static func get_skill_target_cells(manager, caster, skill) -> Array:
 static func can_consider_skill(manager, caster, skill) -> bool:
 	if manager == null or caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return false
-	if skill == null or bool(skill.is_passive) or caster.current_ap < int(skill.ap_cost):
+	if skill == null:
+		return false
+	var ap_cost := int(manager.get_effective_skill_ap_cost(caster, skill)) if manager.has_method("get_effective_skill_ap_cost") else int(skill.ap_cost)
+	if bool(skill.is_passive) or caster.current_ap < ap_cost:
 		return false
 	if caster.has_method("is_skill_on_cooldown") and caster.is_skill_on_cooldown(skill):
 		return false
@@ -41,6 +44,8 @@ static func validate_skill_target(manager, caster, skill, target_cell: Vector2i)
 
 static func _validate_skill_target_relationship(manager, caster, skill, target_cell: Vector2i) -> bool:
 	var target = _grid(manager).get_unit_on_cell(target_cell)
+	if not TargetingSystem.can_select_single_target(manager, caster, skill, target):
+		return false
 	if skill.effect_pattern != SkillData.EffectPattern.SINGLE:
 		return true
 	if target == null:
@@ -96,17 +101,20 @@ static func execute_basic_attack(manager, attacker, target) -> Dictionary:
 		return {"success": false, "reason": "actor_interrupted"}
 	if target == null or not is_instance_valid(target) or not target.is_alive:
 		return {"success": false, "reason": "target_changed"}
-	if attacker.current_ap < 1 \
+	if attacker.current_ap < BasicAttackSystem.BASIC_ATTACK_AP_COST \
 	or not BasicAttackSystem.can_basic_attack_target_from_cell(manager, attacker, attacker.grid_pos, target.grid_pos):
 		return {"success": false, "reason": "attack_changed"}
-	await BasicAttackSystem.execute_basic_attack(manager, attacker, target)
-	return {"success": true, "reason": ""}
+	var executed: bool = await BasicAttackSystem.execute_basic_attack(manager, attacker, target)
+	return {"success": executed, "reason": "" if executed else "target_hidden"}
 
 static func execute_skill(manager, caster, skill, target_cell: Vector2i) -> Dictionary:
 	if not validate_skill_target(manager, caster, skill, target_cell):
 		return {"success": false, "reason": "invalid_skill_target"}
-	if not caster.spend_ap(int(skill.ap_cost)):
+	var ap_cost := int(manager.get_effective_skill_ap_cost(caster, skill)) if manager.has_method("get_effective_skill_ap_cost") else int(skill.ap_cost)
+	if not caster.spend_ap(ap_cost):
 		return {"success": false, "reason": "insufficient_ap"}
+	if manager.has_method("consume_next_skill_ap_discount"):
+		manager.consume_next_skill_ap_discount(caster)
 	caster.face_towards_cell(target_cell)
 	await manager._execute_skill(caster, skill, target_cell)
 	if is_instance_valid(caster) and caster.has_method("put_skill_on_cooldown"):

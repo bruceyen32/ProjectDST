@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/StatusEffectModule.gd" id="3"]
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("2")
+module_id = "earthquake_damage"
+auto_knockback = false
+
+[sub_resource type="Resource" id="OffBalance"]
+script = ExtResource("3")
+module_id = "earthquake_off_balance"
+status_id = "off_balance"
+target_selector = 2
+expiry = 2
+status_text_key = "battle.status.off_balance"
+status_text_color = Color(1, 0.82, 0.5, 1)
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_earthquake.name"
+description_key = "skill.shaman_earthquake.desc"
+effects = Array[Resource]([SubResource("Damage"), SubResource("OffBalance")])
+implementation_status = 0
+ap_cost = 4
+cooldown_turns = 4
+range = 4
+area_radius = 2
+target_type = 2
+damage_type = 0
+base_damage = 14
+damage_multiplier = 0.4
+can_target_empty_cell = true

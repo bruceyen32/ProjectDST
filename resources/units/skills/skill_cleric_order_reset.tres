@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/CleanseSupportModule.gd" id="2"]
+
+[sub_resource type="Resource" id="sub_cleanse"]
+script = ExtResource("2")
+module_id = "order_reset_cleanse"
+display_name = "Order Reset Cleanse"
+skill_ap_discount = 1
+minimum_skill_ap_cost = 1
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.cleric_order_reset.name"
+description_key = "skill.cleric_order_reset.desc"
+ap_cost = 3
+cooldown_turns = 4
+range = 4
+area_radius = 1
+target_type = 2
+effect_pattern = 0
+damage_type = 4
+base_damage = 0
+damage_multiplier = 0.0
+knockback_force = 0
+can_target_empty_cell = true
+surface_effect = ""
+surface_effect_when_hit = ""
+effects = [SubResource("sub_cleanse")]

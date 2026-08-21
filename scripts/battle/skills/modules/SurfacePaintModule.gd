@@ -80,7 +80,7 @@ func _set_surface_on_cell(grid, cell: Vector2i) -> void:
 func _mark_surface_owner(context: SkillExecutionContext, cell: Vector2i, team: int) -> void:
 	if context.manager == null:
 		return
-	var runtime_context: Dictionary = context.runtime_context
+	var runtime_context: Dictionary = context.manager._skill_runtime_context
 	if not runtime_context.has("holy_surface_owner_by_cell"):
 		runtime_context["holy_surface_owner_by_cell"] = {}
 	var owners: Dictionary = runtime_context["holy_surface_owner_by_cell"] as Dictionary

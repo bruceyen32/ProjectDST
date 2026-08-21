@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/GlobalDirectionalWindModule.gd" id="2"]
+
+[sub_resource type="Resource" id="GlobalWind"]
+script = ExtResource("2")
+module_id = "global_directional_wind"
+force = 1
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_worldwind.name"
+description_key = "skill.shaman_worldwind.desc"
+effects = Array[Resource]([SubResource("GlobalWind")])
+implementation_status = 0
+ap_cost = 4
+cooldown_turns = 4
+range = 0
+target_type = 2
+damage_type = 0
+can_target_empty_cell = true
+ignore_line_of_sight = true

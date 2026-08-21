@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/TerrainHeightModule.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/FluidRingExpansionModule.gd" id="4"]
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("2")
+module_id = "earthvein_shock_damage"
+auto_knockback = false
+
+[sub_resource type="Resource" id="Height"]
+script = ExtResource("3")
+module_id = "earthvein_shock_raise"
+height_delta = 1
+
+[sub_resource type="Resource" id="FluidRing"]
+script = ExtResource("4")
+module_id = "earthvein_fluid_ring"
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_earthvein_shock.name"
+description_key = "skill.shaman_earthvein_shock.desc"
+effects = Array[Resource]([SubResource("Damage"), SubResource("Height"), SubResource("FluidRing")])
+implementation_status = 0
+ap_cost = 2
+cooldown_turns = 2
+range = 3
+target_type = 2
+damage_type = 0
+base_damage = 12
+damage_multiplier = 0.45
+can_target_empty_cell = true

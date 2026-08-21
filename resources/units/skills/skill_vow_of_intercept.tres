@@ -1,6 +1,14 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/FirstHitWardModule.gd" id="2"]
+
+[sub_resource type="Resource" id="sub_ward"]
+script = ExtResource("2")
+module_id = "vow_first_hit_ward"
+display_name = "Vow First Hit Ward"
+reduction_ratio = 0.7
+status_text_key = "battle.status.first_hit_ward"
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +29,4 @@ can_target_empty_cell = false
 ignore_line_of_sight = false
 surface_effect = ""
 surface_effect_when_hit = ""
+effects = [SubResource("sub_ward")]

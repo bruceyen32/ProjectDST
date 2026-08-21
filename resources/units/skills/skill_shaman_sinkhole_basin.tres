@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfaceBasinModule.gd" id="2"]
+
+[sub_resource type="Resource" id="Basin"]
+script = ExtResource("2")
+module_id = "sinkhole_basin"
+basin_height = -1
+duration_rounds = 2
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_sinkhole_basin.name"
+description_key = "skill.shaman_sinkhole_basin.desc"
+effects = Array[Resource]([SubResource("Basin")])
+implementation_status = 0
+ap_cost = 3
+cooldown_turns = 3
+range = 4
+target_type = 2
+damage_type = 0
+can_target_empty_cell = true

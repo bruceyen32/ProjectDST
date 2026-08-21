@@ -1,19 +1,33 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/FrostSurfaceModule.gd" id="3"]
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("2")
+module_id = "frost_fan_damage"
+auto_knockback = false
+
+[sub_resource type="Resource" id="FrostSurface"]
+script = ExtResource("3")
+module_id = "frost_fan_surface"
+ice_duration_rounds = 2
+max_additional_frozen_water_cells = 4
 
 [resource]
 script = ExtResource("1")
 skill_name_key = "skill.mage_frost_fan.name"
 description_key = "skill.mage_frost_fan.desc"
-implementation_status = 2
+effects = Array[Resource]([SubResource("Damage"), SubResource("FrostSurface")])
+implementation_status = 0
 ap_cost = 2
 cooldown_turns = 2
 range = 3
 target_type = 2
 effect_pattern = 1
+front_sweep_depth = 2
 damage_type = 2
 base_damage = 16
 damage_multiplier = 0.45
 can_target_empty_cell = true
-

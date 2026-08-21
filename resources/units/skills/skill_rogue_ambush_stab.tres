@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/RogueSingleTargetModule.gd" id="2"]
+
+[sub_resource type="Resource" id="AmbushStab"]
+script = ExtResource("2")
+module_id = "rogue_ambush_stab"
+mode = 0
+stealth_damage_multiplier = 1.5
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.rogue_ambush_stab.name"
+description_key = "skill.rogue_ambush_stab.desc"
+effects = Array[Resource]([SubResource("AmbushStab")])
+implementation_status = 0
+ap_cost = 2
+cooldown_turns = 1
+range = 1
+target_type = 0
+effect_pattern = 0
+damage_type = 0
+base_damage = 20
+damage_multiplier = 1.1

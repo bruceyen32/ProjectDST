@@ -23,6 +23,12 @@ const FIXED_HERO_PARTY: Array[String] = ["player_warrior", "player_mage", "playe
 const FIXED_HERO_CLASS_POOL: Array[String] = ["warrior", "mage", "cleric", "rogue"]
 const MIN_DRAFT_CLASS_VARIETY := 3
 const DRAFT_SKILL_SLOT_COUNT := 3
+const STARTING_SKILL_CANDIDATES := {
+	"warrior": ["warrior_heavy_suppression", "warrior_challenge_roar", "warrior_shield_stance"],
+	"mage": ["mage_fireball", "mage_frost_fan", "mage_thunder_lance"],
+	"rogue": ["rogue_tar_flask", "rogue_ambush_stab", "rogue_shadow_feint"],
+	"cleric": ["cleric_holy_mend", "cleric_sanctify_rain", "cleric_ap_tithe"],
+}
 
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
@@ -96,7 +102,6 @@ func start_new_run() -> void:
 	if bool(_persistent_state.get("pending_hero_class_reroll", false)):
 		_apply_pending_hero_class_reroll(normalized_party)
 		_persistent_state["pending_hero_class_reroll"] = false
-	_seed_party_initial_skill_slots(normalized_party)
 	_refresh_recruit_candidates()
 	_build_run_nodes()
 	_rebuild_accessible_nodes()
@@ -156,7 +161,14 @@ func recruit_unit(unit_id: String) -> Dictionary:
 	return {"ok": false, "message": GameText.text("roguelite.town.recruit_locked", "The protagonist squad is fixed this run.")}
 
 func can_depart_town() -> bool:
-	return get_party_unit_ids().size() >= get_max_party_size()
+	return get_party_unit_ids().size() >= get_max_party_size() and is_starting_skill_selection_complete()
+
+func is_starting_skill_selection_complete() -> bool:
+	for unit_id in get_party_unit_ids():
+		var slots := get_party_skill_slots(unit_id)
+		if slots.is_empty() or String(slots[0]).strip_edges().is_empty():
+			return false
+	return true
 
 func get_relic_backpack_rows() -> Array[Dictionary]:
 	_load_mode_data()
@@ -679,6 +691,7 @@ func _build_random_map_payload(node: Dictionary, profile: Dictionary) -> Diction
 	var gen = RandomMapGeneratorScript.new()
 	gen.hex_mode = true
 	_apply_battle_difficulty_to_generator(gen, rule)
+	_configure_roguelite_map_terrain(gen, node)
 	gen.player_unit_ids = get_party_unit_ids()
 	gen.enemy_unit_ids = _to_string_array(profile.get("enemy_unit_ids", []))
 	var config = gen.generate()
@@ -739,6 +752,28 @@ func _apply_battle_difficulty_to_generator(gen, rule: Dictionary) -> void:
 	gen.cluster_strength = clampf(float(rule.get("cluster_strength", 0.5)), 0.0, 1.0)
 	gen.attack_direction = clampi(int(rule.get("attack_direction", RandomMapGeneratorScript.ATTACK_DIR_S_N)), 0, RandomMapGeneratorScript.ATTACK_DIR_RANDOM)
 	gen.allowed_surfaces = _to_string_array(rule.get("allowed_surfaces", []))
+
+## Tower maps present one terrain problem at a time: the base terrain is themed
+## for the current segment, and any random surface is one connected material.
+func _configure_roguelite_map_terrain(gen, node: Dictionary) -> void:
+	var theme_id := String(node.get("theme_id", "")).strip_edges().to_lower()
+	match theme_id:
+		"sunken_marsh":
+			gen.terrain_theme = "swamp"
+		"ashen_siege", "ember_procession":
+			gen.terrain_theme = "sand"
+		"ruin_reclaimer":
+			gen.terrain_theme = "brush"
+		_:
+			gen.terrain_theme = "plains"
+
+	# Do not scatter one-cell patches through the encounter space.
+	gen.cluster_strength = maxf(gen.cluster_strength, 0.8)
+	if gen.allowed_surfaces.size() <= 1:
+		return
+	var selected_surface: String = String(gen.allowed_surfaces[_rng.randi_range(0, gen.allowed_surfaces.size() - 1)])
+	var single_surface: Array[String] = [selected_surface]
+	gen.allowed_surfaces = single_surface
 
 func _serialize_level_tiles(level_config) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -1132,7 +1167,7 @@ func _seed_party_initial_skill_slots(party_ids: Array[String]) -> void:
 		var state := _make_default_unit_state()
 		if states.has(unit_id) and typeof(states[unit_id]) == TYPE_DICTIONARY:
 			state = (states[unit_id] as Dictionary).duplicate(true)
-		state["bonus_skill_ids"] = _initial_skill_slots_for_unit(unit_id)
+		state["bonus_skill_ids"] = ["", "", ""]
 		states[unit_id] = state
 	_run_state["party_unit_states"] = states
 
@@ -1146,7 +1181,9 @@ func _initial_skill_slots_for_unit(unit_id: String) -> Array[String]:
 			unit_data = _unit_catalog[unit_id]
 	if unit_data != null:
 		for skill in unit_data.skills:
-			if slots.size() >= DRAFT_SKILL_SLOT_COUNT:
+			# A run begins with exactly one chosen base skill.  Further slots are
+			# intentionally reserved for the post-floor five-choose-two drafts.
+			if slots.size() >= 1:
 				break
 			var skill_id := _skill_id_from_skill_data(skill)
 			if skill_id != "" and not slots.has(skill_id):
@@ -1154,6 +1191,42 @@ func _initial_skill_slots_for_unit(unit_id: String) -> Array[String]:
 	while slots.size() < DRAFT_SKILL_SLOT_COUNT:
 		slots.append("")
 	return slots
+
+func get_party_skill_slots(unit_id: String) -> Array[String]:
+	var state := _get_party_unit_state(unit_id)
+	return _normalized_bonus_skill_slots(state.get("bonus_skill_ids", []))
+
+func get_starting_skill_candidates(unit_id: String) -> Array[String]:
+	var unit_data = _resolve_unit_data_for_party(unit_id)
+	if unit_data == null:
+		return []
+	var class_id := String(unit_data.class_id).strip_edges().to_lower()
+	if STARTING_SKILL_CANDIDATES.has(class_id):
+		var configured_candidates: Array[String] = []
+		for raw_skill_id in (STARTING_SKILL_CANDIDATES[class_id] as Array):
+			configured_candidates.append(String(raw_skill_id))
+		return configured_candidates
+	var candidates: Array[String] = []
+	for skill in unit_data.skills:
+		var skill_id := _skill_id_from_skill_data(skill)
+		if not skill_id.is_empty() and not candidates.has(skill_id):
+			candidates.append(skill_id)
+	return candidates
+
+func set_starting_skill(unit_id: String, skill_id: String) -> Dictionary:
+	var uid := unit_id.strip_edges().to_lower()
+	var sid := skill_id.strip_edges().to_lower()
+	if not get_party_unit_ids().has(uid) or not get_starting_skill_candidates(uid).has(sid):
+		return {"ok": false, "message": "Invalid starting skill."}
+	if SkillDataCsvLoader.load_skill(sid) == null:
+		return {"ok": false, "message": "Skill data is missing."}
+	var states: Dictionary = _run_state.get("party_unit_states", {})
+	var state: Dictionary = (states.get(uid, _make_default_unit_state()) as Dictionary).duplicate(true)
+	state["bonus_skill_ids"] = [sid, "", ""]
+	states[uid] = state
+	_run_state["party_unit_states"] = states
+	_runtime_unit_catalog.erase(uid)
+	return {"ok": true, "message": "Starting skill selected."}
 
 func _skill_id_from_skill_data(skill) -> String:
 	if skill == null:
@@ -1852,17 +1925,8 @@ func _get_party_unit_state(unit_id: String) -> Dictionary:
 	var uid := unit_id.strip_edges().to_lower()
 	var states: Dictionary = _run_state.get("party_unit_states", {})
 	if states.has(uid):
-		var state := (states[uid] as Dictionary).duplicate(true)
-		var slots := _normalized_bonus_skill_slots(state.get("bonus_skill_ids", []))
-		if _all_skill_slots_empty(slots):
-			slots = _initial_skill_slots_for_unit(uid)
-			state["bonus_skill_ids"] = slots
-			states[uid] = state
-			_run_state["party_unit_states"] = states
-		return state
-	var fallback := _make_default_unit_state()
-	fallback["bonus_skill_ids"] = _initial_skill_slots_for_unit(uid)
-	return fallback
+		return (states[uid] as Dictionary).duplicate(true)
+	return _make_default_unit_state()
 
 func _apply_state_to_unit_data(unit_data, state: Dictionary) -> void:
 	var stat_bonus: Dictionary = state.get("stat_bonus", {})

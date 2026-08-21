@@ -17,16 +17,21 @@ const SKILL_POOL: Dictionary = {
 		"warrior_cliff_crash", "warrior_cliff_execution", "warrior_anchor_roar",
 	],
 	"🔮 法師": [
-		"mage_fireball", "mage_thunder_lance", "mage_teleport", "mage_steam_veil",
-		"mage_ice_bridge", "mage_delayed_detonation", "mage_tempest_drop", "mage_phase_mortar",
+		"mage_fireball", "mage_frost_fan", "mage_thunder_lance", "mage_teleport", "mage_flame_resonance", "mage_ice_crystal_shatter", "mage_lightning_grid_lock", "mage_molten_core_bombardment", "mage_ice_coffin", "mage_thunder_prison_pressure",
+	],
+	"🌿 薩滿": [
+		"shaman_earthvein_shock", "shaman_gale_line", "shaman_earth_lift",
+		"shaman_rock_stairs", "shaman_rock_ridge", "shaman_sinkhole_basin",
+		"shaman_worldwind", "shaman_volcanic_eruption", "shaman_earthquake",
 	],
 	"🗡 盜賊": [
-		"rogue_hook_pull", "rogue_shadow_stab", "rogue_poison_edge", "rogue_oil_skate", "rogue_chain_drag",
-		"rogue_wire_trip", "rogue_shadow_exchange", "rogue_predator_arc", "rogue_night_harvest",
+		"rogue_tar_flask", "rogue_ambush_stab", "rogue_shadow_feint", "rogue_veil_reserve",
+		"rogue_mist_step", "rogue_hunter_mark", "rogue_silent_cut", "rogue_mist_barrage",
+		"rogue_throat_execution", "rogue_night_return",
 	],
 	"✝ 牧師": [
 		"cleric_holy_mend", "cleric_sanctify_rain", "cleric_ap_tithe", "cleric_guiding_lift",
-		"cleric_consecrated_lane", "cleric_vow_of_intercept", "cleric_clockwork_benediction", "cleric_last_light",
+		"cleric_consecrated_lane", "cleric_vow_of_intercept", "cleric_last_light", "cleric_order_reset", "cleric_tidal_benediction",
 	],
 }
 

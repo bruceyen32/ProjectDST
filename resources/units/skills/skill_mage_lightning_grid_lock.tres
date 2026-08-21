@@ -1,12 +1,19 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/LightningGridLockModule.gd" id="2"]
+
+[sub_resource type="Resource" id="GridLock"]
+script = ExtResource("2")
+module_id = "lightning_grid_lock"
+overload_duration_rounds = 1
 
 [resource]
 script = ExtResource("1")
 skill_name_key = "skill.mage_lightning_grid_lock.name"
 description_key = "skill.mage_lightning_grid_lock.desc"
-implementation_status = 2
+effects = Array[Resource]([SubResource("GridLock")])
+implementation_status = 0
 ap_cost = 3
 cooldown_turns = 3
 range = 5
@@ -15,4 +22,3 @@ damage_type = 3
 base_damage = 10
 damage_multiplier = 0.25
 can_target_empty_cell = true
-

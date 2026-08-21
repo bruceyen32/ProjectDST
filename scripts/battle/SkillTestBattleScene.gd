@@ -8,6 +8,7 @@ const MAIN_MENU_SCENE := "res://scenes/ui/MainMenuScene.tscn"
 const PLAYER_CHOICES: Array[Dictionary] = [
 	{"id": "player_warrior", "label": "戰士", "default": true},
 	{"id": "player_mage", "label": "法師", "default": false},
+	{"id": "player_shaman", "label": "薩滿（暫用法師美術）", "default": false},
 	{"id": "player_cleric", "label": "牧師", "default": false},
 	{"id": "player_rogue", "label": "盜賊", "default": false},
 ]
@@ -48,6 +49,18 @@ const TEST_SCENARIO_CHOICES: Array[Dictionary] = [
 	{"id": "cliff_fall", "label": "高地墜落／反推測試"},
 ]
 
+const MAGE_ENVIRONMENT_CHOICES: Array[Dictionary] = [
+	{"id": "none", "label": "無（自由地表）"},
+	{"id": "water_pool", "label": "大型水域池（測導雷槍／霜晶扇）"},
+	{"id": "oil_patch", "label": "大型相連油污（測火球延燒）"},
+	{"id": "electrified_pool", "label": "大型感電水域池（測地表 AP）"},
+	{"id": "ice_patch", "label": "大型冰地群（預留冰系後續技能）"},
+	{"id": "element_mix", "label": "大型水域＋油污（元素連鎖）"},
+	{"id": "enemy_fire_cluster", "label": "大型敵群火海（測烈焰共鳴）"},
+	{"id": "enemy_ice_cluster", "label": "大型敵群冰地（測冰晶碎裂）"},
+	{"id": "enemy_electrified_cluster", "label": "大型敵群感電水域（測雷網封鎖）"},
+]
+
 # ── 地圖參數 ─────────────────────────────────────────────────
 @export var map_radius: int = 6
 
@@ -64,6 +77,7 @@ var _highland_detail: Control = null
 var _surface_option: OptionButton = null
 var _surface_coverage_slider: HSlider = null
 var _surface_coverage_label: Label = null
+var _mage_environment_option: OptionButton = null
 var _battle_started: bool = false
 var _original_enemy_id: String = ""
 var _original_enemy_count: int = 0
@@ -331,6 +345,20 @@ func _build_setup_ui() -> void:
 	# 初始狀態：預設「無」surface，隱藏覆蓋率滑條
 	_on_surface_selected(0)
 
+	var mage_environment_row := HBoxContainer.new()
+	mage_environment_row.add_theme_constant_override("separation", 8)
+	surface_section.add_child(mage_environment_row)
+	var mage_environment_label := Label.new()
+	mage_environment_label.text = "法師測試環境"
+	mage_environment_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mage_environment_row.add_child(mage_environment_label)
+	_mage_environment_option = OptionButton.new()
+	_mage_environment_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for choice: Dictionary in MAGE_ENVIRONMENT_CHOICES:
+		_mage_environment_option.add_item(choice["label"])
+	_mage_environment_option.select(0)
+	mage_environment_row.add_child(_mage_environment_option)
+
 	vbox.add_child(HSeparator.new())
 
 	# ── 操作按鈕 ──────────────────────────────────────────────
@@ -416,6 +444,12 @@ func _get_selected_surface_id() -> String:
 
 func _get_surface_coverage() -> float:
 	return float(_surface_coverage_slider.value)
+
+func _get_selected_mage_environment_id() -> String:
+	var idx := _mage_environment_option.get_selected()
+	if idx >= 0 and idx < MAGE_ENVIRONMENT_CHOICES.size():
+		return String(MAGE_ENVIRONMENT_CHOICES[idx]["id"])
+	return "none"
 
 func _is_highland_enabled() -> bool:
 	return _highland_checkbox.button_pressed
@@ -587,6 +621,7 @@ func _build_skill_test_level_config(player_ids: Array[String]) -> LevelConfigDat
 	var surface_id: String = _get_selected_surface_id()
 	if surface_id != "none":
 		_apply_surface_to_config(config, surface_id)
+	_apply_mage_environment_to_config(config, _get_selected_mage_environment_id())
 
 	return config
 
@@ -735,6 +770,95 @@ func _apply_surface_to_config(config: LevelConfigData, surface_id: String) -> vo
 			config.tiles.append(tile)
 		else:
 			tile.surface_id = surface_id
+
+func _apply_mage_environment_to_config(config: LevelConfigData, environment_id: String) -> void:
+	var placements: Dictionary = {}
+	var anchor := Vector2i(-1, 0)
+	if not config.player_spawns.is_empty() and config.player_spawns[0] != null:
+		var player_anchor: Vector2i = config.player_spawns[0].cell
+		var toward_enemy := Vector2i(1, 0)
+		if not config.enemy_spawns.is_empty() and config.enemy_spawns[0] != null:
+			toward_enemy = _hex_step_toward(player_anchor, config.enemy_spawns[0].cell)
+		# 半徑 3 的大型區域從前方第四格開始，避免出生時就覆蓋玩家。
+		anchor = player_anchor + toward_enemy * 4
+	if environment_id.begins_with("enemy_") and not config.enemy_spawns.is_empty() and config.enemy_spawns[0] != null:
+		var total_cell := Vector2i.ZERO
+		var spawn_count := 0
+		for spawn in config.enemy_spawns:
+			if spawn != null:
+				total_cell += spawn.cell
+				spawn_count += 1
+		if spawn_count > 0:
+			anchor = Vector2i(roundi(float(total_cell.x) / spawn_count), roundi(float(total_cell.y) / spawn_count))
+	# 半徑 3 的連通六角地表共有 37 格（舊版為 10 格），並以敵群中心作錨點。
+	# 靠近地圖邊界時會裁掉越界格，但仍優先保留所有合法格。
+	var cluster_offsets: Array[Vector2i] = []
+	for q in range(-3, 4):
+		for r in range(-3, 4):
+			var offset := Vector2i(q, r)
+			if _hex_distance(Vector2i.ZERO, offset) <= 3:
+				cluster_offsets.append(offset)
+	var cluster_surface := ""
+	match environment_id:
+		"water_pool":
+			cluster_surface = "water"
+		"oil_patch":
+			cluster_surface = "oil"
+		"electrified_pool":
+			cluster_surface = "electrified_water"
+		"ice_patch":
+			cluster_surface = "ice"
+		"element_mix":
+			for offset in cluster_offsets:
+				if offset.x <= 0:
+					placements[anchor + offset] = "water"
+				else:
+					placements[anchor + offset] = "oil"
+		"enemy_fire_cluster":
+			cluster_surface = "fire"
+		"enemy_ice_cluster":
+			cluster_surface = "ice"
+		"enemy_electrified_cluster":
+			cluster_surface = "electrified_water"
+		_:
+			return
+	if not cluster_surface.is_empty():
+		for offset in cluster_offsets:
+			placements[anchor + offset] = cluster_surface
+	for cell_variant in placements.keys():
+		var cell: Vector2i = cell_variant
+		if not _is_inside_map_hex(config, cell) or _is_player_spawn_cell(config, cell):
+			continue
+		var tile := _find_tile_in_config(config, cell)
+		if tile == null:
+			tile = LevelTileData.new()
+			tile.cell = cell
+			tile.tile_type = LevelTileData.TileType.NORMAL
+			tile.height = config.base_height if config.base_height > 0 else 0
+			tile.terrain_variant = "plains"
+			tile.ramp_uphill_dir = Vector2i(1, 0)
+			config.tiles.append(tile)
+		tile.surface_id = String(placements[cell])
+
+func _is_inside_map_hex(config: LevelConfigData, cell: Vector2i) -> bool:
+	var radius: int = config.map_radius
+	return maxi(maxi(abs(cell.x), abs(cell.y)), abs(cell.x + cell.y)) <= radius
+
+func _is_player_spawn_cell(config: LevelConfigData, cell: Vector2i) -> bool:
+	for spawn in config.player_spawns:
+		if spawn != null and spawn.cell == cell:
+			return true
+	return false
+
+func _hex_step_toward(from_cell: Vector2i, target_cell: Vector2i) -> Vector2i:
+	var best_step := Vector2i(1, 0)
+	var best_distance := _hex_distance(from_cell + best_step, target_cell)
+	for step in [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]:
+		var distance := _hex_distance(from_cell + step, target_cell)
+		if distance < best_distance:
+			best_step = step
+			best_distance = distance
+	return best_step
 
 func _find_tile_in_config(config: LevelConfigData, cell: Vector2i) -> LevelTileData:
 	for tile in config.tiles:

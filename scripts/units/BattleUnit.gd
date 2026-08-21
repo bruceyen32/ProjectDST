@@ -9,6 +9,7 @@ extends Node2D
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 const EnemyAIFactory = preload("res://scripts/battle/enemies/EnemyAIFactory.gd")
 const HexGrid = preload("res://scripts/battle/HexGrid.gd")
+const STEALTH_VISUAL_ALPHA: float = 0.5
 
 # ?? ?????????????????????????????????????????????????????
 @export var data: Resource  # UnitData
@@ -47,6 +48,7 @@ var _facing_indicator: Polygon2D = null
 var _enemy_ai_node: Node = null
 var _visual_data: UnitVisualData = null
 var _using_visual_sprite: bool = false
+var _stealth_visual_active: bool = false
 
 # ?????????????????????????????????????????????????????????????
 func _ready() -> void:
@@ -410,6 +412,25 @@ func hide_action_indicator() -> void:
 	if action_indicator_label:
 		action_indicator_label.visible = false
 
+## 潛行只淡化角色本體，保留血條、名稱、選取圈等戰術資訊的可讀性。
+func set_stealth_indicator(active: bool) -> void:
+	_stealth_visual_active = active
+	_refresh_stealth_visual()
+
+func _refresh_stealth_visual() -> void:
+	var alpha: float = STEALTH_VISUAL_ALPHA if _stealth_visual_active else 1.0
+	var visual_nodes: Array[CanvasItem] = []
+	if sprite != null and is_instance_valid(sprite):
+		visual_nodes.append(sprite)
+	for node_name in [&"BodyOutline", &"BodyMain", &"BodyShine"]:
+		var visual_node := get_node_or_null(NodePath(node_name)) as CanvasItem
+		if visual_node != null:
+			visual_nodes.append(visual_node)
+	for visual_node in visual_nodes:
+		var tint: Color = visual_node.self_modulate
+		tint.a = alpha
+		visual_node.self_modulate = tint
+
 # ?? UI ?湔 ???????????????????????????????????????????????????
 func _update_health_bar() -> void:
 	if health_bar and data:
@@ -514,6 +535,8 @@ func _get_capsule_color() -> Color:
 			return Color(0.30, 0.55, 1.0)   # 藍
 		"mage":
 			return Color(0.60, 0.30, 0.90)   # 紫
+		"shaman":
+			return Color(0.24, 0.72, 0.68)   # 青綠
 		"rogue":
 			return Color(0.20, 0.58, 0.45)   # 翠綠
 		"cleric":
@@ -529,6 +552,7 @@ func _setup_body_shape() -> void:
 		if sprite:
 			sprite.visible = true
 			sprite.position = _visual_data.sprite_offset
+		_refresh_stealth_visual()
 		return
 	if sprite:
 		sprite.visible = false
@@ -563,6 +587,7 @@ func _setup_body_shape() -> void:
 	move_child(shine, 2)
 
 	_body_polygon = body
+	_refresh_stealth_visual()
 
 func _setup_facing_indicator() -> void:
 	if _facing_indicator != null and is_instance_valid(_facing_indicator):

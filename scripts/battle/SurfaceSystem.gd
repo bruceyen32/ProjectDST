@@ -1,12 +1,114 @@
 extends RefCounted
 
-const CombatResolver = preload("res://scripts/battle/CombatResolver.gd")
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 const WarriorSkillLogic = preload("res://scripts/battle/skills/WarriorSkillLogic.gd")
 
+const BLESSED_WATER_BY_CELL_KEY := "blessed_water_by_cell"
+const BLESSED_WATER_USED_BY_UNIT_KEY := "blessed_water_used_by_unit"
+
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
+
+
+## Shared query for skills and status systems.  Keeping this here prevents
+## individual rogue modules from depending on a specific grid implementation.
+static func is_steam_cell(manager, cell: Vector2i) -> bool:
+	if manager == null:
+		return false
+	var grid = _grid(manager)
+	if grid == null or not grid.has_method("get_cell_surface_id"):
+		return false
+	if grid.has_method("is_valid_cell") and not grid.is_valid_cell(cell):
+		return false
+	return String(grid.get_cell_surface_id(cell)) == "steam"
+
+
+static func is_unit_in_steam(manager, unit) -> bool:
+	return unit != null and is_instance_valid(unit) and unit.is_alive \
+		and is_steam_cell(manager, unit.grid_pos)
+
+static func register_blessed_water(manager, cell: Vector2i, owner_team: int, heal_amount: int) -> void:
+	if manager == null:
+		return
+	var entries := _runtime_dictionary(manager, BLESSED_WATER_BY_CELL_KEY)
+	entries[cell] = {"owner_team": owner_team, "heal_amount": maxi(1, heal_amount)}
+
+static func clear_blessed_water_cell(manager, cell: Vector2i) -> void:
+	if manager == null:
+		return
+	_runtime_dictionary(manager, BLESSED_WATER_BY_CELL_KEY).erase(cell)
+
+static func prune_blessed_water_metadata(manager) -> void:
+	if manager == null:
+		return
+	var entries := _runtime_dictionary(manager, BLESSED_WATER_BY_CELL_KEY)
+	for cell_variant in entries.keys().duplicate():
+		var cell: Vector2i = cell_variant
+		if _grid(manager).get_cell_surface_id(cell) != "water":
+			entries.erase(cell)
+
+static func reset_blessed_water_recovery_for_turn(manager, unit) -> void:
+	if manager == null or unit == null or not is_instance_valid(unit):
+		return
+	_runtime_dictionary(manager, BLESSED_WATER_USED_BY_UNIT_KEY).erase(unit.get_instance_id())
+
+static func is_blessed_water_for_unit(manager, cell: Vector2i, unit) -> bool:
+	if manager == null or unit == null or not is_instance_valid(unit) or unit.data == null:
+		return false
+	if _grid(manager).get_cell_surface_id(cell) != "water":
+		return false
+	var payload: Dictionary = _runtime_dictionary(manager, BLESSED_WATER_BY_CELL_KEY).get(cell, {})
+	return not payload.is_empty() and int(payload.get("owner_team", -1)) == int(unit.data.team)
+
+## Returns the contiguous Blessed Water component selected by a skill.  The
+## ownership check makes overlapping teams' water zones unambiguous.
+static func get_connected_blessed_water_cells(manager, origin_cell: Vector2i, owner_team: int, max_cells: int = 12) -> Array:
+	if manager == null:
+		return []
+	var grid = _grid(manager)
+	if grid == null or not grid.has_method("get_neighbors") or not grid.is_valid_cell(origin_cell):
+		return []
+	if grid.get_cell_surface_id(origin_cell) != "water":
+		return []
+	var entries := _runtime_dictionary(manager, BLESSED_WATER_BY_CELL_KEY)
+	var origin_payload: Dictionary = entries.get(origin_cell, {})
+	if origin_payload.is_empty() or int(origin_payload.get("owner_team", -1)) != owner_team:
+		return []
+	var result: Array = []
+	var visited: Dictionary = {origin_cell: true}
+	var pending: Array = [origin_cell]
+	while not pending.is_empty() and result.size() < maxi(1, max_cells):
+		var cell: Vector2i = pending.pop_front()
+		var payload: Dictionary = entries.get(cell, {})
+		if grid.get_cell_surface_id(cell) != "water" or payload.is_empty() or int(payload.get("owner_team", -1)) != owner_team:
+			continue
+		result.append(cell)
+		for neighbor_variant in grid.get_neighbors(cell):
+			var neighbor: Vector2i = neighbor_variant
+			if visited.has(neighbor) or not grid.is_valid_cell(neighbor):
+				continue
+			visited[neighbor] = true
+			pending.append(neighbor)
+	return result
+
+static func _try_apply_blessed_water_recovery(manager, unit) -> void:
+	if not is_blessed_water_for_unit(manager, unit.grid_pos, unit):
+		return
+	var used := _runtime_dictionary(manager, BLESSED_WATER_USED_BY_UNIT_KEY)
+	var unit_id: int = unit.get_instance_id()
+	if used.has(unit_id):
+		return
+	var payload: Dictionary = _runtime_dictionary(manager, BLESSED_WATER_BY_CELL_KEY).get(unit.grid_pos, {})
+	var amount := maxi(1, int(payload.get("heal_amount", 1)))
+	used[unit_id] = true
+	unit.heal(amount)
+	unit.show_status_text(GameText.text("battle.status.blessed_water", "Blessed Water"), Color(0.55, 0.9, 1.0, 1.0))
+
+static func _runtime_dictionary(manager, key: String) -> Dictionary:
+	if not manager._skill_runtime_context.has(key) or typeof(manager._skill_runtime_context.get(key)) != TYPE_DICTIONARY:
+		manager._skill_runtime_context[key] = {}
+	return manager._skill_runtime_context[key] as Dictionary
 
 # ═══════════════════════════════════════════════════════════════
 #  移動並逐格檢查地表效果
@@ -87,6 +189,22 @@ static func apply_fire_dot_if_needed(manager, unit) -> void:
 	unit.apply_surface_damage(surface_data.step_damage)
 	await manager.get_tree().create_timer(0.1).timeout
 
+static func apply_surface_turn_start_effects(manager, unit) -> bool:
+	if not is_instance_valid(unit) or not unit.is_alive:
+		return true
+	var surface_data = _grid(manager).get_cell_surface_data(unit.grid_pos)
+	if surface_data == null or surface_data.surface_id != "electrified_water":
+		return false
+	if surface_data.step_damage > 0:
+		var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
+		unit.apply_surface_damage(surface_data.step_damage, damage_color)
+		await manager.get_tree().create_timer(0.1).timeout
+		if not is_instance_valid(unit) or not unit.is_alive:
+			return true
+	if surface_data.paralysis_chance > 0.0 and randf() < surface_data.paralysis_chance:
+		unit.apply_paralysis(1)
+	return false
+
 static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: bool = false) -> bool:
 	if not is_instance_valid(unit) or not unit.is_alive:
 		return true
@@ -95,6 +213,10 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 	var surface_data = _grid(manager).get_cell_surface_data(unit.grid_pos)
 	if surface_data == null:
 		return false
+	_try_apply_blessed_water_recovery(manager, unit)
+	if surface_data.surface_id == "holy" and not _is_holy_surface_hostile_to_unit(manager, unit):
+		StatusSystem.apply_status_rounds(manager._guard_rounds_by_unit, unit, 1)
+		unit.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
 
 	if surface_data.step_damage > 0:
 		var apply_step_damage := true
@@ -112,6 +234,11 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 			var ap_depleted = unit.apply_paralysis(1)
 			if stop_on_ap_depleted and ap_depleted:
 				return true
+	if surface_data.surface_id == "electrified_water" and _grid(manager).has_method("is_electrified_water_overloaded") \
+			and _grid(manager).is_electrified_water_overloaded(unit.grid_pos):
+		var overload_ap_depleted = unit.apply_paralysis(1)
+		if stop_on_ap_depleted and overload_ap_depleted:
+			return true
 
 	return false
 
@@ -145,6 +272,7 @@ static func apply_surface_effect(manager, skill, cell: Vector2i, override_surfac
 	var current_surface_id = _grid(manager).get_cell_surface_id(cell)
 	var reacted_surface = resolve_surface_reaction(current_surface_id, target_surface)
 	if not reacted_surface.is_empty():
+		clear_blessed_water_cell(manager, cell)
 		_grid(manager).set_cell_surface(cell, reacted_surface)
 		_grid(manager).draw_base_map()
 		return
@@ -154,6 +282,7 @@ static func apply_surface_effect(manager, skill, cell: Vector2i, override_surfac
 			ignite_connected_oils(manager, cell)
 			_grid(manager).draw_base_map()
 		elif current_surface_id == "water" or current_surface_id == "electrified_water":
+			clear_blessed_water_cell(manager, cell)
 			_grid(manager).set_cell_surface(cell, "steam")
 			_grid(manager).draw_base_map()
 		return
@@ -200,9 +329,51 @@ static func electrify_connected_waters(manager, cells: Array, max_cells_per_bloc
 		for water_cell in capped_waters:
 			processed[water_cell] = true
 		for water_cell in capped_waters:
+			clear_blessed_water_cell(manager, water_cell)
 			_grid(manager).set_cell_surface(water_cell, "electrified_water", false, duration_rounds)
 		changed_any = true
 
+	return changed_any
+
+static func freeze_connected_waters(manager, cells: Array, max_additional_cells: int = 4, duration_rounds: int = 2) -> bool:
+	var processed: Dictionary = {}
+	var changed_any := false
+	var max_cells_per_block := maxi(1, max_additional_cells + 1)
+	for cell in cells:
+		if processed.has(cell) or _grid(manager).get_cell_surface_id(cell) != "water":
+			continue
+		var connected_waters = _grid(manager).find_connected_surfaces(cell, "water")
+		var frozen_cells: Array = []
+		for water_cell in connected_waters:
+			if frozen_cells.size() >= max_cells_per_block:
+				break
+			frozen_cells.append(water_cell)
+			processed[water_cell] = true
+		for water_cell in frozen_cells:
+			clear_blessed_water_cell(manager, water_cell)
+			_grid(manager).set_cell_surface(water_cell, "ice", false, duration_rounds, "water")
+		changed_any = changed_any or not frozen_cells.is_empty()
+	if changed_any:
+		_grid(manager).draw_base_map()
+	return changed_any
+
+static func overload_connected_electrified_waters(manager, cells: Array, duration_rounds: int = 1) -> bool:
+	var processed: Dictionary = {}
+	var changed_any := false
+	var grid = _grid(manager)
+	for cell in cells:
+		if processed.has(cell) or grid.get_cell_surface_id(cell) != "electrified_water":
+			continue
+		var connected_waters: Array = grid.find_connected_surfaces(cell, "electrified_water")
+		for water_cell in connected_waters:
+			processed[water_cell] = true
+			# Refresh only the existing component.  No normal-water conversion means no spread.
+			grid.set_cell_surface(water_cell, "electrified_water", false, duration_rounds)
+			if grid.has_method("set_electrified_water_overload"):
+				grid.set_electrified_water_overload(water_cell, duration_rounds)
+			changed_any = true
+	if changed_any:
+		grid.draw_base_map()
 	return changed_any
 
 static func process_fire_skill_surfaces(manager, skill, affected_cells: Array, caster = null) -> Dictionary:
@@ -222,6 +393,7 @@ static func process_fire_skill_surfaces(manager, skill, affected_cells: Array, c
 				oil_blocks_processed[oil_cell] = true
 				(result["ignited_oil_cells"] as Array).append(oil_cell)
 		elif current_surface_id == "water" or current_surface_id == "electrified_water":
+			clear_blessed_water_cell(manager, cell)
 			_grid(manager).set_cell_surface(cell, "steam")
 			(result["steamed_cells"] as Array).append(cell)
 			steam_changed = true

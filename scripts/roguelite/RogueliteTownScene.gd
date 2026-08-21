@@ -53,7 +53,8 @@ func _refresh() -> void:
 	_depart_button.text = GameText.text("roguelite.town.depart", "Depart for the Tower")
 	_supplies_label.text = "%s: %d" % [GameText.text("roguelite.town.supplies", "Supplies"), RogueliteRun.get_supplies()]
 	_summary_label.text = _build_summary_text()
-	_depart_button.disabled = (not RogueliteRun.is_run_active()) or (not RogueliteRun.can_depart_town())
+	# 魔法空間才是起始技能選擇與最終出發點；此處只需確認主角團到齊。
+	_depart_button.disabled = (not RogueliteRun.is_run_active()) or (RogueliteRun.get_party_unit_ids().size() < RogueliteRun.get_max_party_size())
 
 	_tavern_button.text = GameText.text("roguelite.town.location.tavern", "Tavern")
 	_shop_button.text = GameText.text("roguelite.town.location.shop", "Shop")
@@ -203,7 +204,7 @@ func _on_start_next_run_pressed() -> void:
 	_refresh()
 
 func _on_depart_pressed() -> void:
-	if not RogueliteRun.can_depart_town():
+	if RogueliteRun.get_party_unit_ids().size() < RogueliteRun.get_max_party_size():
 		_summary_label.text = GameText.text("roguelite.town.need_full_party", "All four protagonists must be ready before departing.")
 		return
 	var error := get_tree().change_scene_to_file(MAGICAL_SPACE_SCENE)

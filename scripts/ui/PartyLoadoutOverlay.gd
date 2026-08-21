@@ -6,6 +6,7 @@ signal closed
 const EquipmentDataCsvLoader = preload("res://scripts/units/EquipmentDataCsvLoader.gd")
 const EquipmentDataClass = preload("res://scripts/units/EquipmentData.gd")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
+const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const EquipmentDropSlotScene = preload("res://scenes/ui/EquipmentDropSlot.tscn")
 const InventoryItemCellScene = preload("res://scenes/ui/InventoryItemCell.tscn")
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
@@ -65,6 +66,7 @@ func _refresh_party_panels() -> void:
 	for child in _party_row.get_children():
 		child.queue_free()
 	_slot_controls.clear()
+	var roguelite_run: Node = get_node_or_null("/root/RogueliteRun")
 
 	for unit_id in _party_ids:
 		var uid := String(unit_id).strip_edges().to_lower()
@@ -90,6 +92,26 @@ func _refresh_party_panels() -> void:
 		name_label.add_theme_font_size_override("font_size", 13)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		content.add_child(name_label)
+
+		var starting_choices: Array = roguelite_run.get_starting_skill_candidates(uid) if roguelite_run != null and roguelite_run.has_method("get_starting_skill_candidates") else []
+		if not starting_choices.is_empty():
+			var starting_skill_label := Label.new()
+			starting_skill_label.text = "起始技能"
+			starting_skill_label.add_theme_font_size_override("font_size", 9)
+			content.add_child(starting_skill_label)
+			var starting_skill_option := OptionButton.new()
+			starting_skill_option.add_theme_font_size_override("font_size", 9)
+			for skill_id in starting_choices:
+				var skill = SkillDataCsvLoader.load_skill(String(skill_id))
+				starting_skill_option.add_item(skill.get_display_name() if skill != null else String(skill_id))
+			var current_slots: Array = roguelite_run.get_party_skill_slots(uid) if roguelite_run != null and roguelite_run.has_method("get_party_skill_slots") else []
+			var current_skill_id := String(current_slots[0]) if not current_slots.is_empty() else ""
+			starting_skill_option.select(maxi(0, starting_choices.find(current_skill_id)))
+			starting_skill_option.item_selected.connect(func(index: int) -> void:
+				if roguelite_run != null and roguelite_run.has_method("set_starting_skill"):
+					roguelite_run.set_starting_skill(uid, String(starting_choices[index]))
+			)
+			content.add_child(starting_skill_option)
 
 		var stat_label := Label.new()
 		stat_label.text = "STR %d DEX %d CON %d\nINT %d WIS %d CHA %d" % [

@@ -4,6 +4,9 @@ extends RefCounted
 var map_radius: int = 5
 var max_elevation: int = 2
 var hill_density: float = 1.0
+## Optional map-wide base terrain.  When set, random maps use this single
+## terrain identity instead of scattering several terrain variants.
+var terrain_theme: String = ""
 ## Blob growth strength (0.2 = tiny specks, 1.0 = max spread).
 ## Derived from hill_dispersion: high dispersion → low strength → scattered.
 var blob_strength: float = 0.5
@@ -94,6 +97,11 @@ func _grow_blob(center: Vector2i, strength: float) -> void:
 
 func _assign_terrain() -> void:
 	var hexes = _get_all_hexes()
+	var fixed_theme := terrain_theme.strip_edges().to_lower()
+	if fixed_theme != "":
+		for hex in hexes:
+			_terrain_map[hex] = fixed_theme
+		return
 	for hex in hexes:
 		var h = int(_height_map.get(hex, 0))
 		if h == 0:

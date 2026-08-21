@@ -3,6 +3,7 @@ player_warrior,player_warrior,unit.player_warrior.name,戰士,0,100,15,4,4,1,2,6
 player_mage,player_mage,unit.player_mage.name,法師,0,60,15,2,4,3,2,6,4,1,1,8,6,9,8,15,12,10,mage,
 player_cleric,player_cleric,unit.player_cleric.name,牧師,0,72,11,3,4,4,2,7,4,1,1,9,8,8,11,10,15,13,cleric,
 player_rogue,player_rogue,unit.player_rogue.name,盜賊,0,68,18,2,5,1,3,6,4,1,1,14,9,15,9,10,11,12,rogue,
+player_shaman,player_mage,unit.player_shaman.name,薩滿,0,64,14,2,4,3,2,6,4,1,1,9,7,9,9,14,13,10,shaman,
 enemy_archer_fast,enemy_archer_fast,unit.enemy_archer_fast.name,敵方快弓手,1,60,10,3,3,5,2,4,4,1,1,11,7,13,8,6,9,6,,,控場型,REL-003,early,controller_ranged,skirmish_ranged,retreat_from_melee
 enemy_warrior,enemy_warrior,unit.enemy_warrior.name,敵方戰士,1,90,15,4,3,1,2,4,4,1,1,7,13,8,12,5,7,6,,,壓迫型,REL-001,early,warrior,pressure_melee,
 enemy_archer_scout,enemy_archer_scout,unit.enemy_archer_scout.name,敵方斥候弓手,1,50,10,2,4,5,2,4,4,1,1,10,6,14,7,7,9,6,,,反機動型,REL-006,mid,anti_mobility,skirmish_ranged,retreat_from_melee|focus_high_mobility

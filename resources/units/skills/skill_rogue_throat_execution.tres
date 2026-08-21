@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/RogueSingleTargetModule.gd" id="2"]
+
+[sub_resource type="Resource" id="ThroatExecution"]
+script = ExtResource("2")
+module_id = "rogue_throat_execution"
+mode = 3
+low_health_threshold = 0.4
+low_health_damage_multiplier = 1.5
+execution_kill_ap = 2
+mark_kill_ap = 1
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.rogue_throat_execution.name"
+description_key = "skill.rogue_throat_execution.desc"
+effects = Array[Resource]([SubResource("ThroatExecution")])
+implementation_status = 0
+ap_cost = 3
+cooldown_turns = 4
+range = 1
+target_type = 0
+effect_pattern = 0
+damage_type = 0
+base_damage = 40
+damage_multiplier = 1.4

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/skills/modules/HealModule.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfacePaintModule.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/BlessedWaterModule.gd" id="3"]
 
 [sub_resource type="Resource" id="sub_heal_rain"]
 script = ExtResource("2")
@@ -25,18 +25,15 @@ death_ward_dict_key = "_death_ward_rounds_by_unit"
 death_ward_text_key = "skill.tag.death_ward"
 death_ward_text_color = Color(1, 0.96, 0.65, 1)
 
-[sub_resource type="Resource" id="sub_surface_rain"]
+[sub_resource type="Resource" id="sub_blessed_water"]
 script = ExtResource("3")
-module_id = "surface_water_rain"
-display_name = "Sanctify Rain Water Surface"
+module_id = "blessed_water_rain"
+display_name = "Sanctify Rain Blessed Water"
 enabled = true
 execution_order = 1
-surface_id = "water"
-duration_rounds = 0
-empty_cells_only = false
-no_surface_only = false
-owner_team = -1
-mark_owner = false
+duration_rounds = 2
+base_entry_heal = 4
+entry_heal_multiplier = 0.15
 
 [resource]
 script = ExtResource("1")
@@ -56,4 +53,4 @@ knockback_force = 0
 can_target_empty_cell = true
 surface_effect = "water"
 surface_effect_when_hit = "water"
-effects = [SubResource("sub_heal_rain"), SubResource("sub_surface_rain")]
+effects = [SubResource("sub_heal_rain"), SubResource("sub_blessed_water")]

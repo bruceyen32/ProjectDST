@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/TerrainHeightModule.gd" id="2"]
+
+[sub_resource type="Resource" id="Height"]
+script = ExtResource("2")
+module_id = "earth_lift"
+height_delta = 2
+duration_rounds = 2
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.shaman_earth_lift.name"
+description_key = "skill.shaman_earth_lift.desc"
+effects = Array[Resource]([SubResource("Height")])
+implementation_status = 0
+ap_cost = 2
+cooldown_turns = 2
+range = 3
+target_type = 2
+damage_type = 0
+can_target_empty_cell = true

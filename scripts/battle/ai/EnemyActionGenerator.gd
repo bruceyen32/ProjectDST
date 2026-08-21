@@ -38,7 +38,7 @@ static func _generate_basic_attacks(context: EnemyAIContext, out: Array[EnemyAct
 		action.target_unit = target
 		action.target_cell = target.grid_pos
 		action.move_path.assign(raw_plan.get("move_path", []))
-		action.estimated_ap_cost = int(raw_plan.get("total_ap_cost", 1))
+		action.estimated_ap_cost = int(raw_plan.get("total_ap_cost", BasicAttackSystem.BASIC_ATTACK_AP_COST))
 		out.append(action)
 
 static func _generate_skills(context: EnemyAIContext, out: Array[EnemyActionPlan]) -> void:
