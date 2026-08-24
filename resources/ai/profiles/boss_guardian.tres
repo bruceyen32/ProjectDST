@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="BossAIProfile" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="BossAIProfile" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/ai/BossAIProfile.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/ai/BossPhaseProfile.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/protect_ally.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/reserve_ap_for_skill.tres" id="4"]
 
 [sub_resource type="Resource" id="Phase1"]
 script = ExtResource("2")
@@ -32,7 +34,8 @@ script = ExtResource("1")
 profile_id = "boss_guardian"
 display_name = "Guardian Boss"
 description = "Phase-based boss that shifts from command to pressure and last stand."
+is_protection_target = true
 utility_weights = {"damage": 0.8, "kill": 1.8, "position": 1.0, "survival": 1.2, "teamwork": 1.5, "skill": 1.4}
-default_modifier_ids = ["protect_ally", "reserve_ap_for_skill"]
+default_modifiers = [ExtResource("3"), ExtResource("4")]
 movement_candidate_limit = 10
 phases = [SubResource("Phase1"), SubResource("Phase2"), SubResource("Phase3")]

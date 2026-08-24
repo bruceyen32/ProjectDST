@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AIDifficultyCatalogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/AIDifficultyCatalogData.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/ai/difficulties/story.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/ai/difficulties/normal.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/ai/difficulties/hard.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/ai/difficulties/challenge.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+default_policy = ExtResource("3")
+policies = [ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")]
+aliases = {"": "normal", "boss": "challenge", "easy": "story", "elite": "hard", "fallback": "normal", "nightmare": "challenge"}

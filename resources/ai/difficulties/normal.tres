@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AIDifficultyPolicy" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/AIDifficultyPolicy.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+policy_id = "normal"
+display_name = "Normal"
+description = "Evaluates kills, range and immediate battlefield risk."
+planning_depth = 2
+max_actions_per_turn = 4
+candidate_limit = 10
+allow_skill_optimization = true
+coordination_mode = 1
+use_expected_surface_risk = false

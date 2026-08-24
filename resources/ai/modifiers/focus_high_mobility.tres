@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MetricWeightModifier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/MetricWeightModifier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+modifier_id = "focus_high_mobility"
+description = "Increase the tactical value of high-mobility targets."
+metric_key = "target_mobility"
+metric_weight = 0.35

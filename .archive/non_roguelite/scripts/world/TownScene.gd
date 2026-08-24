@@ -11,8 +11,6 @@ const WorldNpcActorScript      = preload("res://scripts/world/WorldNpcActor.gd")
 const WorldNpcCatalogScript    = preload("res://scripts/world/WorldNpcCatalog.gd")
 const UnitDataCsvLoader         = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript  = preload("res://scripts/battle/LevelConfigRuntime.gd")
-const EquipmentValidatorScript  = preload("res://scripts/units/EquipmentValidator.gd")
-const PartyLoadoutOverlayScene  = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 const UNIT_DATA_CSV    := "res://resources/units/unit_data.csv"
 const NPC_CATALOG_PATH := "res://resources/world/npcs/prototype_world_npcs.json"
 const LEVEL_CONFIG_PATH := "res://resources/levels/town_frontier_level_20x20.tres"
@@ -42,7 +40,6 @@ var _npc_title_label: Label
 var _npc_desc_label: Label
 var _npc_action_primary_btn: Button
 var _npc_action_secondary_btn: Button
-var _active_loadout_overlay = null
 var _guild_offer_pending: bool = false
 
 func _ready() -> void:
@@ -63,8 +60,6 @@ func _ready() -> void:
 		push_error("TownScene: failed to load level config: %s" % LEVEL_CONFIG_PATH)
 		return
 
-	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
-		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 
 	LevelConfigRuntimeScript.apply_to_grid(iso_grid, _level_config)
 	iso_grid.draw_base_map()
@@ -314,11 +309,6 @@ func _build_ui() -> void:
 	quick_row.add_theme_constant_override("separation", 8)
 	layout.add_child(quick_row)
 
-	var loadout_btn := Button.new()
-	loadout_btn.text = "裝備"
-	loadout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	loadout_btn.pressed.connect(_open_loadout_overlay)
-	quick_row.add_child(loadout_btn)
 
 	_battle_mode_btn = Button.new()
 	_battle_mode_btn.text = "[測試] 切換回合移動"
@@ -748,7 +738,7 @@ func _on_npc_primary_action() -> void:
 		"innkeeper":
 			_rest_party()
 		"blacksmith":
-			_run_equipment_check()
+			_npc_desc_label.text = "鐵匠：舊式裝備欄已退役，現在請專注於技能、被動與遺物的構築。"
 		"merchant":
 			_hint_label.text = "市場尚未開業，請稍後再試。"
 		"guild":
@@ -946,16 +936,6 @@ func _set_member_as_controlled() -> void:
 # ──────────────────────────────────────────────────────────
 #  裝備配裝 Overlay
 # ──────────────────────────────────────────────────────────
-
-func _open_loadout_overlay() -> void:
-	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
-		return
-	_active_loadout_overlay = PartyLoadoutOverlayScene.instantiate()
-	_active_loadout_overlay.closed.connect(func() -> void:
-		_active_loadout_overlay = null
-	)
-	get_tree().root.add_child(_active_loadout_overlay)
-	_active_loadout_overlay.open_with_party(_unit_data_by_id)
 
 # ──────────────────────────────────────────────────────────
 #  離開城鎮

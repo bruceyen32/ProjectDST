@@ -6,11 +6,6 @@ const RANDOM_BATTLE_SCENE := "res://scenes/battle/RandomBattleScene.tscn"
 
 const TEST_LEVELS := [
 	{
-		"title": "[Prototype] World Map (Formal)",
-		"description": "Enter the formal world map flow used by narrative quests and node events.",
-		"scene_path": "res://scenes/world/WorldMapScene.tscn",
-	},
-	{
 		"title": "[Dev] Random Map Generator",
 		"description": "Editor sandbox for procedural map generation.",
 		"scene_path": "res://scenes/battle/RandomMapTestScene.tscn",

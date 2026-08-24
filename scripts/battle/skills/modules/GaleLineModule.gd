@@ -43,7 +43,8 @@ func _apply_surface_wind(context: SkillExecutionContext, grid, direction: Vector
 			"fire": fires.append(cell)
 			"steam": steams.append(cell)
 	for fire_cell in fires:
-		var destination: Vector2i = fire_cell + direction
+		var distance := 2 if context.manager._count_team_passive("passive_windborne_flame") > 0 else 1
+		var destination: Vector2i = fire_cell + direction * distance
 		if _can_receive_surface(grid, destination):
 			grid.set_cell_surface(destination, "fire", false, fire_duration_rounds)
 	# Steam commonly sits on water.  Restore the old underlying surface first, then

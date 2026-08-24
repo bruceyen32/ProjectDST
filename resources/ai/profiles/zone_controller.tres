@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfile.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/prefer_surface_combo.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -8,5 +9,5 @@ profile_id = "zone_controller"
 display_name = "Zone Controller"
 description = "Control routes, create dangerous surfaces and exploit forced movement."
 utility_weights = {"damage": 0.75, "kill": 2.0, "position": 1.0, "survival": 0.7, "teamwork": 0.8, "skill": 1.5}
-default_modifier_ids = ["prefer_surface_combo"]
+default_modifiers = [ExtResource("2")]
 movement_candidate_limit = 10

@@ -3,10 +3,7 @@ extends Control
 @onready var RogueliteRun: Node = get_node("/root/RogueliteRun")
 
 const TEST_LEVEL_MENU_SCENE := "res://scenes/ui/TestLevelSelectScene.tscn"
-const WORLD_NODE_MAP_TEST_SCENE := "res://scenes/world/TownScene.tscn"
 const ROGUELITE_MODE_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
-const LEVEL_EDITOR_SCENE := "res://scenes/ui/LevelSelectEditorScene.tscn"
-const SKILL_TEST_SCENE := "res://scenes/battle/SkillTestBattleScene.tscn"
 
 func _ready() -> void:
 	_build_ui()
@@ -38,7 +35,7 @@ func _build_ui() -> void:
 	content.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Prototype Main Menu"
+	subtitle.text = "Roguelite Expedition"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.modulate = Color(0.78, 0.82, 0.88, 1.0)
 	content.add_child(subtitle)
@@ -56,20 +53,13 @@ func _build_ui() -> void:
 	menu_list.add_theme_constant_override("separation", 14)
 	scroll.add_child(menu_list)
 
-	menu_list.add_child(_make_menu_button("Skill Test Lab", true, "Dedicated skill testing arena. Pick heroes and enemies with no victory condition — enemies respawn automatically.", _open_skill_test))
-	menu_list.add_child(_make_menu_button("New Game", false, "Campaign flow not implemented yet."))
-	menu_list.add_child(_make_menu_button("Load Game", false, "Save/load flow not implemented yet."))
-	menu_list.add_child(_make_menu_button("Settings", false, "Settings menu not implemented yet."))
 	menu_list.add_child(_make_menu_button(GameText.text("menu.roguelite.title", "Roguelite Expedition"), true, GameText.text("menu.roguelite.desc", "Prepare in the mad wizard's magical staging space, then challenge branching tower routes with post-battle draft and wipe rerolls."), _open_roguelite_mode))
-	menu_list.add_child(_make_menu_button("World Narrative Test", true, "Enter town, then depart to world node-map exploration flow.", _open_world_narrative_test))
-	menu_list.add_child(_make_menu_button("Test Levels", true, "Tutorials and random battle mode.", _open_test_levels))
-	menu_list.add_child(_make_menu_button("Map Editor", true, "Create and edit battle Maps with terrain, obstacles, and unit spawns.", _open_map_editor))
-	menu_list.add_child(_make_menu_button("Credits", false, "Placeholder entry for future menu expansion."))
+	menu_list.add_child(_make_menu_button("開發者：測試關卡", true, "開啟隨機戰鬥與隨機地圖測試工具。", _open_test_levels))
 
 	content.add_child(HSeparator.new())
 
 	var footer := Label.new()
-	footer.text = "World Narrative Test, Test Levels, and Map Editor are available in this prototype build."
+	footer.text = "目前版本專注於遠征爬塔模式。"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.modulate = Color(0.67, 0.72, 0.8, 1.0)
 	content.add_child(footer)
@@ -98,21 +88,6 @@ func _open_test_levels() -> void:
 	var error := get_tree().change_scene_to_file(TEST_LEVEL_MENU_SCENE)
 	if error != OK:
 		push_error("Failed to change scene to %s (error %d)" % [TEST_LEVEL_MENU_SCENE, error])
-
-func _open_skill_test() -> void:
-	var error := get_tree().change_scene_to_file(SKILL_TEST_SCENE)
-	if error != OK:
-		push_error("Failed to change scene to %s (error %d)" % [SKILL_TEST_SCENE, error])
-
-func _open_map_editor() -> void:
-	var error := get_tree().change_scene_to_file(LEVEL_EDITOR_SCENE)
-	if error != OK:
-		push_error("Failed to change scene to %s (error %d)" % [LEVEL_EDITOR_SCENE, error])
-
-func _open_world_narrative_test() -> void:
-	var error := get_tree().change_scene_to_file(WORLD_NODE_MAP_TEST_SCENE)
-	if error != OK:
-		push_error("Failed to change scene to %s (error %d)" % [WORLD_NODE_MAP_TEST_SCENE, error])
 
 func _open_roguelite_mode() -> void:
 	if RogueliteRun != null and RogueliteRun.has_method("prepare_menu_entry"):

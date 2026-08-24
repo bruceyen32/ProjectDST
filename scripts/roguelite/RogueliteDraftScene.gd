@@ -144,10 +144,12 @@ func _refresh_passive_list() -> void:
 		if typeof(raw_row) != TYPE_DICTIONARY:
 			continue
 		var row: Dictionary = raw_row
-		var card := PanelContainer.new()
+		var card := Button.new()
 		card.custom_minimum_size = Vector2(160, 0)
-		card.tooltip_text = String(row.get("description", ""))
+		card.tooltip_text = "%s\n\nClick to remove and free this passive slot." % String(row.get("description", ""))
+		card.flat = true
 		card.add_theme_stylebox_override("panel", _build_panel_style(PASSIVE_PANEL_BG, PASSIVE_PANEL_BORDER, 6))
+		card.pressed.connect(_on_passive_remove_requested.bind(String(row.get("id", ""))))
 		_passive_list.add_child(card)
 
 		var margin := MarginContainer.new()
@@ -162,10 +164,17 @@ func _refresh_passive_list() -> void:
 		margin.add_child(content)
 
 		var label := Label.new()
-		label.text = String(row.get("title", String(row.get("id", ""))))
+		label.text = "%s  ×" % String(row.get("title", String(row.get("id", ""))))
 		label.add_theme_font_size_override("font_size", 11)
 		label.add_theme_color_override("font_color", Color(0.16, 0.22, 0.29, 1.0))
 		content.add_child(label)
+
+func _on_passive_remove_requested(passive_id: String) -> void:
+	if RogueliteRun == null or not RogueliteRun.has_method("remove_team_passive"):
+		return
+	if RogueliteRun.remove_team_passive(passive_id):
+		_status_label.text = "Passive removed. Choose a new one to replace it."
+		_refresh_passive_list()
 
 func _build_panel_style(bg_color: Color, border_color: Color, radius: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

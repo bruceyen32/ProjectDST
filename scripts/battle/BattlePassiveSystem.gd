@@ -2,6 +2,7 @@ extends RefCounted
 
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
+const SurfaceSystem = preload("res://scripts/battle/SurfaceSystem.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -112,7 +113,112 @@ static func get_skill_damage_bonus_percent(manager, skill, target) -> int:
 	var breach_strike_count := count_team_passive(manager, manager.PASSIVE_BREACH_STRIKE)
 	if breach_strike_count > 0 and StatusSystem.get_status_rounds(manager._armor_break_rounds_by_unit, target) > 0:
 		bonus_percent += breach_strike_count * manager._get_mage_tuning_int("breach_strike", "damage_bonus_percent_per_stack", 20)
+	if count_team_passive(manager, "passive_stagger_pursuit") > 0 \
+			and StatusSystem.get_status_rounds(manager._off_balance_rounds_by_unit, target) > 0:
+		bonus_percent += 15
+	if count_team_passive(manager, "passive_frozen_sentence") > 0 \
+			and StatusSystem.get_status_rounds(manager._frozen_rounds_by_unit, target) > 0:
+		bonus_percent += 25
+	if count_team_passive(manager, "passive_high_ground_pressure") > 0 and skill != null:
+		var attacker = manager._skill_runtime_context.get("passive_damage_attacker", null)
+		if attacker != null and is_instance_valid(attacker) \
+				and _grid(manager).get_cell_height(attacker.grid_pos) >= _grid(manager).get_cell_height(target.grid_pos) + 2:
+			bonus_percent += 20
+	if _has_vulnerable_target(manager, target):
+		bonus_percent += 20
+	if bool(manager._skill_runtime_context.get("passive_execution_relay_ready", false)):
+		bonus_percent += 20
+	var dash_ambush_actor_id := int(manager._skill_runtime_context.get("passive_dash_ambush_actor_id", 0))
+	var current_attacker = manager._skill_runtime_context.get("passive_damage_attacker", null)
+	if dash_ambush_actor_id != 0 and current_attacker != null and is_instance_valid(current_attacker) \
+			and current_attacker.get_instance_id() == dash_ambush_actor_id \
+			and skill_has_any_tag(skill, ["[melee]", "[backstab]"]):
+		bonus_percent += 20
 	return bonus_percent
+
+static func before_skill_damage(manager, attacker) -> void:
+	manager._skill_runtime_context["passive_damage_attacker"] = attacker
+
+static func after_skill_damage(manager, attacker, target, skill, dealt_damage: int) -> void:
+	if target == null or not is_instance_valid(target) or dealt_damage <= 0:
+		return
+	if skill != null and skill_has_tag(skill, "[backstab]") and count_team_passive(manager, "passive_shadow_mark") > 0:
+		var vulnerable: Dictionary = manager._skill_runtime_context.get("passive_vulnerable_by_unit", {})
+		vulnerable[target.get_instance_id()] = int(manager.round_number) + 1
+		manager._skill_runtime_context["passive_vulnerable_by_unit"] = vulnerable
+		target.show_status_text("Vulnerable", Color(0.9, 0.62, 1.0, 1.0))
+	if StatusSystem.get_status_rounds(manager._burning_rounds_by_unit, target) > 0 and count_team_passive(manager, "passive_ember_spread") > 0:
+		_spread_ember(manager, target)
+	if bool(manager._skill_runtime_context.get("passive_execution_relay_ready", false)):
+		manager._skill_runtime_context.erase("passive_execution_relay_ready")
+	if int(manager._skill_runtime_context.get("passive_dash_ambush_actor_id", 0)) == attacker.get_instance_id():
+		manager._skill_runtime_context.erase("passive_dash_ambush_actor_id")
+	if target.is_alive or skill == null or not skill_has_any_tag(skill, ["[execute]", "[slay]"]):
+		return
+	if count_team_passive(manager, "passive_execution_siphon") > 0 and attacker != null and is_instance_valid(attacker) and attacker.is_alive:
+		attacker.heal(6)
+	if count_team_passive(manager, "passive_execution_relay") > 0 \
+			and int(manager._skill_runtime_context.get("passive_execution_relay_round", -1)) != int(manager.round_number):
+		manager._skill_runtime_context["passive_execution_relay_round"] = int(manager.round_number)
+		manager._skill_runtime_context["passive_execution_relay_ready"] = true
+
+static func _has_vulnerable_target(manager, target) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	var vulnerable: Dictionary = manager._skill_runtime_context.get("passive_vulnerable_by_unit", {})
+	var expiry_round := int(vulnerable.get(target.get_instance_id(), -1))
+	if expiry_round < int(manager.round_number):
+		vulnerable.erase(target.get_instance_id())
+		manager._skill_runtime_context["passive_vulnerable_by_unit"] = vulnerable
+		return false
+	return true
+
+static func _spread_ember(manager, target) -> void:
+	var g = _grid(manager)
+	for cell in g.get_neighbors(target.grid_pos):
+		if not g.is_valid_cell(cell) or g.is_obstacle_cell(cell) or g.get_cell_surface_id(cell) != "none":
+			continue
+		g.set_cell_surface(cell, "fire", false, 2)
+		break
+	g.draw_base_map()
+
+static func grant_dash_ambush(manager, unit) -> void:
+	if count_team_passive(manager, "passive_dash_ambush") <= 0 or unit == null or not is_instance_valid(unit):
+		return
+	manager._skill_runtime_context["passive_dash_ambush_actor_id"] = unit.get_instance_id()
+
+static func get_heal_bonus_percent(manager, caster) -> int:
+	if caster == null or not is_instance_valid(caster) or count_team_passive(manager, "passive_sacred_mending") <= 0:
+		return 0
+	return 20 if _grid(manager).get_cell_surface_id(caster.grid_pos) == "holy" else 0
+
+static func apply_tidal_shelter(manager, target) -> void:
+	if target == null or not is_instance_valid(target) or count_team_passive(manager, "passive_tidal_shelter") <= 0:
+		return
+	if is_blessed_water_for_unit(manager, target):
+		StatusSystem.apply_status_rounds(manager._guard_rounds_by_unit, target, 1)
+
+static func is_blessed_water_for_unit(manager, unit) -> bool:
+	if unit == null or not is_instance_valid(unit):
+		return false
+	return SurfaceSystem.is_blessed_water_for_unit(manager, unit.grid_pos, unit)
+
+static func resists_holy_displacement(manager, target) -> bool:
+	if count_team_passive(manager, "passive_holy_footing") <= 0 or target == null or not is_instance_valid(target) or target.data == null:
+		return false
+	if _grid(manager).get_cell_surface_id(target.grid_pos) != "holy":
+		return false
+	var owners: Variant = manager._skill_runtime_context.get("holy_surface_owner_by_cell", {})
+	return typeof(owners) == TYPE_DICTIONARY and int((owners as Dictionary).get(target.grid_pos, -1)) == int(target.data.team)
+
+static func on_knockback_resolved(manager, target, source_unit, origin_height: int, final_height: int) -> void:
+	if target == null or not is_instance_valid(target) or source_unit == null or not is_instance_valid(source_unit):
+		return
+	if count_team_passive(manager, "passive_descent_impact") <= 0 or final_height >= origin_height:
+		return
+	if target.data != null and source_unit.data != null and target.data.team != source_unit.data.team:
+		StatusSystem.apply_off_balance(manager, target)
+		target.show_status_text("Off Balance", Color(1.0, 0.82, 0.5, 1.0))
 
 static func get_conductance_bonus_percent(manager, skill, target) -> int:
 	if skill == null or target == null or not is_instance_valid(target) or not target.is_alive:

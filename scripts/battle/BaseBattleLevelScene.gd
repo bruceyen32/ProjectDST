@@ -119,8 +119,6 @@ func _ready() -> void:
 	_consume_runtime_combat_init_payload()
 	_inject_runtime_unit_data(_runtime_combat_init_payload.get("runtime_unit_data", {}))
 	_apply_runtime_party_unit_states(_runtime_combat_init_payload.get("player_unit_states", {}))
-	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
-		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 	_load_rng_settings()
 
 	_apply_level_and_redraw()

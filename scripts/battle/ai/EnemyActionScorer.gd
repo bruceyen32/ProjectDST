@@ -103,15 +103,34 @@ static func _score_move(context: EnemyAIContext, action: EnemyActionPlan, parts:
 		next_nearest = mini(next_nearest, context.grid_distance(action.target_cell, target.grid_pos))
 	var desired: int = _desired_range(context)
 	var ranged: bool = desired > 1
-	var current_fit: int = absi(current_nearest - desired)
-	var next_fit: int = absi(next_nearest - desired)
-	parts["position"] = float(current_fit - next_fit) * 4.0 * _weight(context, "position", 1.0)
+	var position_delta := get_positioning_delta(current_nearest, next_nearest, desired, ranged)
+	parts["position"] = position_delta * 4.0 * _weight(context, "position", 1.0)
+	if ranged and _is_in_safe_firing_band(current_nearest, desired):
+		# 普攻後若仍在安全射程，剩餘 AP 不應驅使遠程單位無止盡後撤。
+		# 高地、脫離危險地表等明確收益仍可覆蓋這個小幅慣性成本。
+		parts["firing_position_stability"] = -0.5
 	var current_height := int(context.get_grid().get_cell_height(context.actor.grid_pos))
 	var next_height := int(context.get_grid().get_cell_height(action.target_cell))
 	parts["height"] = float(next_height - current_height) * 2.0 * _weight(context, "position", 1.0)
 	metrics["retreat_value"] = float(next_nearest - current_nearest) if ranged and current_nearest <= 1 else 0.0
 	metrics["ap_preservation"] = -float(action.estimated_ap_cost)
 	_add_surface_risk(context, action.target_cell, parts)
+
+## 遠程單位在安全射程內維持陣地；只在被貼身或射程外時才因距離本身而走位。
+static func get_positioning_delta(current_distance: int, next_distance: int, desired_range: int, ranged: bool) -> float:
+	if ranged and _is_in_safe_firing_band(current_distance, desired_range):
+		if next_distance < _minimum_safe_firing_distance():
+			return -float(_minimum_safe_firing_distance() - next_distance)
+		if next_distance > desired_range:
+			return -float(next_distance - desired_range)
+		return 0.0
+	return float(absi(current_distance - desired_range) - absi(next_distance - desired_range))
+
+static func _is_in_safe_firing_band(distance: int, desired_range: int) -> bool:
+	return distance >= _minimum_safe_firing_distance() and distance <= desired_range
+
+static func _minimum_safe_firing_distance() -> int:
+	return 2
 
 static func _apply_teamwork(context: EnemyAIContext, action: EnemyActionPlan, parts: Dictionary, metrics: Dictionary) -> void:
 	if context.blackboard == null or context.difficulty_policy == null:

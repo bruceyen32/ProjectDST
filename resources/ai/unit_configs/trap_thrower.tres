@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyAIUnitConfig" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIUnitConfig.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/zone_controller.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/prefer_cliff_execution.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/retreat_from_melee.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+config_id = "trap_thrower"
+behavior_tag = "trap_thrower"
+profile = ExtResource("2")
+modifiers = [ExtResource("3"), ExtResource("4")]

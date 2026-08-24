@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="EnemyAIProfileCatalog" load_steps=29 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfileCatalog.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIBehaviorRule.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/pressure_melee.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/skirmish_ranged.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/zone_controller.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/support_summon.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/guardian.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/boss_guardian.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/ai/profiles/reaction_counter.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/prefer_cliff_execution.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/retreat_from_melee.tres" id="11"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/focus_high_mobility.tres" id="12"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/protect_ally.tres" id="13"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/reserve_ap_for_skill.tres" id="14"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/prefer_surface_combo.tres" id="15"]
+
+[sub_resource type="Resource" id="RuleWarrior"]
+script = ExtResource("2")
+behavior_tag = "warrior"
+profile = ExtResource("3")
+
+[sub_resource type="Resource" id="RuleRaider"]
+script = ExtResource("2")
+behavior_tag = "raider"
+profile = ExtResource("3")
+
+[sub_resource type="Resource" id="RuleBerserker"]
+script = ExtResource("2")
+behavior_tag = "berserker"
+profile = ExtResource("3")
+
+[sub_resource type="Resource" id="RuleAntiMobility"]
+script = ExtResource("2")
+behavior_tag = "anti_mobility"
+profile = ExtResource("4")
+default_modifiers = [ExtResource("11"), ExtResource("12")]
+
+[sub_resource type="Resource" id="RuleControllerRanged"]
+script = ExtResource("2")
+behavior_tag = "controller_ranged"
+profile = ExtResource("4")
+default_modifiers = [ExtResource("11")]
+
+[sub_resource type="Resource" id="RuleDisruptor"]
+script = ExtResource("2")
+behavior_tag = "disruptor"
+profile = ExtResource("5")
+
+[sub_resource type="Resource" id="RuleTrapThrower"]
+script = ExtResource("2")
+behavior_tag = "trap_thrower"
+profile = ExtResource("5")
+default_modifiers = [ExtResource("10"), ExtResource("11")]
+
+[sub_resource type="Resource" id="RuleSummoner"]
+script = ExtResource("2")
+behavior_tag = "summoner"
+profile = ExtResource("6")
+
+[sub_resource type="Resource" id="RuleResourceLock"]
+script = ExtResource("2")
+behavior_tag = "resource_lock"
+profile = ExtResource("6")
+default_modifiers = [ExtResource("13"), ExtResource("14")]
+
+[sub_resource type="Resource" id="RuleDefender"]
+script = ExtResource("2")
+behavior_tag = "defender"
+profile = ExtResource("7")
+default_modifiers = [ExtResource("13")]
+
+[sub_resource type="Resource" id="RuleBossGuardian"]
+script = ExtResource("2")
+behavior_tag = "boss_guardian"
+profile = ExtResource("8")
+default_modifiers = [ExtResource("13"), ExtResource("14")]
+
+[sub_resource type="Resource" id="RuleResonanceCore"]
+script = ExtResource("2")
+behavior_tag = "resonance_core"
+profile = ExtResource("9")
+default_modifiers = [ExtResource("15")]
+
+[resource]
+script = ExtResource("1")
+fallback_profile = ExtResource("3")
+profiles = [ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")]
+behavior_rules = [SubResource("RuleWarrior"), SubResource("RuleRaider"), SubResource("RuleBerserker"), SubResource("RuleAntiMobility"), SubResource("RuleControllerRanged"), SubResource("RuleDisruptor"), SubResource("RuleTrapThrower"), SubResource("RuleSummoner"), SubResource("RuleResourceLock"), SubResource("RuleDefender"), SubResource("RuleBossGuardian"), SubResource("RuleResonanceCore")]

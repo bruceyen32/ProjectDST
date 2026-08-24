@@ -1,64 +1,58 @@
 class_name EnemyAIProfileCatalog
-extends RefCounted
+extends Resource
 
-const PROFILE_DIR := "res://resources/ai/profiles"
+const DEFAULT_CATALOG_PATH := "res://resources/ai/ai_profile_catalog.tres"
 
-const TAG_TO_PROFILE := {
-	"warrior": "pressure_melee",
-	"raider": "pressure_melee",
-	"berserker": "pressure_melee",
-	"anti_mobility": "skirmish_ranged",
-	"controller_ranged": "skirmish_ranged",
-	"disruptor": "zone_controller",
-	"trap_thrower": "zone_controller",
-	"summoner": "support_summon",
-	"resource_lock": "support_summon",
-	"defender": "guardian",
-	"boss_guardian": "boss_guardian",
-	"resonance_core": "reaction_counter",
-}
-
-const TAG_MODIFIERS := {
-	"anti_mobility": ["retreat_from_melee", "focus_high_mobility"],
-	"controller_ranged": ["retreat_from_melee"],
-	"trap_thrower": ["prefer_cliff_execution", "retreat_from_melee"],
-	"resource_lock": ["reserve_ap_for_skill", "protect_ally"],
-	"defender": ["protect_ally"],
-	"boss_guardian": ["protect_ally", "reserve_ap_for_skill"],
-	"resonance_core": ["prefer_surface_combo"],
-}
+@export var fallback_profile: EnemyAIProfile = null
+@export var profiles: Array[EnemyAIProfile] = []
+@export var behavior_rules: Array[EnemyAIBehaviorRule] = []
 
 static func load_for_unit(data) -> EnemyAIProfile:
-	return load_profile(resolve_profile_id(data))
+	var config := _get_unit_config(data)
+	if config != null and config.profile != null:
+		return config.profile.duplicate(true) as EnemyAIProfile
+	var explicit_id := String(data.ai_profile_id).strip_edges().to_lower() if data != null and "ai_profile_id" in data else ""
+	if not explicit_id.is_empty():
+		return load_profile(explicit_id)
+	return load_for_behavior_tag(resolve_behavior_tag(data), _infer_profile_id(data))
 
-static func load_for_behavior_tag(behavior_tag: String) -> EnemyAIProfile:
-	return load_profile(String(TAG_TO_PROFILE.get(behavior_tag.strip_edges().to_lower(), "pressure_melee")))
+static func load_for_behavior_tag(behavior_tag: String, fallback_id: String = "pressure_melee") -> EnemyAIProfile:
+	var catalog := _load_catalog()
+	var rule := catalog._find_rule(behavior_tag)
+	if rule != null and rule.profile != null:
+		return rule.profile.duplicate(true) as EnemyAIProfile
+	return catalog._duplicate_profile(catalog._find_profile(fallback_id))
 
 static func load_profile(profile_id: String) -> EnemyAIProfile:
-	var resource_path := "%s/%s.tres" % [PROFILE_DIR, profile_id]
-	var loaded = load(resource_path)
-	if loaded is EnemyAIProfile:
-		return (loaded as EnemyAIProfile).duplicate(true) as EnemyAIProfile
-	push_warning("EnemyAIProfileCatalog: missing profile '%s', using pressure_melee" % profile_id)
-	var fallback = load("%s/pressure_melee.tres" % PROFILE_DIR)
-	return ((fallback as EnemyAIProfile).duplicate(true) as EnemyAIProfile) if fallback is EnemyAIProfile else EnemyAIProfile.new()
+	var catalog := _load_catalog()
+	var normalized_id := profile_id.strip_edges().to_lower()
+	if not catalog._has_profile(normalized_id):
+		push_warning("EnemyAIProfileCatalog: missing profile '%s', using fallback" % normalized_id)
+	return catalog._duplicate_profile(catalog._find_profile(profile_id))
 
 static func resolve_profile_id(data) -> String:
-	if data == null:
-		return "pressure_melee"
-	var explicit_id := String(data.ai_profile_id).strip_edges().to_lower() if "ai_profile_id" in data else ""
+	var config := _get_unit_config(data)
+	if config != null and config.profile != null:
+		return config.profile.profile_id.strip_edges().to_lower()
+	var explicit_id := String(data.ai_profile_id).strip_edges().to_lower() if data != null and "ai_profile_id" in data else ""
 	if not explicit_id.is_empty():
 		return explicit_id
-	var tag := resolve_behavior_tag(data)
-	return String(TAG_TO_PROFILE.get(tag, _infer_profile_id(data)))
+	var catalog := _load_catalog()
+	var rule := catalog._find_rule(resolve_behavior_tag(data))
+	if rule != null and rule.profile != null:
+		return rule.profile.profile_id.strip_edges().to_lower()
+	return _infer_profile_id(data)
 
 static func resolve_behavior_tag(data) -> String:
 	if data == null:
 		return ""
-	var tag := String(data.ai_behavior_tag).strip_edges().to_lower()
+	var config := _get_unit_config(data)
+	if config != null:
+		return config.behavior_tag.strip_edges().to_lower()
+	var tag := String(data.ai_behavior_tag).strip_edges().to_lower() if "ai_behavior_tag" in data else ""
 	if not tag.is_empty():
 		return tag
-	var key := String(data.unit_name_key).strip_edges().to_lower()
+	var key := String(data.unit_name_key).strip_edges().to_lower() if "unit_name_key" in data else ""
 	if "warrior" in key:
 		return "warrior"
 	if "archer" in key or "slinger" in key:
@@ -67,38 +61,126 @@ static func resolve_behavior_tag(data) -> String:
 		return "boss_guardian"
 	return ""
 
-static func get_modifier_ids(data, profile: EnemyAIProfile) -> Array[String]:
-	var result: Array[String] = []
-	if profile != null:
-		for id in profile.default_modifier_ids:
-			_append_unique(result, id)
-	var tag := resolve_behavior_tag(data)
-	var tag_ids: Variant = TAG_MODIFIERS.get(tag, [])
-	if typeof(tag_ids) == TYPE_ARRAY:
-		for id in tag_ids:
-			_append_unique(result, String(id))
+static func get_modifiers(data, profile: EnemyAIProfile) -> Array[EnemyBehaviorModifier]:
+	var result: Array[EnemyBehaviorModifier] = []
+	_append_profile_defaults(result, profile)
+	var config := _get_unit_config(data)
+	if config != null and config.profile != null:
+		for modifier in config.modifiers:
+			_upsert_modifier(result, modifier)
+		return result
+	var catalog := _load_catalog()
+	var rule := catalog._find_rule(resolve_behavior_tag(data))
+	if rule != null:
+		for modifier in rule.default_modifiers:
+			_append_modifier(result, modifier)
 	if data != null and "ai_modifier_ids" in data:
-		for id in data.ai_modifier_ids:
-			_append_unique(result, String(id))
+		for raw_id in data.ai_modifier_ids:
+			_append_modifier(result, EnemyBehaviorModifierCatalog.create_modifier(String(raw_id)))
 	return result
 
-static func get_modifier_ids_for_behavior_tag(behavior_tag: String, profile: EnemyAIProfile) -> Array[String]:
-	var result: Array[String] = []
-	if profile != null:
-		for id in profile.default_modifier_ids:
-			_append_unique(result, id)
-	var tag_ids: Variant = TAG_MODIFIERS.get(behavior_tag.strip_edges().to_lower(), [])
-	if typeof(tag_ids) == TYPE_ARRAY:
-		for id in tag_ids:
-			_append_unique(result, String(id))
+static func get_modifiers_for_behavior_tag(behavior_tag: String, profile: EnemyAIProfile) -> Array[EnemyBehaviorModifier]:
+	var result: Array[EnemyBehaviorModifier] = []
+	_append_profile_defaults(result, profile)
+	var rule := _load_catalog()._find_rule(behavior_tag)
+	if rule != null:
+		for modifier in rule.default_modifiers:
+			_append_modifier(result, modifier)
 	return result
+
+## 舊 API：回傳解析後的 modifier ID；新程式應直接使用 get_modifiers。
+static func get_modifier_ids(data, profile: EnemyAIProfile) -> Array[String]:
+	return _modifier_ids(get_modifiers(data, profile))
+
+## 舊 API：回傳解析後的 modifier ID；新程式應直接使用 get_modifiers_for_behavior_tag。
+static func get_modifier_ids_for_behavior_tag(behavior_tag: String, profile: EnemyAIProfile) -> Array[String]:
+	return _modifier_ids(get_modifiers_for_behavior_tag(behavior_tag, profile))
+
+static func _append_profile_defaults(result: Array[EnemyBehaviorModifier], profile: EnemyAIProfile) -> void:
+	if profile == null:
+		return
+	for modifier in profile.default_modifiers:
+		_append_modifier(result, modifier)
+	for raw_id in profile.default_modifier_ids:
+		_append_modifier(result, EnemyBehaviorModifierCatalog.create_modifier(raw_id))
+
+static func _append_modifier(result: Array[EnemyBehaviorModifier], modifier: EnemyBehaviorModifier) -> void:
+	if modifier == null:
+		return
+	var id := modifier.modifier_id.strip_edges().to_lower()
+	if not id.is_empty():
+		for existing in result:
+			if existing != null and existing.modifier_id.strip_edges().to_lower() == id:
+				return
+	result.append(modifier.duplicate(true) as EnemyBehaviorModifier)
+
+static func _upsert_modifier(result: Array[EnemyBehaviorModifier], modifier: EnemyBehaviorModifier) -> void:
+	if modifier == null:
+		return
+	var id := modifier.modifier_id.strip_edges().to_lower()
+	if not id.is_empty():
+		for index in range(result.size()):
+			var existing := result[index]
+			if existing != null and existing.modifier_id.strip_edges().to_lower() == id:
+				result[index] = modifier.duplicate(true) as EnemyBehaviorModifier
+				return
+	result.append(modifier.duplicate(true) as EnemyBehaviorModifier)
+
+static func _modifier_ids(modifiers: Array[EnemyBehaviorModifier]) -> Array[String]:
+	var result: Array[String] = []
+	for modifier in modifiers:
+		if modifier == null:
+			continue
+		var id := modifier.modifier_id.strip_edges().to_lower()
+		if not id.is_empty() and not result.has(id):
+			result.append(id)
+	return result
+
+static func _get_unit_config(data) -> EnemyAIUnitConfig:
+	if data != null and "ai_config" in data and data.ai_config is EnemyAIUnitConfig:
+		var config := data.ai_config as EnemyAIUnitConfig
+		if config.profile != null:
+			return config
+	return null
 
 static func _infer_profile_id(data) -> String:
-	if data != null and int(data.attack_range) > 1:
+	if data != null and "attack_range" in data and int(data.attack_range) > 1:
 		return "skirmish_ranged"
 	return "pressure_melee"
 
-static func _append_unique(values: Array[String], raw_value: String) -> void:
-	var value := raw_value.strip_edges().to_lower()
-	if not value.is_empty() and not values.has(value):
-		values.append(value)
+static func _load_catalog() -> EnemyAIProfileCatalog:
+	var loaded = load(DEFAULT_CATALOG_PATH)
+	if loaded is EnemyAIProfileCatalog:
+		return loaded as EnemyAIProfileCatalog
+	push_warning("EnemyAIProfileCatalog: failed to load %s" % DEFAULT_CATALOG_PATH)
+	return EnemyAIProfileCatalog.new()
+
+func _find_profile(raw_id: String) -> EnemyAIProfile:
+	var id := raw_id.strip_edges().to_lower()
+	if fallback_profile != null and fallback_profile.profile_id.strip_edges().to_lower() == id:
+		return fallback_profile
+	for profile in profiles:
+		if profile != null and profile.profile_id.strip_edges().to_lower() == id:
+			return profile
+	return fallback_profile
+
+func _has_profile(raw_id: String) -> bool:
+	var id := raw_id.strip_edges().to_lower()
+	if fallback_profile != null and fallback_profile.profile_id.strip_edges().to_lower() == id:
+		return true
+	for profile in profiles:
+		if profile != null and profile.profile_id.strip_edges().to_lower() == id:
+			return true
+	return false
+
+func _find_rule(raw_tag: String) -> EnemyAIBehaviorRule:
+	var tag := raw_tag.strip_edges().to_lower()
+	for rule in behavior_rules:
+		if rule != null and rule.behavior_tag.strip_edges().to_lower() == tag:
+			return rule
+	return null
+
+func _duplicate_profile(source: EnemyAIProfile) -> EnemyAIProfile:
+	if source != null:
+		return source.duplicate(true) as EnemyAIProfile
+	return EnemyAIProfile.new()

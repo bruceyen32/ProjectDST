@@ -40,7 +40,6 @@ static func apply_runtime_party_unit_states(scene, raw_states: Variant) -> void:
 		var bonus_skill_ids: Variant = state.get("bonus_skill_ids", [])
 		if typeof(bonus_skill_ids) == TYPE_ARRAY:
 			copy.skills.clear()
-			copy.equipment_skills.clear()
 			var seen_skill_keys: Dictionary = {}
 			for raw_skill_id in bonus_skill_ids:
 				var skill_id := String(raw_skill_id).strip_edges().to_lower()
@@ -103,17 +102,6 @@ static func deserialize_runtime_unit_data(scene, raw: Dictionary):
 			var skill = scene.SkillDataCsvLoader.load_skill(skill_id)
 			if skill != null:
 				unit_data.skills.append(skill)
-	var inventory := Inventory.new()
-	var raw_items: Variant = raw.get("inventory_items", [])
-	if typeof(raw_items) == TYPE_ARRAY:
-		for raw_item in raw_items:
-			var item_id := String(raw_item).strip_edges().to_lower()
-			if item_id != "":
-				inventory.add_item(item_id)
-	var raw_slots: Variant = raw.get("equipped_slots", {})
-	if typeof(raw_slots) == TYPE_DICTIONARY:
-		inventory.equipped_slots = (raw_slots as Dictionary).duplicate(true)
-	unit_data.inventory = inventory
 	return unit_data
 
 static func apply_runtime_combat_init_payload(scene) -> void:

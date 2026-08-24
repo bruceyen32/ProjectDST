@@ -107,14 +107,27 @@ static func _generate_moves(context: EnemyAIContext, out: Array[EnemyActionPlan]
 static func _rough_move_priority(context: EnemyAIContext, cell: Vector2i, targets: Array) -> float:
 	if targets.is_empty():
 		return 0.0
+	var current_nearest: int = 999999
 	var nearest: int = 999999
 	for target in targets:
+		current_nearest = mini(current_nearest, context.grid_distance(context.actor.grid_pos, target.grid_pos))
 		nearest = mini(nearest, context.grid_distance(cell, target.grid_pos))
 	var ranged: bool = _desired_range(context) > 1
 	var desired: int = _desired_range(context)
-	var range_fit: int = -absi(nearest - desired)
+	var range_fit := get_move_range_priority(current_nearest, nearest, desired, ranged)
 	var elevation: int = int(context.get_grid().get_cell_height(cell))
 	return float(range_fit * 10 + elevation)
+
+## 與計分器一致：安全射程內的遠程單位不把最大射程當作唯一理想格。
+## 讓高地、危險地表等因素可在安全帶中選格，而非因剩餘 AP 一直往後退。
+static func get_move_range_priority(current_distance: int, candidate_distance: int, desired_range: int, ranged: bool) -> float:
+	if ranged and current_distance >= 2 and current_distance <= desired_range:
+		if candidate_distance < 2:
+			return -float(2 - candidate_distance)
+		if candidate_distance > desired_range:
+			return -float(candidate_distance - desired_range)
+		return 0.0
+	return -float(absi(candidate_distance - desired_range))
 
 static func _rough_skill_cell_priority(context: EnemyAIContext, skill, cell: Vector2i) -> float:
 	var target = context.get_grid().get_unit_on_cell(cell)

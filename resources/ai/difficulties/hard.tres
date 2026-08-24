@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AIDifficultyPolicy" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/AIDifficultyPolicy.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+policy_id = "hard"
+display_name = "Hard"
+description = "Uses focus targets, cell reservations and expected surface risk."
+planning_depth = 2
+max_actions_per_turn = 6
+candidate_limit = 16
+allow_skill_optimization = true
+coordination_mode = 2
+use_expected_surface_risk = true

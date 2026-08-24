@@ -199,6 +199,16 @@ Phase A 至 Phase E 已完成第一輪實作。後續切片將集中在兩段式
 
 目前限制：兩段式技能仍由既有玩家流程管理，正式 AI 會略過這類技能，直到其 phase-1 / phase-2 選擇能以單一可重驗 action 表示。現有舊 `WarriorEnemyAI` / `TrapThrowerEnemyAI` 保留供版本比對，但工廠已改由正式 controller 接管。
 
+### 企劃編輯 Resource（2026-08-23）
+
+- [x] `EnemyAIUnitConfig` 成為單位 AI 的 Inspector 編輯入口；CSV 繼續只管理既有單位數值。
+- [x] Unit Config Catalog 以敵人 ID alias 對應共享 Config，現有 13 種敵人已完成遷移。
+- [x] behavior tag、Profile、Modifier 與 Difficulty 對照皆改為 `.tres` Catalog／Resource。
+- [x] Modifier 數值不再寫死於 GDScript；Profile 預設 Modifier 改為直接 Resource 引用。
+- [x] `support_summon`／Boss 的被保護角色身分改為 Profile 資料欄位。
+
+企劃操作入口與新增敵人流程見 `resources/ai/README.md`。
+
 ### 驗證紀錄
 
 - AI smoke test 曾完成腳本編譯、profile 載入、難度映射、modifier 與 blackboard 基本驗證。

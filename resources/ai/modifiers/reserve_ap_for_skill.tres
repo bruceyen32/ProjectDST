@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MetricWeightModifier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/MetricWeightModifier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+modifier_id = "reserve_ap_for_skill"
+description = "Penalize low-value actions that consume AP needed by skills."
+metric_key = "ap_preservation"
+metric_weight = 0.8

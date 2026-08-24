@@ -4,7 +4,6 @@ extends PartyFollowerMotionMixin
 const UNIT_SCENE := preload("res://scenes/units/BattleUnit.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
-const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 const NPC_CATALOG_PATH := "res://resources/world/npcs/prototype_world_npcs.json"
@@ -35,7 +34,6 @@ var _panel_title_label: Label
 var _panel_desc_label: Label
 var _panel_primary_btn: Button
 var _panel_secondary_btn: Button
-var _active_loadout_overlay = null
 
 func _get_area_node_id() -> String:
 	return "area"
@@ -97,8 +95,6 @@ func _ready() -> void:
 		push_error("BaseAreaScene: failed to load level config: %s" % _get_level_config_path())
 		return
 
-	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
-		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 
 	LevelConfigRuntimeScript.apply_to_grid(iso_grid, _level_config)
 	iso_grid.draw_base_map()
@@ -382,12 +378,6 @@ func _build_ui() -> void:
 	var quick_row := HBoxContainer.new()
 	quick_row.add_theme_constant_override("separation", 8)
 	layout.add_child(quick_row)
-
-	var loadout_btn := Button.new()
-	loadout_btn.text = "裝備"
-	loadout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	loadout_btn.pressed.connect(_open_loadout_overlay)
-	quick_row.add_child(loadout_btn)
 
 	var center_btn := Button.new()
 	center_btn.text = "回到入口"
@@ -736,15 +726,6 @@ func _draw_encounter_highlight() -> void:
 	if not cells.is_empty():
 		iso_grid.highlight_cells(cells, Color(0.88, 0.24, 0.24, 0.35))
 
-func _open_loadout_overlay() -> void:
-	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
-		return
-	_active_loadout_overlay = PartyLoadoutOverlayScene.instantiate()
-	_active_loadout_overlay.closed.connect(func() -> void:
-		_active_loadout_overlay = null
-	)
-	get_tree().root.add_child(_active_loadout_overlay)
-	_active_loadout_overlay.open_with_party(_unit_data_by_id)
 
 func _remove_npc_by_interaction_id(interaction_id: String) -> void:
 	if interaction_id.is_empty():

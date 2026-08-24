@@ -202,9 +202,4 @@ text = "Town Shop"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-text = "Open loadout to equip your party and rebalance before departure."
-
-[node name="LoadoutButton" type="Button" parent="Margin/RootVBox/SectionStack/ShopSection/ShopMargin/ShopVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Open Loadout"
+text = "遺物與隊伍設定會在遠征準備畫面處理。"

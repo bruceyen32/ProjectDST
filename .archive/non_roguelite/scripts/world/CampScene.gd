@@ -4,7 +4,6 @@ const UNIT_SCENE := preload("res://scenes/units/BattleUnit.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const LevelConfigRuntimeScript = preload("res://scripts/battle/LevelConfigRuntime.gd")
 const EquipmentValidatorScript = preload("res://scripts/units/EquipmentValidator.gd")
-const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 const UNIT_DATA_CSV := "res://resources/units/unit_data.csv"
 const LEVEL_CONFIG_PATH := "res://resources/levels/camp_departure_level_16x16.tres"
 const WORLD_MAP_SCENE := "res://scenes/world/WorldMapScene.tscn"
@@ -30,7 +29,6 @@ var _facility_desc_label: Label
 var _facility_action_primary_btn: Button
 var _facility_action_secondary_btn: Button
 var _facility_action_close_btn: Button
-var _active_loadout_overlay: PartyLoadoutOverlay
 
 func _ready() -> void:
 	_unit_data_by_id = UnitDataCsvLoader.load_units(UNIT_DATA_CSV)
@@ -43,8 +41,6 @@ func _ready() -> void:
 		push_error("CampScene: failed to load level config: %s" % LEVEL_CONFIG_PATH)
 		return
 
-	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
-		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 
 	LevelConfigRuntimeScript.apply_to_grid(iso_grid, _level_config)
 	iso_grid.draw_base_map()
@@ -89,9 +85,9 @@ func _setup_facility_cells() -> void:
 	_facility_cells[Vector2i(6, 6)] = {
 		"id": "supply_tent",
 		"title": "補給帳",
-		"desc": "驗證隊伍裝備資料結構：背包一致性、裝備槽類型、屬性門檻。",
-		"primary": "驗證全隊裝備",
-		"secondary": "套用測試裝備",
+		"desc": "補給與裝備系統已整併為遠征中的遺物、技能與被動選擇。",
+		"primary": "查看說明",
+		"secondary": "離開",
 	}
 	_facility_cells[Vector2i(9, 6)] = {
 		"id": "tactical_board",
@@ -170,12 +166,6 @@ func _build_ui() -> void:
 	var quick_row := HBoxContainer.new()
 	quick_row.add_theme_constant_override("separation", 8)
 	layout.add_child(quick_row)
-
-	var loadout_btn := Button.new()
-	loadout_btn.text = "裝備"
-	loadout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	loadout_btn.pressed.connect(_open_loadout_overlay)
-	quick_row.add_child(loadout_btn)
 
 	_battle_mode_btn = Button.new()
 	_battle_mode_btn.text = "[測試] 切換回合移動"
@@ -574,7 +564,7 @@ func _on_facility_primary_action() -> void:
 		"campfire":
 			_rest_party()
 		"supply_tent":
-			_run_equipment_validation_report()
+			_hint_label.text = "裝備欄已移除；請於遠征準備頁調整隊伍，並在途中以技能、被動與遺物塑造構築。"
 		"tactical_board":
 			_hint_label.text = "戰術板：下一步目標是離開營地前往大地圖節點探索。"
 		_:
@@ -582,9 +572,6 @@ func _on_facility_primary_action() -> void:
 
 func _on_facility_secondary_action() -> void:
 	var facility_id := String(_facility_panel.get_meta("facility_id", ""))
-	if facility_id == "supply_tent":
-		_seed_test_equipment_setup()
-		return
 	_facility_panel.visible = false
 
 func _rest_party() -> void:
@@ -734,13 +721,3 @@ func _leave_camp() -> void:
 	var err := get_tree().change_scene_to_file(WORLD_MAP_SCENE)
 	if err != OK:
 		push_error("CampScene: failed to change scene to %s (error %d)" % [WORLD_MAP_SCENE, err])
-
-func _open_loadout_overlay() -> void:
-	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
-		return
-	_active_loadout_overlay = PartyLoadoutOverlayScene.instantiate()
-	_active_loadout_overlay.closed.connect(func() -> void:
-		_active_loadout_overlay = null
-	)
-	get_tree().root.add_child(_active_loadout_overlay)
-	_active_loadout_overlay.open_with_party(_unit_data_by_id)

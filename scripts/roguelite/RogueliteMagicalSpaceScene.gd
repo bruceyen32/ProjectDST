@@ -3,7 +3,7 @@
 ## 使用等角網格，玩家可以在空間內自由行走，與瘋法師進行互相作用和對話。
 ## 整合了派對管理、裝備、出發等功能。
 
-extends PartyFollowerMotionMixin
+extends "res://scripts/roguelite/PartyFollowerMotionMixin.gd"
 
 @onready var RogueliteRun: Node = get_node("/root/RogueliteRun")
 
@@ -40,8 +40,15 @@ var _npc_desc_label: Label = null
 var _npc_action_primary_btn: Button = null
 var _npc_action_secondary_btn: Button = null
 var _party_status_label: Label = null
+var _party_composition_panel: PanelContainer = null
+var _party_composition_rows: VBoxContainer = null
+var _shaman_unlock_button: Button = null
+var _party_composition_body: VBoxContainer = null
+var _party_composition_toggle: Button = null
 var _starting_skill_panel: PanelContainer = null
 var _starting_skill_rows: VBoxContainer = null
+var _starting_skill_body: VBoxContainer = null
+var _starting_skill_toggle: Button = null
 
 func _get_static_blocked_cells() -> Dictionary:
 	var blocked: Dictionary = {}
@@ -67,8 +74,6 @@ func _ready() -> void:
 		return
 
 	# 配置派對狀態
-	if EventBus != null and EventBus.has_method("ensure_party_loadout_state"):
-		EventBus.ensure_party_loadout_state(_unit_data_by_id)
 
 	# 應用等角網格
 	LevelConfigRuntimeScript.apply_to_grid(iso_grid, _level_config)
@@ -223,22 +228,50 @@ func _build_ui() -> void:
 	_party_status_label.custom_minimum_size = Vector2(0, 60)
 	layout.add_child(_party_status_label)
 
+	_party_composition_panel = PanelContainer.new()
+	layout.add_child(_party_composition_panel)
+	var composition_content := VBoxContainer.new()
+	composition_content.add_theme_constant_override("separation", 5)
+	_party_composition_panel.add_child(composition_content)
+	_party_composition_toggle = Button.new()
+	_party_composition_toggle.add_theme_font_size_override("font_size", 16)
+	_party_composition_toggle.pressed.connect(_toggle_party_composition)
+	composition_content.add_child(_party_composition_toggle)
+	_party_composition_body = VBoxContainer.new()
+	_party_composition_body.add_theme_constant_override("separation", 5)
+	composition_content.add_child(_party_composition_body)
+	var composition_hint := Label.new()
+	composition_hint.text = "Choose four different unlocked classes. Changing a member requires choosing that hero's starting skill again."
+	composition_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_party_composition_body.add_child(composition_hint)
+	_shaman_unlock_button = Button.new()
+	_shaman_unlock_button.text = "Unlock Shaman (Test)"
+	_shaman_unlock_button.pressed.connect(_on_unlock_shaman_pressed)
+	_party_composition_body.add_child(_shaman_unlock_button)
+	_party_composition_rows = VBoxContainer.new()
+	_party_composition_body.add_child(_party_composition_rows)
+	_party_composition_body.visible = false
+	_refresh_party_composition_toggle()
+
 	_starting_skill_panel = PanelContainer.new()
-	_starting_skill_panel.custom_minimum_size = Vector2(0, 145)
 	layout.add_child(_starting_skill_panel)
 	var starting_content := VBoxContainer.new()
 	starting_content.add_theme_constant_override("separation", 5)
 	_starting_skill_panel.add_child(starting_content)
-	var starting_title := Label.new()
-	starting_title.text = GameText.text("roguelite.space.starting_skills.title", "Choose Starting Skills")
-	starting_title.add_theme_font_size_override("font_size", 16)
-	starting_content.add_child(starting_title)
+	_starting_skill_toggle = Button.new()
+	_starting_skill_toggle.add_theme_font_size_override("font_size", 16)
+	_starting_skill_toggle.pressed.connect(_toggle_starting_skills)
+	starting_content.add_child(_starting_skill_toggle)
+	_starting_skill_body = VBoxContainer.new()
+	_starting_skill_body.add_theme_constant_override("separation", 5)
+	starting_content.add_child(_starting_skill_body)
 	var starting_hint := Label.new()
 	starting_hint.text = GameText.text("roguelite.space.starting_skills.hint", "Choose one skill for each hero before entering the tower.")
 	starting_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	starting_content.add_child(starting_hint)
+	_starting_skill_body.add_child(starting_hint)
 	_starting_skill_rows = VBoxContainer.new()
-	starting_content.add_child(_starting_skill_rows)
+	_starting_skill_body.add_child(_starting_skill_rows)
+	_refresh_starting_skill_toggle()
 	
 	layout.add_child(Control.new()) # 積分空間
 	layout.get_child(-1).size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -284,8 +317,81 @@ func _refresh_ui() -> void:
 		status_text += "%s (%s)\n" % [unit_name, class_str]
 	
 	_party_status_label.text = status_text
+	_refresh_party_composition()
 	_refresh_starting_skill_picker(party_rows)
 	_depart_button.disabled = not _roguelite_run.can_depart_town()
+
+func _refresh_party_composition() -> void:
+	if _party_composition_rows == null or RogueliteRun == null:
+		return
+	for child in _party_composition_rows.get_children():
+		child.queue_free()
+	var unlocked_classes: Array[String] = RogueliteRun.get_unlocked_hero_class_ids()
+	if _shaman_unlock_button != null:
+		_shaman_unlock_button.visible = not unlocked_classes.has("shaman")
+	for raw_row in RogueliteRun.get_party_composition_rows():
+		if typeof(raw_row) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = raw_row
+		var slot_index := int(row.get("slot_index", -1))
+		var current_class := String(row.get("class_id", "")).strip_edges().to_lower()
+		var selector_row := HBoxContainer.new()
+		selector_row.add_theme_constant_override("separation", 8)
+		_party_composition_rows.add_child(selector_row)
+		var slot_label := Label.new()
+		slot_label.custom_minimum_size = Vector2(82, 0)
+		slot_label.text = "Member %d" % (slot_index + 1)
+		selector_row.add_child(slot_label)
+		var picker := OptionButton.new()
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for class_id in unlocked_classes:
+			picker.add_item(GameText.text("class.%s.name" % class_id, class_id.capitalize()))
+			picker.set_item_metadata(picker.item_count - 1, class_id)
+			if class_id == current_class:
+				picker.select(picker.item_count - 1)
+		picker.item_selected.connect(_on_party_class_selected.bind(slot_index, picker))
+		selector_row.add_child(picker)
+
+func _toggle_party_composition() -> void:
+	if _party_composition_body == null:
+		return
+	_party_composition_body.visible = not _party_composition_body.visible
+	_refresh_party_composition_toggle()
+
+func _refresh_party_composition_toggle() -> void:
+	if _party_composition_toggle != null and _party_composition_body != null:
+		_party_composition_toggle.text = "%s  %s" % [
+			"Party Composition",
+			"▼" if _party_composition_body.visible else "▶",
+		]
+
+func _toggle_starting_skills() -> void:
+	if _starting_skill_body == null:
+		return
+	_starting_skill_body.visible = not _starting_skill_body.visible
+	_refresh_starting_skill_toggle()
+
+func _refresh_starting_skill_toggle() -> void:
+	if _starting_skill_toggle != null and _starting_skill_body != null:
+		_starting_skill_toggle.text = "%s  %s" % [
+			GameText.text("roguelite.space.starting_skills.title", "Choose Starting Skills"),
+			"▼" if _starting_skill_body.visible else "▶",
+		]
+
+func _on_unlock_shaman_pressed() -> void:
+	var result: Dictionary = RogueliteRun.unlock_hero_class_for_testing("shaman")
+	_hint_label.text = String(result.get("message", ""))
+	_refresh_party_composition()
+
+func _on_party_class_selected(_index: int, slot_index: int, picker: OptionButton) -> void:
+	var class_id := String(picker.get_item_metadata(picker.selected)).strip_edges().to_lower()
+	var result: Dictionary = RogueliteRun.set_party_member_class(slot_index, class_id)
+	_hint_label.text = String(result.get("message", ""))
+	if not bool(result.get("ok", false)):
+		_refresh_party_composition()
+		return
+	_spawn_party_units()
+	_refresh_ui()
 
 func _refresh_starting_skill_picker(party_rows: Array) -> void:
 	if _starting_skill_rows == null:

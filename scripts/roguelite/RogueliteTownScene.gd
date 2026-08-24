@@ -5,7 +5,6 @@ extends Control
 const MAIN_MENU_SCENE := "res://scenes/ui/MainMenuScene.tscn"
 const TOWER_SCENE := "res://scenes/roguelite/RogueliteTowerScene.tscn"
 const MAGICAL_SPACE_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
-const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _summary_label: Label = %SummaryLabel
@@ -29,9 +28,7 @@ const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.ts
 
 @onready var _shop_title_label: Label = %ShopTitleLabel
 @onready var _shop_desc_label: Label = %ShopDescLabel
-@onready var _loadout_button: Button = %LoadoutButton
 
-var _active_loadout_overlay = null
 var _active_location: String = "tavern"
 var _relic_test_button: Button = null
 
@@ -39,7 +36,6 @@ func _ready() -> void:
 	RogueliteRun.ensure_town_session()
 	_start_run_button.pressed.connect(_on_start_next_run_pressed)
 	_depart_button.pressed.connect(_on_depart_pressed)
-	_loadout_button.pressed.connect(_on_open_loadout_pressed)
 	_menu_button.pressed.connect(_on_return_menu_pressed)
 	_tavern_button.pressed.connect(func() -> void: _switch_location("tavern"))
 	_shop_button.pressed.connect(func() -> void: _switch_location("shop"))
@@ -210,16 +206,6 @@ func _on_depart_pressed() -> void:
 	var error := get_tree().change_scene_to_file(MAGICAL_SPACE_SCENE)
 	if error != OK:
 		push_error("Failed to change scene to %s (error %d)" % [MAGICAL_SPACE_SCENE, error])
-
-func _on_open_loadout_pressed() -> void:
-	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
-		return
-	_active_loadout_overlay = PartyLoadoutOverlayScene.instantiate()
-	add_child(_active_loadout_overlay)
-	_active_loadout_overlay.open_with_party(RogueliteRun.get_party_unit_data())
-	_active_loadout_overlay.closed.connect(func() -> void:
-		_active_loadout_overlay = null
-	)
 
 func _ensure_relic_test_button() -> void:
 	if _relic_test_button != null and is_instance_valid(_relic_test_button):

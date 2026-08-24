@@ -5,6 +5,7 @@ relic_vow_beads,relic,roguelite.draft.relic_vow_beads.title,roguelite.draft.reli
 relic_chain_lantern,relic,roguelite.draft.relic_chain_lantern.title,roguelite.draft.relic_chain_lantern.desc,grant_relic,,,,,relic_chain_lantern,,
 relic_void_hook,relic,roguelite.draft.relic_void_hook.title,roguelite.draft.relic_void_hook.desc,grant_relic,,,,,relic_void_hook,,
 # ── WARRIOR skills ────────────────────────────────────────────────────────
+skill_warrior_shoulder_charge,skill,skill.warrior_shoulder_charge.name,skill.warrior_shoulder_charge.desc,grant_skill,,warrior,warrior_shoulder_charge,,,,
 skill_warrior_heavy_suppression,skill,skill.warrior_heavy_suppression.name,skill.warrior_heavy_suppression.desc,grant_skill,,warrior,warrior_heavy_suppression,,,,
 skill_warrior_challenge_roar,skill,skill.warrior_challenge_roar.name,skill.warrior_challenge_roar.desc,grant_skill,,warrior,warrior_challenge_roar,,,,
 skill_warrior_shield_stance,skill,skill.warrior_shield_stance.name,skill.warrior_shield_stance.desc,grant_skill,,warrior,warrior_shield_stance,,,,

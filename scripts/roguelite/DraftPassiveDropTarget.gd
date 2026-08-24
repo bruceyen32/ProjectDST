@@ -12,6 +12,9 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return false
 	if int(RogueliteRun.get_draft_picks_remaining()) <= 0:
 		return false
+	if RogueliteRun.has_method("get_selected_passive_ids") and RogueliteRun.has_method("get_team_passive_slot_count") \
+			and RogueliteRun.get_selected_passive_ids().size() >= int(RogueliteRun.get_team_passive_slot_count()):
+		return false
 	var payload: Dictionary = data
 	if String(payload.get("kind", "")) != "draft_choice_card":
 		return false

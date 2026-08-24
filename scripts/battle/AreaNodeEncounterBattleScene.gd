@@ -1,7 +1,7 @@
 extends "res://scripts/battle/BaseBattleLevelScene.gd"
 
-const DEFAULT_LEVEL_PATH := "res://resources/levels/battle_scene_level.tres"
-const DEFAULT_RETURN_SCENE := "res://scenes/world/ForestAreaScene.tscn"
+const DEFAULT_LEVEL_PATH := "res://resources/levels/magical_space_level_16x16.tres"
+const DEFAULT_RETURN_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
 
 func _ready() -> void:
 	var payload: Dictionary = {}
@@ -19,9 +19,9 @@ func _ready() -> void:
 		var return_scene := String(payload.get("battle_return_scene", DEFAULT_RETURN_SCENE)).strip_edges()
 		if return_scene == "":
 			return_scene = DEFAULT_RETURN_SCENE
-		var return_text := String(payload.get("battle_return_button", "返回區域地圖")).strip_edges()
+		var return_text := String(payload.get("battle_return_button", "返回遠征準備")).strip_edges()
 		if return_text == "":
-			return_text = "返回區域地圖"
+			return_text = "返回遠征準備"
 		battle_ui.set_victory_return(return_scene, return_text)
 	if battle_ui != null and battle_ui.has_method("set_defeat_return"):
 		var defeat_scene := String(payload.get("battle_defeat_return_scene", "")).strip_edges()

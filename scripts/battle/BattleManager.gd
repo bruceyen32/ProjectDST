@@ -131,6 +131,7 @@ const PASSIVE_CONDUCTANCE := "passive_conductance"
 const PASSIVE_PIN_PUNISH := "passive_pin_punish"
 const PASSIVE_BREACH_STRIKE := "passive_breach_strike"
 const PASSIVE_EMBER_SPREAD := "passive_ember_spread"
+const PASSIVE_STEAM_SCREEN := "passive_steam_screen"
 
 const TAG_MELEE := "[melee]"
 const TAG_DISPLACE := "[displace]"
@@ -859,6 +860,9 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 	}
 	if not is_instance_valid(target) or not _can_displace_target(target):
 		return result
+	if BattlePassiveSystem.resists_holy_displacement(self, target):
+		result["blocked"] = true
+		return result
 	if _consume_anchor_displacement_resistance(target):
 		result["blocked"] = true
 		return result
@@ -930,6 +934,7 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 		result["final_cell"] = target.grid_pos
 		result["final_height"] = _grid().get_cell_height(target.grid_pos)
 		result["fall_height"] = maxi(0, int(result["origin_height"]) - int(result["final_height"]))
+		BattlePassiveSystem.on_knockback_resolved(self, target, source_unit, int(result["origin_height"]), int(result["final_height"]))
 		if int(result["fall_height"]) > 0:
 			var fall_damage: int = int(result["fall_height"]) * _get_warrior_tuning_int("fall", "damage_per_height", 10)
 			if fall_damage > 0 and source_unit != null and is_instance_valid(source_unit):

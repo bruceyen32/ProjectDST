@@ -10,19 +10,13 @@ var behavior_tag_override: String = ""
 var _boss_phase_controller := BossPhaseController.new()
 
 func configure_for_unit(data) -> void:
-	var modifier_ids: Array[String] = []
 	if not behavior_tag_override.is_empty():
 		profile = EnemyAIProfileCatalog.load_for_behavior_tag(behavior_tag_override)
-		modifier_ids = EnemyAIProfileCatalog.get_modifier_ids_for_behavior_tag(behavior_tag_override, profile)
-		if data != null and "ai_modifier_ids" in data:
-			for raw_id in data.ai_modifier_ids:
-				var id := String(raw_id).strip_edges().to_lower()
-				if not id.is_empty() and not modifier_ids.has(id):
-					modifier_ids.append(id)
+		modifiers = EnemyAIProfileCatalog.get_modifiers_for_behavior_tag(behavior_tag_override, profile)
+		_append_unit_modifiers_for_legacy_override(data)
 	else:
 		profile = EnemyAIProfileCatalog.load_for_unit(data)
-		modifier_ids = EnemyAIProfileCatalog.get_modifier_ids(data, profile)
-	modifiers = EnemyBehaviorModifierCatalog.create_many(modifier_ids)
+		modifiers = EnemyAIProfileCatalog.get_modifiers(data, profile)
 
 func configure_behavior_tag(behavior_tag: String) -> void:
 	behavior_tag_override = behavior_tag.strip_edges().to_lower()
@@ -103,8 +97,32 @@ func _prepare_team_plan(context_manager, shared: EnemyAISharedState) -> void:
 		_select_focus_target(context_manager, shared)
 	for unit in context_manager.all_units:
 		if unit != null and is_instance_valid(unit) and unit.is_alive and unit.data != null \
-		and int(unit.data.team) == 1 and EnemyAIProfileCatalog.resolve_profile_id(unit.data) in ["support_summon", "boss_guardian"]:
+		and int(unit.data.team) == 1 and EnemyAIProfileCatalog.load_for_unit(unit.data).is_protection_target:
 			shared.blackboard.protected_unit_ids[unit.get_instance_id()] = true
+
+func _append_unit_modifiers_for_legacy_override(data) -> void:
+	if data == null:
+		return
+	if "ai_config" in data and data.ai_config is EnemyAIUnitConfig \
+	and (data.ai_config as EnemyAIUnitConfig).profile != null:
+		for modifier in (data.ai_config as EnemyAIUnitConfig).modifiers:
+			_upsert_modifier(modifier)
+		return
+	if "ai_modifier_ids" in data:
+		for raw_id in data.ai_modifier_ids:
+			_upsert_modifier(EnemyBehaviorModifierCatalog.create_modifier(String(raw_id)))
+
+func _upsert_modifier(modifier: EnemyBehaviorModifier) -> void:
+	if modifier == null:
+		return
+	var id := modifier.modifier_id.strip_edges().to_lower()
+	if not id.is_empty():
+		for index in range(modifiers.size()):
+			var existing := modifiers[index]
+			if existing != null and existing.modifier_id.strip_edges().to_lower() == id:
+				modifiers[index] = modifier.duplicate(true) as EnemyBehaviorModifier
+				return
+	modifiers.append(modifier.duplicate(true) as EnemyBehaviorModifier)
 
 func _select_focus_target(context_manager, shared: EnemyAISharedState) -> void:
 	var players: Array = context_manager.all_units.filter(func(unit):

@@ -26,6 +26,7 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 			attacker.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
 
 	var final_damage: int = maxi(0, raw_damage)
+	BattlePassiveSystem.before_skill_damage(manager, attacker)
 	final_damage = FirstHitWardModule.consume_damage_reduction(manager, final_target, attacker, final_damage)
 	if StatusSystem.get_status_rounds(manager._guard_rounds_by_unit, final_target) > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))
@@ -75,6 +76,7 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 			redirected_guardian.show_status_text(GameText.text("battle.status.counter", "Counter"), Color(1.0, 0.95, 0.55, 1.0))
 	if conductance_bonus_pct > 0:
 		BattlePassiveSystem.consume_conductance_surface(manager, final_target)
+	BattlePassiveSystem.after_skill_damage(manager, attacker, final_target, skill, final_damage)
 	result["final_target"] = final_target
 	result["damage"] = final_damage
 	# A non-null skill identifies active skill damage.  Basic attacks use their

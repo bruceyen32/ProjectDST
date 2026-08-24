@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyAIUnitConfigCatalog" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIUnitConfigCatalog.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/pressure_melee.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/ranged_controller.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/anti_mobility.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/zone_controller.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/trap_thrower.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/support_summon.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/guardian.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/boss_guardian.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/ai/unit_configs/reaction_counter.tres" id="10"]
+
+[resource]
+script = ExtResource("1")
+configs = [ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")]
+aliases = {"boss_goblin_king": "boss_guardian", "boss_goblin_shaman": "support_summon", "enemy_archer_fast": "ranged_controller", "enemy_archer_scout": "anti_mobility", "enemy_goblin_beast_tamer": "support_summon", "enemy_goblin_berserker": "pressure_melee", "enemy_goblin_bomber": "zone_controller", "enemy_goblin_raider": "pressure_melee", "enemy_goblin_shieldbearer": "guardian", "enemy_goblin_slinger": "ranged_controller", "enemy_resonance_core": "reaction_counter", "enemy_trap_thrower": "trap_thrower", "enemy_warrior": "pressure_melee"}

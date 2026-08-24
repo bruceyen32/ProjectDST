@@ -8,6 +8,7 @@ class_name RogueDashModule
 extends SkillEffectModule
 
 const RogueState = preload("res://scripts/battle/skills/modules/RogueSkillState.gd")
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 
 enum Mode {
 	SHADOW_FEINT,
@@ -51,13 +52,16 @@ func execute(context: SkillExecutionContext) -> bool:
 
 	if caster == null or not is_instance_valid(caster) or not caster.is_alive:
 		return true
+	var steam_screen_active: bool = steam_empowered \
+		and context.manager._count_team_passive(context.manager.PASSIVE_STEAM_SCREEN) > 0
 	if mode == Mode.SHADOW_FEINT:
-		RogueState.apply_stealth(context.manager, caster, steam_empowered)
+		RogueState.apply_stealth(context.manager, caster, steam_empowered or steam_screen_active)
 	elif began_stealthed:
 		if steam_empowered:
-			RogueState.apply_stealth(context.manager, caster, false)
+			RogueState.apply_stealth(context.manager, caster, steam_screen_active)
 		else:
 			RogueState.remove_stealth(context.manager, caster)
+	BattlePassiveSystem.grant_dash_ambush(context.manager, caster)
 
 	context.emit_skill_used([caster.grid_pos])
 	return true

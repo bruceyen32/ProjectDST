@@ -14,7 +14,7 @@
 class_name PartyFollowerMotionMixin
 extends Node2D
 
-const CampPathfinderScript = preload("res://scripts/world/CampPathfinder.gd")
+const CampPathfinderScript = preload("res://scripts/roguelite/CampPathfinder.gd")
 
 const FOLLOW_SLOT_OFFSETS: Array[Vector2i] = [
 	Vector2i(-1, 1),

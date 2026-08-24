@@ -6,7 +6,6 @@ extends CanvasLayer
 const BattleUILayoutConfig = preload("res://scripts/ui/BattleUILayoutConfig.gd")
 const DEFAULT_UI_LAYOUT: BattleUILayoutConfig = preload("res://resources/ui/battle_ui_layout_config.tres")
 const CHARACTER_PORTRAIT_PANEL_SCENE = preload("res://scenes/ui/CharacterPortraitPanel.tscn")
-const PartyLoadoutOverlayScene = preload("res://scenes/ui/PartyLoadoutOverlay.tscn")
 const RoguelitePassiveOverlayScene = preload("res://scenes/ui/RoguelitePassiveOverlay.tscn")
 const UnitDataCsvLoader = preload("res://scripts/units/UnitDataCsvLoader.gd")
 const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
@@ -52,7 +51,6 @@ var _victory_return_scene_path: String = ""
 var _victory_return_button_text: String = "返回選單"
 var _defeat_return_scene_path: String = ""
 var _defeat_return_button_text: String = "返回選單"
-var _btn_loadout: Button = null
 var _btn_passives: Button = null
 var _btn_debug_force_victory: Button = null
 var _btn_debug_force_defeat: Button = null
@@ -64,7 +62,6 @@ var _debug_enemy_reset_panel = null
 const DebugEnemyResetPanelScript = preload("res://scripts/ui/DebugEnemyResetPanel.gd")
 var debug_enemy_reset_provider: Callable
 var debug_enemy_position_provider: Callable
-var _active_loadout_overlay: PartyLoadoutOverlay = null
 var _active_passive_overlay: RoguelitePassiveOverlay = null
 var _skill_tooltip_panel: PanelContainer = null
 var _skill_tooltip_label: RichTextLabel = null
@@ -117,7 +114,6 @@ func _ready() -> void:
 	btn_delay_action.pressed.connect(_on_btn_delay_action)
 	_setup_ap_dots()
 	btn_restart.pressed.connect(_on_btn_restart)
-	_ensure_loadout_button()
 	_ensure_passives_button()
 	_ensure_debug_force_result_buttons()
 	_ensure_debug_skill_picker()
@@ -287,23 +283,6 @@ func _on_btn_restart() -> void:
 		return
 	get_tree().reload_current_scene()
 
-func _ensure_loadout_button() -> void:
-	if _btn_loadout != null:
-		return
-	_btn_loadout = Button.new()
-	_btn_loadout.text = "裝備"
-	_btn_loadout.custom_minimum_size = Vector2(88, 36)
-	_btn_loadout.anchor_left = 1.0
-	_btn_loadout.anchor_top = 0.0
-	_btn_loadout.anchor_right = 1.0
-	_btn_loadout.anchor_bottom = 0.0
-	_btn_loadout.offset_left = -108
-	_btn_loadout.offset_top = 10
-	_btn_loadout.offset_right = -12
-	_btn_loadout.offset_bottom = 46
-	_btn_loadout.pressed.connect(_on_btn_loadout)
-	main_hud.add_child(_btn_loadout)
-
 func _ensure_passives_button() -> void:
 	if _btn_passives != null:
 		return
@@ -321,17 +300,6 @@ func _ensure_passives_button() -> void:
 	_btn_passives.pressed.connect(_on_btn_passives)
 	main_hud.add_child(_btn_passives)
 	_refresh_passives_button_state()
-
-func _on_btn_loadout() -> void:
-	if _active_loadout_overlay != null and is_instance_valid(_active_loadout_overlay):
-		return
-	var unit_data_by_id := _collect_party_unit_data_for_overlay()
-	_active_loadout_overlay = PartyLoadoutOverlayScene.instantiate()
-	_active_loadout_overlay.closed.connect(func() -> void:
-		_active_loadout_overlay = null
-	)
-	get_tree().root.add_child(_active_loadout_overlay)
-	_active_loadout_overlay.open_with_party(unit_data_by_id)
 
 func _on_btn_passives() -> void:
 	if _active_passive_overlay != null and is_instance_valid(_active_passive_overlay):

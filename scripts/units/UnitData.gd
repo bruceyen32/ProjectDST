@@ -5,7 +5,6 @@ class_name UnitData
 extends Resource
 
 const GameText = preload("res://scripts/localization/GameText.gd")
-const SkillDataCsvLoader = preload("res://scripts/units/SkillDataCsvLoader.gd")
 const UnitVisualDataLoader = preload("res://scripts/units/UnitVisualDataLoader.gd")
 
 # 攻擊軌跡類型
@@ -15,6 +14,7 @@ enum AttackTrajectory {
 }
 
 # ── 基本識別 ──────────────────────────────────────────────────
+@export var unit_id: String = ""
 @export var unit_name: String = "Unknown"
 @export var unit_name_key: String = "unit.unknown.name"
 @export var team: int = 0                   # 0 = 玩家方，1 = 敵方
@@ -56,6 +56,11 @@ enum AttackTrajectory {
 @export var enemy_family: String = ""     # 敵人家族（壓迫型/防禦型/控場型...）
 @export var core_question_rel: String = "" # 核心考題（REL-001 ~ REL-009）
 @export var level_band: String = ""       # 出現段位（early/mid/late）
+@export_subgroup("AI Configuration")
+@export var ai_config_id: String = ""     # 對應 EnemyAIUnitConfigCatalog；CSV 載入時解析
+@export var ai_config: EnemyAIUnitConfig = null # Inspector 可直接指定，優先於下列舊欄位
+## 以下欄位保留給舊 CSV 與缺少 AI config 時的 fallback。
+@export_subgroup("Legacy AI Fallback")
 @export var ai_behavior_tag: String = ""  # AI 行為標籤（warrior/trap_thrower/...）
 @export var ai_profile_id: String = ""    # 共用 AI profile；空值時由 ai_behavior_tag 映射
 @export var ai_modifier_ids: Array[String] = [] # 疊加在共用 profile 上的單位專屬行為
@@ -69,58 +74,44 @@ enum AttackTrajectory {
 @export var wis_stat: int = 0            # 感知/睿智（視線、治療、洞察）
 @export var cha_stat: int = 0            # 魅力（光環、說服、AP移轉效率）
 
-# ── 裝備與背包（對應 GDD 4.3）────────────────────────────────
-@export_group("Equipment")
-@export var equipment_skills: Array = [] # 預留：舊版裝備技能欄（向下相容）
-@export var inventory: Inventory = null  # 角色背包（含裝備槽）
-
-# ── 有效數值查詢（基礎值 + 裝備加成）────────────────────────
+# ── 有效數值查詢 ─────────────────────────────────────────────
 
 func get_effective_max_hp() -> int:
-	return max_hp + _equip_sum(func(eq): return eq.bonus_max_hp)
+	return max_hp
 
 func get_effective_attack() -> int:
-	return attack + _equip_sum(func(eq): return eq.bonus_attack)
+	return attack
 
 func get_effective_defense() -> int:
-	return defense + _equip_sum(func(eq): return eq.bonus_defense)
+	return defense
 
 func get_effective_move_range() -> int:
-	return move_range + _equip_sum(func(eq): return eq.bonus_move_range)
+	return move_range
 
 func get_effective_speed() -> int:
-	return speed + _equip_sum(func(eq): return eq.bonus_speed)
+	return speed
 
-## 有效 STR = 基礎 + 裝備加成（用於判斷是否能裝備其他需要更高STR的裝備）
 func get_effective_str() -> int:
-	return str_stat + _equip_sum(func(eq): return eq.bonus_str)
+	return str_stat
 
 func get_effective_dex() -> int:
-	return dex_stat + _equip_sum(func(eq): return eq.bonus_dex)
+	return dex_stat
 
 func get_effective_con() -> int:
-	return con_stat + _equip_sum(func(eq): return eq.bonus_con)
+	return con_stat
 
 func get_effective_int() -> int:
-	return int_stat + _equip_sum(func(eq): return eq.bonus_int)
+	return int_stat
 
 func get_effective_wis() -> int:
-	return wis_stat + _equip_sum(func(eq): return eq.bonus_wis)
+	return wis_stat
 
 func get_effective_cha() -> int:
-	return cha_stat + _equip_sum(func(eq): return eq.bonus_cha)
+	return cha_stat
 
-## 本回合全部可用技能 = 職業技能 + 裝備授予技能 + 舊版 equipment_skills
+## 本回合可用技能只由職業與遠征狀態提供。
 func get_effective_skills() -> Array:
-	var all_skills: Array = skills.duplicate()
-	if inventory != null:
-		for eq in inventory.get_equipped_data():
-			for skill_id in eq.granted_skills:
-				var loaded = SkillDataCsvLoader.load_skill(skill_id)
-				if loaded != null:
-					all_skills.append(loaded)
-	all_skills += equipment_skills
-	return all_skills
+	return skills.duplicate()
 
 func get_display_name() -> String:
 	return GameText.text(unit_name_key, unit_name)
@@ -132,13 +123,3 @@ func get_visual_data() -> UnitVisualData:
 	if key == "":
 		return null
 	return UnitVisualDataLoader.find_visual(key)
-
-# ── 私有輔助 ──────────────────────────────────────────────────
-
-func _equip_sum(getter: Callable) -> int:
-	if inventory == null:
-		return 0
-	var total := 0
-	for eq in inventory.get_equipped_data():
-		total += getter.call(eq)
-	return total

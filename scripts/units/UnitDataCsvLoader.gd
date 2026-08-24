@@ -29,6 +29,7 @@ static func load_units(csv_path: String) -> Dictionary:
 			continue
 
 		var d := UnitData.new()
+		d.unit_id = id
 		d.unit_name_key = _value_by_name(header, row, "unit_name_key")
 		d.unit_name = _value_by_name(header, row, "fallback_unit_name")
 		d.visual_id = _value_by_name(header, row, "visual_id")
@@ -56,6 +57,10 @@ static func load_units(csv_path: String) -> Dictionary:
 		d.enemy_family = _value_by_name(header, row, "enemy_family")
 		d.core_question_rel = _value_by_name(header, row, "core_question_rel")
 		d.level_band = _value_by_name(header, row, "level_band")
+		d.ai_config_id = _value_by_name(header, row, "ai_config_id")
+		if d.ai_config_id.is_empty() and d.team == 1:
+			d.ai_config_id = id
+		d.ai_config = EnemyAIUnitConfigCatalog.load_config(d.ai_config_id)
 		d.ai_behavior_tag = _value_by_name(header, row, "ai_behavior_tag")
 		d.ai_profile_id = _value_by_name(header, row, "ai_profile_id")
 		d.ai_modifier_ids = _parse_string_list(_value_by_name(header, row, "ai_modifier_ids"))
@@ -103,7 +108,14 @@ static func _load_units_from_tres_directory() -> Dictionary:
 		if data == null or not (data is UnitData):
 			continue
 
-		result[id] = (data as UnitData).duplicate(true)
+		var unit_data := (data as UnitData).duplicate(true) as UnitData
+		if unit_data.unit_id.is_empty():
+			unit_data.unit_id = id
+		if unit_data.ai_config == null:
+			if unit_data.ai_config_id.is_empty() and unit_data.team == 1:
+				unit_data.ai_config_id = id
+			unit_data.ai_config = EnemyAIUnitConfigCatalog.load_config(unit_data.ai_config_id)
+		result[id] = unit_data
 
 	dir.list_dir_end()
 	return result

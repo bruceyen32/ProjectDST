@@ -1,12 +1,15 @@
-[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EnemyAIProfile" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/ai/EnemyAIProfile.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/protect_ally.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/ai/modifiers/reserve_ap_for_skill.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
 profile_id = "support_summon"
 display_name = "Support and Summon"
 description = "Preserve resources, protect key allies and prefer support actions."
+is_protection_target = true
 utility_weights = {"damage": 0.4, "kill": 1.0, "position": 0.8, "survival": 1.2, "teamwork": 1.8, "skill": 1.6}
-default_modifier_ids = ["protect_ally", "reserve_ap_for_skill"]
+default_modifiers = [ExtResource("2"), ExtResource("3")]
 movement_candidate_limit = 8

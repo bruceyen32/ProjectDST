@@ -8,6 +8,7 @@ class_name HealModule
 extends SkillEffectModule
 
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 const GameText = preload("res://scripts/localization/GameText.gd")
 
 # ── 治療數值 ──────────────────────────────────────────────────
@@ -68,7 +69,9 @@ func execute(context: SkillExecutionContext) -> bool:
 	for target in targets:
 		if target == null or not is_instance_valid(target) or not target.is_alive:
 			continue
-		target.heal(heal_amount)
+		var final_heal := maxi(1, int(ceil(float(heal_amount) * (1.0 + float(BattlePassiveSystem.get_heal_bonus_percent(context.manager, context.caster)) / 100.0))))
+		target.heal(final_heal)
+		BattlePassiveSystem.apply_tidal_shelter(context.manager, target)
 		affected_cells.append(target.grid_pos)
 
 		# ── 套用 Guard ──────────────────────────────────────

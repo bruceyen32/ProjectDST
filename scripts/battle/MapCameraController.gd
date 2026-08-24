@@ -12,6 +12,11 @@ signal follow_cancelled_by_manual
 @export var edge_margin: int = 18
 @export var edge_scroll_speed: float = 700.0
 @export var drag_pan_enabled: bool = true
+@export var pan_limit_padding: Vector2 = Vector2(180.0, 150.0)
+@export var bottom_ui_pan_padding: float = 320.0
+@export_range(0.5, 2.0, 0.05) var min_zoom: float = 0.75
+@export_range(1.0, 4.0, 0.05) var max_zoom: float = 2.50
+@export_range(0.01, 0.5, 0.01) var zoom_step: float = 0.12
 
 var _grid = null
 var _is_dragging: bool = false
@@ -31,6 +36,15 @@ func set_grid_ref(g) -> void:
 	refresh_limits()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_set_zoom_level(zoom.x * (1.0 + zoom_step))
+			get_viewport().set_input_as_handled()
+			return
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_set_zoom_level(zoom.x / (1.0 + zoom_step))
+			get_viewport().set_input_as_handled()
+			return
 	if not drag_pan_enabled:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
@@ -96,10 +110,10 @@ func _refresh_limits_iso() -> void:
 
 	var pad_x = float(_grid.tile_width) if "tile_width" in _grid else 64.0
 	var pad_y = float(_grid.tile_height) if "tile_height" in _grid else 64.0
-	limit_left = int(min_x - pad_x)
-	limit_right = int(max_x + pad_x)
-	limit_top = int(min_y - pad_y)
-	limit_bottom = int(max_y + pad_y)
+	limit_left = int(min_x - pad_x - pan_limit_padding.x)
+	limit_right = int(max_x + pad_x + pan_limit_padding.x)
+	limit_top = int(min_y - pad_y - pan_limit_padding.y)
+	limit_bottom = int(max_y + pad_y + pan_limit_padding.y + bottom_ui_pan_padding)
 
 func _refresh_limits_hex() -> void:
 	var hexes = _grid.get_all_hexes()
@@ -119,10 +133,10 @@ func _refresh_limits_hex() -> void:
 
 	var hs = _grid.hex_size if "hex_size" in _grid else 20.0
 	var pad = hs * 3.0
-	limit_left = int(min_x - pad)
-	limit_right = int(max_x + pad)
-	limit_top = int(min_y - pad)
-	limit_bottom = int(max_y + pad)
+	limit_left = int(min_x - pad - pan_limit_padding.x)
+	limit_right = int(max_x + pad + pan_limit_padding.x)
+	limit_top = int(min_y - pad - pan_limit_padding.y)
+	limit_bottom = int(max_y + pad + pan_limit_padding.y + bottom_ui_pan_padding)
 
 func _apply_edge_scroll(delta: float) -> void:
 	var viewport_rect = get_viewport_rect()
@@ -171,5 +185,17 @@ func _cancel_follow_by_manual() -> void:
 
 func _clamp_position_to_limits() -> void:
 	var vp_half := get_viewport_rect().size * 0.5 / zoom
-	position.x = clampf(position.x, limit_left + vp_half.x, limit_right - vp_half.x)
-	position.y = clampf(position.y, limit_top + vp_half.y, limit_bottom - vp_half.y)
+	var min_x := float(limit_left) + vp_half.x
+	var max_x := float(limit_right) - vp_half.x
+	var min_y := float(limit_top) + vp_half.y
+	var max_y := float(limit_bottom) - vp_half.y
+	position.x = (min_x + max_x) * 0.5 if min_x > max_x else clampf(position.x, min_x, max_x)
+	position.y = (min_y + max_y) * 0.5 if min_y > max_y else clampf(position.y, min_y, max_y)
+
+func _set_zoom_level(next_zoom: float) -> void:
+	var clamped_zoom := clampf(next_zoom, min_zoom, max_zoom)
+	if is_equal_approx(zoom.x, clamped_zoom):
+		return
+	_cancel_follow_by_manual()
+	zoom = Vector2.ONE * clamped_zoom
+	_clamp_position_to_limits()

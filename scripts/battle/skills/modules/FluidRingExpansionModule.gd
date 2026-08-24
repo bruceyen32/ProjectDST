@@ -29,7 +29,10 @@ func execute(context: SkillExecutionContext) -> bool:
 				continue
 			expansion_cells.append(neighbor)
 	for cell in expansion_cells:
-		grid.set_cell_surface(cell, source_surface, false, _source_duration(grid, context.target_cell), _source_restore_surface(grid, context.target_cell))
+		var duration := _source_duration(grid, context.target_cell)
+		if context.manager._count_team_passive("passive_surface_tide") > 0 and duration > 0:
+			duration = mini(3, duration + 1)
+		grid.set_cell_surface(cell, source_surface, false, duration, _source_restore_surface(grid, context.target_cell))
 	if not expansion_cells.is_empty():
 		grid.draw_base_map()
 		context.emit_skill_used(expansion_cells)

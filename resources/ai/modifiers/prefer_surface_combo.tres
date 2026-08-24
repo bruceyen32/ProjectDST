@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MetricWeightModifier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/ai/MetricWeightModifier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+modifier_id = "prefer_surface_combo"
+description = "Prefer actions that create or exploit surface combinations."
+metric_key = "surface_combo"
+metric_weight = 2.0
