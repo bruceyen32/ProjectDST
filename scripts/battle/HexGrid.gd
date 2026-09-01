@@ -2,6 +2,9 @@ class_name HexGrid
 extends Node2D
 
 const TerrainVisualDataLoader = preload("res://scripts/battle/TerrainVisualDataLoader.gd")
+const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
+
+signal projection_rotated(steps: int)
 
 @onready var tile_container: Node2D = $TileContainer
 @onready var highlight_layer: Node2D = $HighlightLayer
@@ -58,6 +61,12 @@ static func _hex_facing_to_screen(hex_dir: Vector2i, hex_size_val: float) -> Vec
 		hex_size_val * (HALF_SQRT3 * float(hex_dir.x) + SQRT3 * float(hex_dir.y)) * ISO_SQUISH
 	)
 
+static func rotate_axial(hex: Vector2i, steps: int) -> Vector2i:
+	var result := hex
+	for _i in range(posmod(steps, 6)):
+		result = Vector2i(-result.y, result.x + result.y)
+	return result
+
 var terrain_height: Dictionary = {}
 var terrain_variant_map: Dictionary = {}
 var obstacle_cells: Dictionary = {}
@@ -73,6 +82,7 @@ var spawned_walls: Dictionary = {}
 var object_map: Dictionary = {}
 var EventBus = null
 var obstacle_layer: Node2D = null
+var projection_rotation_steps: int = 0
 
 var _hovered_cell: Vector2i = Vector2i(-999, -999)
 var _highlight_polys: Array = []
@@ -145,20 +155,83 @@ func _ready() -> void:
 			EventBus.cell_hovered.connect(_on_cell_hovered)
 
 func hex_to_world(hex: Vector2i) -> Vector2:
-	var x = hex_size * 1.5 * hex.x
-	var base_y = hex_size * (HALF_SQRT3 * hex.x + SQRT3 * hex.y)
+	var projected_hex := rotate_axial(hex, projection_rotation_steps)
+	var x = hex_size * 1.5 * projected_hex.x
+	var base_y = hex_size * (HALF_SQRT3 * projected_hex.x + SQRT3 * projected_hex.y)
 	var y = base_y * ISO_SQUISH - get_hex_height(hex) * elevation_step
 	return Vector2(x, y)
 
 func world_to_hex(world: Vector2) -> Vector2i:
-	var best: Vector2i = Vector2i.ZERO
-	var best_dist := INF
+	var nearest: Vector2i = Vector2i.ZERO
+	var nearest_dist := INF
+	var containing: Vector2i = Vector2i.ZERO
+	var containing_found := false
+	var containing_z := -2147483648
+	var containing_dist := INF
 	for hex in get_all_hexes():
-		var d = hex_to_world(hex).distance_squared_to(world)
-		if d < best_dist:
-			best_dist = d
-			best = hex
-	return best
+		var center := hex_to_world(hex)
+		var distance := center.distance_squared_to(world)
+		if distance < nearest_dist:
+			nearest_dist = distance
+			nearest = hex
+		if not Geometry2D.is_point_in_polygon(world, get_hex_vertices(center)):
+			continue
+		var depth := _z_tile(hex, get_hex_height(hex))
+		if not containing_found or depth > containing_z or (depth == containing_z and distance < containing_dist):
+			containing_found = true
+			containing = hex
+			containing_z = depth
+			containing_dist = distance
+	return containing if containing_found else nearest
+
+func rotate_projection(direction: int) -> void:
+	if direction == 0:
+		return
+	projection_rotation_steps = posmod(projection_rotation_steps + signi(direction), 6)
+	GridDepthScript.current_hex_projection_steps = projection_rotation_steps
+	draw_base_map()
+	_reproject_overlay_nodes()
+	_reproject_units()
+	projection_rotated.emit(projection_rotation_steps)
+
+func refresh_hover_projection(world: Vector2) -> void:
+	if _hovered_cell == Vector2i(-999, -999):
+		return
+	_on_cell_hovered(world_to_hex(world))
+
+func _reproject_overlay_nodes() -> void:
+	for poly in _highlight_polys:
+		if not is_instance_valid(poly) or not poly.has_meta("projection_cell"):
+			continue
+		var cell: Vector2i = poly.get_meta("projection_cell")
+		poly.polygon = get_hex_polygon(cell)
+		poly.z_index = _z_tile(cell, get_hex_height(cell)) + 5
+	for line in _cursor_polys:
+		if not is_instance_valid(line) or not line.has_meta("projection_cell"):
+			continue
+		var cell: Vector2i = line.get_meta("projection_cell")
+		line.points = get_hex_polygon(cell)
+		line.z_index = _z_tile(cell, get_hex_height(cell)) + 1
+	if _move_path_line != null and is_instance_valid(_move_path_line) and _move_path_line.has_meta("projection_cells"):
+		var cells: Array = _move_path_line.get_meta("projection_cells")
+		var points := PackedVector2Array()
+		var max_z := 0
+		for cell_variant in cells:
+			var cell: Vector2i = cell_variant
+			points.append(hex_to_world(cell))
+			max_z = maxi(max_z, _z_tile(cell, get_hex_height(cell)))
+		_move_path_line.points = points
+		_move_path_line.z_index = max_z + 10
+
+func _reproject_units() -> void:
+	for cell_variant in unit_on_cell.keys():
+		var cell: Vector2i = cell_variant
+		var unit = unit_on_cell.get(cell)
+		if unit == null or not is_instance_valid(unit):
+			continue
+		unit.position = hex_to_world(cell)
+		if unit.has_method("refresh_hex_projection"):
+			unit.refresh_hex_projection(projection_rotation_steps)
 
 func get_hex_vertices(center: Vector2) -> PackedVector2Array:
 	var verts: PackedVector2Array = []
@@ -310,15 +383,16 @@ func _draw_height_faces() -> void:
 
 		for i in range(6):
 			var n = hex + DIRS[i]
+			var edge_idx := posmod(i + projection_rotation_steps, 6)
 			if not is_valid_hex(n):
-				_draw_perimeter_wall(hex, h, verts, i)
+				_draw_perimeter_wall(hex, h, verts, edge_idx)
 				continue
 			var nh = get_hex_height(n)
 			if h <= nh:
 				continue
 
-			var p1 = verts[i]
-			var p2 = verts[(i + 1) % 6]
+			var p1 = verts[edge_idx]
+			var p2 = verts[(edge_idx + 1) % 6]
 			var depth = float(h - nh) * elevation_step
 			var wall_quad = PackedVector2Array([
 				p1, p2,
@@ -536,7 +610,8 @@ func get_reachable_cells(origin: Vector2i, max_cost: int, ignore_unit = null, al
 	return reachable
 
 func _z_tile(hex: Vector2i, h: int) -> int:
-	var base_y = hex_size * (HALF_SQRT3 * hex.x + SQRT3 * hex.y) * ISO_SQUISH
+	var projected_hex := rotate_axial(hex, projection_rotation_steps)
+	var base_y = hex_size * (HALF_SQRT3 * projected_hex.x + SQRT3 * projected_hex.y) * ISO_SQUISH
 	return roundi(base_y) + h * elevation_step
 
 func _z_face(hex: Vector2i, h: int) -> int:
@@ -554,6 +629,7 @@ func highlight_hexes(hexes: Array, color: Color) -> void:
 		poly.polygon = verts
 		poly.color = color
 		poly.z_index = _z_tile(hex, get_hex_height(hex)) + 5
+		poly.set_meta("projection_cell", hex)
 		highlight_layer.add_child(poly)
 		_highlight_polys.append(poly)
 
@@ -593,6 +669,7 @@ func draw_path_preview(cells: Array) -> void:
 	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	line.end_cap_mode = Line2D.LINE_CAP_ROUND
 	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	line.set_meta("projection_cells", cells.duplicate())
 	highlight_layer.add_child(line)
 	_move_path_line = line
 
@@ -882,6 +959,7 @@ func append_highlight_hexes(hexes: Array, color: Color) -> void:
 		poly.polygon = verts
 		poly.color = color
 		poly.z_index = _z_tile(hex, get_hex_height(hex)) + 5
+		poly.set_meta("projection_cell", hex)
 		highlight_layer.add_child(poly)
 		_highlight_polys.append(poly)
 
@@ -898,6 +976,7 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 	line.default_color = Color.WHITE
 	line.z_as_relative = false
 	line.z_index = _z_tile(cell, get_hex_height(cell)) + 1
+	line.set_meta("projection_cell", cell)
 	highlight_layer.add_child(line)
 	_cursor_polys.append(line)
 

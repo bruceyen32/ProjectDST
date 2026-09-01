@@ -20,6 +20,8 @@ const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
 const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 const BattlePreviewUI = preload("res://scripts/battle/BattlePreviewUI.gd")
 const CleanseSupportModule = preload("res://scripts/battle/skills/modules/CleanseSupportModule.gd")
+const BATTLE_UNIT_SCENE = preload("res://scenes/units/BattleUnit.tscn")
+const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
 
 # ── 狀態機列舉 ────────────────────────────────────────────────
 enum BattleState {
@@ -53,6 +55,9 @@ var round_number: int = 0
 var _round_started_units: Dictionary = {}
 var _round_delayed_units: Dictionary = {}
 var _turn_entry_ap_by_unit: Dictionary = {}
+## Recently defeated undead can be restored only by an allied revival skill.
+## Entries expire after one full round, so a corpse is a tactical window, not a loop.
+var _revivable_undead_corpses: Array[Dictionary] = []
 
 var selected_unit = null
 var pending_skill = null      # 待選擇目標的技能（SkillData）
@@ -1137,6 +1142,7 @@ func _apply_surface_on_enter_effects(unit, stop_on_ap_depleted: bool = false) ->
 # ═══════════════════════════════════════════════════════════════
 
 func _on_unit_died(unit) -> void:
+	_record_revivable_undead_corpse(unit)
 	StealthSystem.clear_unit(self, unit)
 	StatusSystem.clear_unit_statuses(self, unit)
 	var dead_index = turn_order.find(unit)
@@ -1161,6 +1167,61 @@ func _on_unit_died(unit) -> void:
 	elif not enemies_alive and not skill_test_mode:
 		_enter_state(BattleState.BATTLE_END)
 		EventBus.battle_ended.emit("player")
+
+func _record_revivable_undead_corpse(unit) -> void:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return
+	if String(unit.data.creature_type) != "undead":
+		return
+	_revivable_undead_corpses.append({
+		"cell": unit.grid_pos,
+		"team": int(unit.data.team),
+		"data": unit.data.duplicate(true),
+		"expires_round": round_number + 1,
+	})
+
+func get_revivable_undead_cells(team: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var grid = _grid()
+	for corpse in _revivable_undead_corpses:
+		if int(corpse.get("team", -1)) != team or int(corpse.get("expires_round", -1)) < round_number:
+			continue
+		var cell: Vector2i = corpse.get("cell", Vector2i.ZERO)
+		if grid.is_valid_cell(cell) and grid.get_unit_on_cell(cell) == null:
+			cells.append(cell)
+	return cells
+
+func revive_undead_at(caster, cell: Vector2i, health_fraction: float = 0.5) -> bool:
+	if caster == null or not is_instance_valid(caster) or caster.data == null:
+		return false
+	var grid = _grid()
+	for index in range(_revivable_undead_corpses.size() - 1, -1, -1):
+		var corpse: Dictionary = _revivable_undead_corpses[index]
+		if corpse.get("cell", Vector2i.ZERO) != cell or int(corpse.get("team", -1)) != int(caster.data.team):
+			continue
+		if int(corpse.get("expires_round", -1)) < round_number or grid.get_unit_on_cell(cell) != null:
+			return false
+		var revived = BATTLE_UNIT_SCENE.instantiate()
+		revived.data = corpse.get("data")
+		revived.grid_pos = cell
+		revived.elevation_level = grid.get_cell_height(cell)
+		revived.hex_mode = hex_grid != null
+		revived.position = grid.cell_to_world(cell)
+		units_layer.add_child(revived)
+		revived.z_as_relative = false
+		if revived.hex_mode:
+			revived.z_index = GridDepthScript.hex_unit(cell, revived.elevation_level, GridDepthScript.current_hex_size)
+		else:
+			revived.z_index = GridDepthScript.unit(cell, revived.elevation_level)
+		grid.set_unit_on_cell(cell, revived)
+		all_units.append(revived)
+		turn_order.append(revived)
+		revived.current_hp = maxi(1, int(round(float(revived.data.get_effective_max_hp()) * clampf(health_fraction, 0.1, 1.0))))
+		revived.heal(0)
+		revived.set_tactical_indicator(GameText.text("battle.status.revived", "Revived"), Color(0.72, 0.84, 1.0, 1.0))
+		_revivable_undead_corpses.remove_at(index)
+		return true
+	return false
 func _refresh_team_passives_from_run_state() -> void:
 	BattlePassiveSystem.refresh_team_passives_from_run_state(self)
 

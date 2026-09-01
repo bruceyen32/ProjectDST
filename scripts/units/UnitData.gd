@@ -56,6 +56,13 @@ enum AttackTrajectory {
 @export var enemy_family: String = ""     # 敵人家族（壓迫型/防禦型/控場型...）
 @export var core_question_rel: String = "" # 核心考題（REL-001 ~ REL-009）
 @export var level_band: String = ""       # 出現段位（early/mid/late）
+@export_subgroup("Combat Identity")
+@export var creature_type: String = ""    # humanoid/animal/mechanical/elemental/undead/spirit/flora
+@export var combat_role: String = ""      # pressure/guardian/skirmisher/controller/support/execution/core
+@export var environment_profile: String = "none"
+@export var threat_tier: String = ""      # minion/standard/elite/boss
+@export var enemy_trait_profile_id: String = ""
+@export var enemy_trait_profile: EnemyTraitProfile = null
 @export_subgroup("AI Configuration")
 @export var ai_config_id: String = ""     # 對應 EnemyAIUnitConfigCatalog；CSV 載入時解析
 @export var ai_config: EnemyAIUnitConfig = null # Inspector 可直接指定，優先於下列舊欄位

@@ -104,6 +104,7 @@ func execute(context: SkillExecutionContext) -> bool:
 			context.manager, context.caster, target, dmg, has_displacement, Color.WHITE, context.skill
 		)
 		var displaced_target = hit_result.get("final_target", target)
+		_apply_mechanical_overload(context, displaced_target)
 
 		# ── 擊退 ────────────────────────────────────────────
 		if has_displacement and is_instance_valid(displaced_target) and displaced_target.is_alive:
@@ -151,3 +152,16 @@ func _resolve_surface_when_hit(context: SkillExecutionContext) -> String:
 		if not skill_surface.is_empty():
 			return skill_surface
 	return ""
+
+## Lightning is deliberately useful against mechanical enemies without becoming
+## a hard gate: it costs their next turn one AP, while movement, LoS and focus
+## fire remain valid answers for parties that did not bring lightning.
+func _apply_mechanical_overload(context: SkillExecutionContext, target) -> void:
+	if target == null or not is_instance_valid(target) or target.data == null:
+		return
+	if context.skill == null or int(context.skill.damage_type) != SkillData.DamageType.LIGHTNING:
+		return
+	if String(target.data.creature_type) != "mechanical":
+		return
+	context.manager.apply_ap_max_penalty(target, 1, 1)
+	target.show_status_text(GameText.text("battle.status.overload", "Overload"), Color(0.72, 0.8, 1.0, 1.0))

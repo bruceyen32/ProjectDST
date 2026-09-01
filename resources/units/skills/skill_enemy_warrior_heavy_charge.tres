@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ChargePushModule.gd" id="3"]
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("2")
+module_id = "enemy_heavy_charge_damage"
+auto_knockback = false
+
+[sub_resource type="Resource" id="ChargePush"]
+script = ExtResource("3")
+module_id = "enemy_heavy_charge"
+max_up = 0
+max_down = 1
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.enemy_warrior_heavy_charge.name"
+description_key = "skill.enemy_warrior_heavy_charge.desc"
+effects = Array[Resource]([SubResource("Damage"), SubResource("ChargePush")])
+ap_cost = 2
+cooldown_turns = 2
+range = 3
+target_type = 0
+damage_type = 0
+base_damage = 6
+damage_multiplier = 0.4
+knockback_force = 2
+implementation_status = 0

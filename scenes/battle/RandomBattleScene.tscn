@@ -16,6 +16,7 @@ script = ExtResource("1_scene")
 script = ExtResource("8_camera")
 grid_path = NodePath("../BattleManager/HexGrid")
 zoom = Vector2(1.5, 1.5)
+projection_rotation_enabled = true
 
 [node name="GridInputHandler" type="Node2D" parent="."]
 script = ExtResource("4_input")

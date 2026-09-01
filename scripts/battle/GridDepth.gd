@@ -6,6 +6,13 @@ const SQRT3 := 1.7320508
 const ISO_SQUISH := 0.6
 
 static var current_hex_size: float = 20.0
+static var current_hex_projection_steps: int = 0
+
+static func _rotate_hex_for_projection(hex: Vector2i) -> Vector2i:
+	var result := hex
+	for _i in range(posmod(current_hex_projection_steps, 6)):
+		result = Vector2i(-result.y, result.x + result.y)
+	return result
 
 static func tile(cell: Vector2i, height: int) -> int:
 	return (cell.x + cell.y) * 4 - height * 2
@@ -39,7 +46,8 @@ static func object(cell: Vector2i, height: int) -> int:
 # ═══════════════════════════════════════════════════════════════
 
 static func hex_tile(hex: Vector2i, height: int, hex_size: float) -> int:
-	var base_y = hex_size * (HALF_SQRT3 * hex.x + SQRT3 * hex.y) * ISO_SQUISH
+	var projected_hex := _rotate_hex_for_projection(hex)
+	var base_y = hex_size * (HALF_SQRT3 * projected_hex.x + SQRT3 * projected_hex.y) * ISO_SQUISH
 	return roundi(base_y) + height * 14
 
 static func hex_cursor(hex: Vector2i, height: int, hex_size: float) -> int:

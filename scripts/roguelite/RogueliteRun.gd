@@ -404,6 +404,7 @@ func clear_recent_summary() -> void:
 	_recent_summary.clear()
 
 func get_tower_nodes() -> Array[Dictionary]:
+	_ensure_run_graph_has_forward_routes()
 	var completed := _completed_lookup()
 	var accessible := _accessible_lookup()
 	var selected_id := String(_run_state.get("selected_node_id", ""))
@@ -424,6 +425,8 @@ func get_tower_nodes() -> Array[Dictionary]:
 		if not detail_visible:
 			title = _build_obscured_node_title(node)
 			description = _build_obscured_node_description(node, node_type)
+		elif node_type in ["battle", "elite", "boss"]:
+			description = "%s\n\n%s" % [description, _build_node_encounter_intel(node)]
 		rows.append({
 			"id": node_id,
 			"type": node_type,
@@ -439,6 +442,7 @@ func get_tower_nodes() -> Array[Dictionary]:
 	return rows
 
 func get_tower_edges() -> Array[Dictionary]:
+	_ensure_run_graph_has_forward_routes()
 	var result: Array[Dictionary] = []
 	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
@@ -479,6 +483,8 @@ func get_selected_tower_node() -> Dictionary:
 	if not detail_visible:
 		title = _build_obscured_node_title(node)
 		description = _build_obscured_node_description(node, node_type)
+	elif node_type in ["battle", "elite", "boss"]:
+		description = "%s\n\n%s" % [description, _build_node_encounter_intel(node)]
 	return {
 		"id": selected_id,
 		"title": title,
@@ -814,7 +820,7 @@ func _build_random_map_payload(node: Dictionary, profile: Dictionary) -> Diction
 	var gen = RandomMapGeneratorScript.new()
 	gen.hex_mode = true
 	_apply_battle_difficulty_to_generator(gen, rule)
-	_configure_roguelite_map_terrain(gen, node)
+	_configure_roguelite_map_terrain(gen, node, profile)
 	gen.player_unit_ids = get_party_unit_ids()
 	gen.enemy_unit_ids = _to_string_array(profile.get("enemy_unit_ids", []))
 	var config = gen.generate()
@@ -878,7 +884,7 @@ func _apply_battle_difficulty_to_generator(gen, rule: Dictionary) -> void:
 
 ## Tower maps present one terrain problem at a time: the base terrain is themed
 ## for the current segment, and any random surface is one connected material.
-func _configure_roguelite_map_terrain(gen, node: Dictionary) -> void:
+func _configure_roguelite_map_terrain(gen, node: Dictionary, profile: Dictionary = {}) -> void:
 	var theme_id := String(node.get("theme_id", "")).strip_edges().to_lower()
 	match theme_id:
 		"sunken_marsh":
@@ -890,13 +896,39 @@ func _configure_roguelite_map_terrain(gen, node: Dictionary) -> void:
 		_:
 			gen.terrain_theme = "plains"
 
-	# Do not scatter one-cell patches through the encounter space.
-	gen.cluster_strength = maxf(gen.cluster_strength, 0.8)
-	if gen.allowed_surfaces.size() <= 1:
-		return
-	var selected_surface: String = String(gen.allowed_surfaces[_rng.randi_range(0, gen.allowed_surfaces.size() - 1)])
-	var single_surface: Array[String] = [selected_surface]
-	gen.allowed_surfaces = single_surface
+	# An encounter declares one guaranteed battlefield question.  This replaces
+	# the previous random pick from several unrelated surface materials.
+	var primary_surface := String(profile.get("primary_surface", "")).strip_edges()
+	if not primary_surface.is_empty():
+		var guaranteed_surfaces: Array[String] = [primary_surface]
+		gen.allowed_surfaces = guaranteed_surfaces
+	gen.cluster_strength = maxf(gen.cluster_strength, 0.82)
+	var contract := String(profile.get("terrain_contract", "")).strip_edges().to_lower()
+	match contract:
+		"water_network":
+			gen.surface_coverage = maxf(gen.surface_coverage, 0.32)
+			gen.cluster_strength = maxf(gen.cluster_strength, 0.95)
+		"electrified_grid":
+			gen.surface_coverage = maxf(gen.surface_coverage, 0.28)
+			gen.cluster_strength = maxf(gen.cluster_strength, 0.9)
+		"fire_lane":
+			gen.surface_coverage = maxf(gen.surface_coverage, 0.25)
+			gen.cluster_strength = maxf(gen.cluster_strength, 0.86)
+		"frostbreak":
+			gen.surface_coverage = maxf(gen.surface_coverage, 0.24)
+			gen.cluster_strength = maxf(gen.cluster_strength, 0.84)
+			gen.max_elevation = maxi(gen.max_elevation, 3)
+		"mud_grove", "graveyard":
+			gen.surface_coverage = maxf(gen.surface_coverage, 0.27)
+			gen.cluster_strength = maxf(gen.cluster_strength, 0.88)
+		"high_ground":
+			gen.max_elevation = maxi(gen.max_elevation, 3)
+		"edge_execution":
+			gen.max_elevation = maxi(gen.max_elevation, 3)
+			gen.cliffiness = maxf(gen.cliffiness, 0.7)
+		"choke_hold":
+			gen.allow_obstacles = true
+			gen.obstacle_density = maxf(gen.obstacle_density, 0.12)
 
 func _serialize_level_tiles(level_config) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -1770,6 +1802,17 @@ func _build_obscured_node_description(node: Dictionary, node_type: String) -> St
 		outgoing,
 	]
 
+func _build_node_encounter_intel(node: Dictionary) -> String:
+	var type_tags := ", ".join(_to_string_array(node.get("enemy_type_tags", [])))
+	var threat := String(node.get("threat_summary", "")).strip_edges()
+	var surface := String(node.get("primary_surface", "")).strip_edges()
+	return "\n".join([
+		GameText.text("roguelite.tower.intel_header", "Encounter Intel"),
+		GameText.text("roguelite.tower.intel_types", "Enemy types: %s") % (type_tags if not type_tags.is_empty() else "-"),
+		GameText.text("roguelite.tower.intel_threat", "Threat: %s") % (threat if not threat.is_empty() else "-"),
+		GameText.text("roguelite.tower.intel_surface", "Terrain sign: %s") % (surface if not surface.is_empty() else "-"),
+	])
+
 func _find_node(node_id: String) -> Dictionary:
 	for raw_node in _get_active_nodes():
 		if typeof(raw_node) != TYPE_DICTIONARY:
@@ -2258,8 +2301,11 @@ func _build_run_nodes() -> void:
 					node_count = clampi(prev_node_ids.size(), lane_min, lane_max)
 					if _rng.randi_range(1, 100) <= widen_chance and node_count < lane_max:
 						node_count += 1
-					if _rng.randi_range(1, 100) > split_chance and node_count > lane_min:
-						node_count -= 1
+				if _rng.randi_range(1, 100) > split_chance and node_count > lane_min:
+					node_count -= 1
+				# A forward-only route cannot discard a branch before a merge node.
+				# Keep at least one child for every node on the previous floor.
+				node_count = maxi(node_count, prev_node_ids.size())
 				if step >= segment_len - 2:
 					node_count = clampi(node_count, 2, lane_max)
 
@@ -2270,7 +2316,7 @@ func _build_run_nodes() -> void:
 				var node_id := "f%02d_%s_%s_%d" % [floor, node_type, theme_id, lane]
 				var battle_profile_id := ""
 				if node_type in ["battle", "elite", "boss"]:
-					battle_profile_id = _pick_profile_for_theme(theme_id, node_role)
+					battle_profile_id = _pick_profile_for_theme(theme_id, node_role, floor)
 					if node_type == "boss":
 						var theme_boss_profile := String(theme_row.get("boss_profile_id", "")).strip_edges()
 						if theme_boss_profile != "":
@@ -2331,6 +2377,10 @@ func _build_run_nodes() -> void:
 				}
 				if battle_profile_id != "":
 					node["battle_profile_id"] = battle_profile_id
+					var encounter_profile: Dictionary = (_mode_data.get("battle_profiles", {}) as Dictionary).get(battle_profile_id, {}) as Dictionary
+					node["enemy_type_tags"] = _to_string_array(encounter_profile.get("enemy_type_tags", []))
+					node["threat_summary"] = String(encounter_profile.get("threat_summary", ""))
+					node["primary_surface"] = String(encounter_profile.get("primary_surface", ""))
 				nodes.append(node)
 
 				for prev_id in prev_ids:
@@ -2350,8 +2400,174 @@ func _build_run_nodes() -> void:
 			prev_node_ids = current_node_ids
 			floor += 1
 
-	_run_state["run_nodes"] = nodes
+	_run_state["run_nodes"] = _repair_run_graph_connections(nodes, entry_id)
 	_run_state["run_theme_ids"] = run_theme_ids
+
+func _ensure_run_graph_has_forward_routes() -> void:
+	var raw_nodes: Variant = _run_state.get("run_nodes", [])
+	if typeof(raw_nodes) != TYPE_ARRAY or (raw_nodes as Array).is_empty():
+		return
+	var entry_id := String(_mode_data.get("entry_node", "entry"))
+	_run_state["run_nodes"] = _repair_run_graph_connections(raw_nodes as Array, entry_id)
+	_rebuild_accessible_nodes()
+
+func _repair_run_graph_connections(raw_nodes: Array, entry_id: String) -> Array:
+	# The tower renderer draws from `next`, while progression reads `prev`.
+	# Rebuild both directions from one canonical graph so a generated node cannot
+	# become visually disconnected when an incremental link update is missed.
+	var nodes_by_id: Dictionary = {}
+	var node_order: Array[String] = []
+	for raw_node in raw_nodes:
+		if typeof(raw_node) != TYPE_DICTIONARY:
+			continue
+		var node: Dictionary = (raw_node as Dictionary).duplicate(true)
+		var node_id := String(node.get("id", "")).strip_edges()
+		if node_id == "" or nodes_by_id.has(node_id):
+			continue
+		node["prev"] = _to_string_array(node.get("prev", []))
+		node["next"] = []
+		nodes_by_id[node_id] = node
+		node_order.append(node_id)
+
+	if not nodes_by_id.has(entry_id):
+		return raw_nodes
+
+	for node_id in node_order:
+		if node_id == entry_id:
+			continue
+		var node: Dictionary = nodes_by_id[node_id]
+		var parents: Array[String] = []
+		for parent_id in _to_string_array(node.get("prev", [])):
+			if parent_id != node_id and nodes_by_id.has(parent_id) and not parents.has(parent_id):
+				parents.append(parent_id)
+		if parents.is_empty():
+			var fallback_parent := _pick_run_graph_parent(node, nodes_by_id, entry_id)
+			if fallback_parent != "":
+				parents.append(fallback_parent)
+		node["prev"] = parents
+		nodes_by_id[node_id] = node
+
+	_rebuild_run_graph_next_links(nodes_by_id, node_order, entry_id)
+	_repair_run_graph_forward_exits(nodes_by_id, node_order)
+	_rebuild_run_graph_next_links(nodes_by_id, node_order, entry_id)
+	var reachable := _collect_reachable_run_nodes(nodes_by_id, entry_id)
+	for node_id in node_order:
+		if node_id == entry_id or reachable.has(node_id):
+			continue
+		var node: Dictionary = nodes_by_id[node_id]
+		var fallback_parent := _pick_run_graph_parent(node, nodes_by_id, entry_id, reachable)
+		if fallback_parent == "":
+			continue
+		var parents := _to_string_array(node.get("prev", []))
+		if not parents.has(fallback_parent):
+			parents.append(fallback_parent)
+			node["prev"] = parents
+			nodes_by_id[node_id] = node
+			_rebuild_run_graph_next_links(nodes_by_id, node_order, entry_id)
+			reachable = _collect_reachable_run_nodes(nodes_by_id, entry_id)
+
+	var repaired_nodes: Array[Dictionary] = []
+	for node_id in node_order:
+		repaired_nodes.append(nodes_by_id[node_id] as Dictionary)
+	return repaired_nodes
+
+func _repair_run_graph_forward_exits(nodes_by_id: Dictionary, node_order: Array[String]) -> void:
+	var last_floor := 0
+	for node_id in node_order:
+		last_floor = maxi(last_floor, int((nodes_by_id[node_id] as Dictionary).get("floor", 0)))
+	for node_id in node_order:
+		var node: Dictionary = nodes_by_id[node_id]
+		var node_floor := int(node.get("floor", 0))
+		if node_floor >= last_floor or not _to_string_array(node.get("next", [])).is_empty():
+			continue
+		var child_id := _pick_run_graph_child(node, nodes_by_id)
+		if child_id == "":
+			continue
+		var child: Dictionary = nodes_by_id[child_id]
+		var parents := _to_string_array(child.get("prev", []))
+		if not parents.has(node_id):
+			parents.append(node_id)
+			child["prev"] = parents
+			nodes_by_id[child_id] = child
+
+func _pick_run_graph_child(node: Dictionary, nodes_by_id: Dictionary) -> String:
+	var node_floor := int(node.get("floor", 0))
+	var node_x := int(node.get("x", 0))
+	var best_id := ""
+	var best_floor := 999999
+	var best_distance := 999999
+	for raw_id in nodes_by_id.keys():
+		var candidate_id := String(raw_id)
+		var candidate: Dictionary = nodes_by_id[candidate_id]
+		var candidate_floor := int(candidate.get("floor", 0))
+		if candidate_floor <= node_floor:
+			continue
+		var distance := absi(int(candidate.get("x", 0)) - node_x)
+		if candidate_floor < best_floor or (candidate_floor == best_floor and distance < best_distance):
+			best_id = candidate_id
+			best_floor = candidate_floor
+			best_distance = distance
+	return best_id
+
+func _pick_run_graph_parent(node: Dictionary, nodes_by_id: Dictionary, entry_id: String, allowed_ids: Dictionary = {}) -> String:
+	var node_floor := int(node.get("floor", 0))
+	var node_x := int(node.get("x", 0))
+	var best_id := ""
+	var best_floor := -1
+	var best_distance := 999999
+	for raw_id in nodes_by_id.keys():
+		var candidate_id := String(raw_id)
+		if candidate_id == String(node.get("id", "")):
+			continue
+		if not allowed_ids.is_empty() and not allowed_ids.has(candidate_id):
+			continue
+		var candidate: Dictionary = nodes_by_id[candidate_id]
+		var candidate_floor := int(candidate.get("floor", -1))
+		if candidate_floor >= node_floor:
+			continue
+		var distance := absi(int(candidate.get("x", 0)) - node_x)
+		if candidate_floor > best_floor or (candidate_floor == best_floor and distance < best_distance):
+			best_id = candidate_id
+			best_floor = candidate_floor
+			best_distance = distance
+	if best_id != "":
+		return best_id
+	return entry_id if nodes_by_id.has(entry_id) else ""
+
+func _rebuild_run_graph_next_links(nodes_by_id: Dictionary, node_order: Array[String], entry_id: String) -> void:
+	for node_id in node_order:
+		var node: Dictionary = nodes_by_id[node_id]
+		node["next"] = []
+		nodes_by_id[node_id] = node
+	for node_id in node_order:
+		if node_id == entry_id:
+			continue
+		var node: Dictionary = nodes_by_id[node_id]
+		for parent_id in _to_string_array(node.get("prev", [])):
+			if not nodes_by_id.has(parent_id):
+				continue
+			var parent: Dictionary = nodes_by_id[parent_id]
+			var next_ids := _to_string_array(parent.get("next", []))
+			if not next_ids.has(node_id):
+				next_ids.append(node_id)
+			parent["next"] = next_ids
+			nodes_by_id[parent_id] = parent
+
+func _collect_reachable_run_nodes(nodes_by_id: Dictionary, entry_id: String) -> Dictionary:
+	var reachable: Dictionary = {}
+	if not nodes_by_id.has(entry_id):
+		return reachable
+	var pending: Array[String] = [entry_id]
+	while not pending.is_empty():
+		var node_id: String = pending.pop_front()
+		if reachable.has(node_id) or not nodes_by_id.has(node_id):
+			continue
+		reachable[node_id] = true
+		var node: Dictionary = nodes_by_id[node_id]
+		for next_id in _to_string_array(node.get("next", [])):
+			if not reachable.has(next_id):
+				pending.append(next_id)
+	return reachable
 
 func _roll_segment_lengths(segment_count: int, segment_min: int, segment_max: int, target_total: int) -> Array[int]:
 	if segment_count <= 0:
@@ -2382,19 +2598,27 @@ func _select_run_theme_ids(segment_count: int) -> Array[String]:
 	if theme_ids.is_empty():
 		return []
 
-	var required_ids := _get_required_theme_ids_for_run()
 	var picked: Array[String] = []
-	for required in required_ids:
-		if picked.size() >= segment_count:
-			break
-		if theme_ids.has(required) and not picked.has(required):
-			picked.append(required)
-
-	while picked.size() < segment_count:
-		var candidate := theme_ids[_rng.randi_range(0, theme_ids.size() - 1)]
-		if picked.has(candidate) and theme_ids.size() > segment_count:
+	var required_ids := _get_required_theme_ids_for_run()
+	for segment_index in range(1, segment_count + 1):
+		var candidates: Array[String] = []
+		for theme_id in theme_ids:
+			if picked.has(theme_id):
+				continue
+			var row: Dictionary = catalog.get(theme_id, {}) as Dictionary
+			if segment_index < int(row.get("min_segment", 1)) or segment_index > int(row.get("max_segment", 99)):
+				continue
+			candidates.append(theme_id)
+		for required in required_ids:
+			if candidates.has(required):
+				picked.append(required)
+				candidates.clear()
+				break
+		if candidates.is_empty():
+			if picked.size() < segment_index:
+				return []
 			continue
-		picked.append(candidate)
+		picked.append(candidates[_rng.randi_range(0, candidates.size() - 1)])
 	return picked
 
 func _get_required_theme_ids_for_run() -> Array[String]:
@@ -2456,16 +2680,16 @@ func _build_default_node_rewards(node_type: String, floor: int) -> Dictionary:
 		_:
 			return {"supplies": 6}
 
-func _pick_profile_for_theme(theme_id: String, node_role: String) -> String:
+func _pick_profile_for_theme(theme_id: String, node_role: String, floor: int = 1) -> String:
 	var encounters: Dictionary = _mode_data.get("theme_encounters", {})
 	if encounters.has(theme_id):
 		var row: Dictionary = encounters[theme_id] as Dictionary
 		var role_profiles := _to_string_array(row.get(node_role, []))
 		if not role_profiles.is_empty():
-			return role_profiles[_rng.randi_range(0, role_profiles.size() - 1)]
+			return _pick_profile_for_floor(role_profiles, floor)
 		var battle_profiles := _to_string_array(row.get("battle", []))
 		if not battle_profiles.is_empty() and node_role in ["battle", "event", "supply"]:
-			return battle_profiles[_rng.randi_range(0, battle_profiles.size() - 1)]
+			return _pick_profile_for_floor(battle_profiles, floor)
 	match node_role:
 		"elite":
 			return "elite_guard"
@@ -2473,6 +2697,19 @@ func _pick_profile_for_theme(theme_id: String, node_role: String) -> String:
 			return "boss_gate"
 		_:
 			return "opening_skirmish"
+
+func _pick_profile_for_floor(profile_ids: Array[String], floor: int) -> String:
+	var profiles: Dictionary = _mode_data.get("battle_profiles", {})
+	var eligible: Array[String] = []
+	for profile_id in profile_ids:
+		var profile: Dictionary = profiles.get(profile_id, {}) as Dictionary
+		if profile.is_empty():
+			continue
+		if floor >= int(profile.get("min_floor", 1)) and floor <= int(profile.get("max_floor", 99)):
+			eligible.append(profile_id)
+	if eligible.is_empty():
+		return ""
+	return eligible[_rng.randi_range(0, eligible.size() - 1)]
 
 func _load_theme_arcs_csv(path: String) -> Dictionary:
 	var arcs: Dictionary = {}
@@ -2488,6 +2725,8 @@ func _load_theme_arcs_csv(path: String) -> Dictionary:
 			"boss_title_key": String(row.get("boss_title_key", "")).strip_edges(),
 			"boss_desc_key": String(row.get("boss_desc_key", "")).strip_edges(),
 			"soul_job_id": String(row.get("soul_job_id", "")).strip_edges().to_lower(),
+			"min_segment": _to_int_or_default(String(row.get("min_segment", "")), 1),
+			"max_segment": _to_int_or_default(String(row.get("max_segment", "")), 99),
 		}
 	return arcs
 
@@ -2569,7 +2808,13 @@ func _load_battle_profiles_csv(path: String) -> Dictionary:
 		profiles[profile_id] = {
 			"map_size": [width, height],
 			"difficulty_id": String(row.get("difficulty_id", "")).strip_edges(),
+			"min_floor": _to_int_or_default(String(row.get("min_floor", "")), 1),
+			"max_floor": _to_int_or_default(String(row.get("max_floor", "")), 99),
 			"enemy_unit_ids": _split_pipe_values(String(row.get("enemy_unit_ids", ""))),
+			"enemy_type_tags": _split_pipe_values(String(row.get("enemy_type_tags", ""))),
+			"threat_summary": String(row.get("threat_summary", "")).strip_edges(),
+			"primary_surface": String(row.get("primary_surface", "")).strip_edges(),
+			"terrain_contract": String(row.get("terrain_contract", "")).strip_edges(),
 			"note_key": String(row.get("note_key", "")).strip_edges(),
 		}
 	return profiles

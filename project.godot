@@ -20,6 +20,14 @@ config/icon="res://icon.svg"
 EventBus="res://scripts/autoload/EventBus.gd"
 RogueliteRun="res://scripts/roguelite/RogueliteRun.gd"
 
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+
 [gui]
 
 timers/tooltip_delay_sec=0.0

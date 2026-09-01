@@ -1,5 +1,6 @@
 ## MapCameraController.gd -- Camera2D panning/edge-scroll controller for large maps.
-## Supports keyboard pan, middle-mouse drag pan, and map-bounds clamping.
+## Supports keyboard pan, middle-mouse drag pan, zoom, grid projection rotation,
+## and map-bounds clamping.
 
 class_name MapCameraController
 extends Camera2D
@@ -8,15 +9,17 @@ signal follow_cancelled_by_manual
 
 @export var grid_path: NodePath
 @export var pan_speed: float = 900.0
-@export var edge_scroll_enabled: bool = true
+## Edge panning is disabled by default; use keyboard arrows or middle-mouse drag.
+@export var edge_scroll_enabled: bool = false
 @export var edge_margin: int = 18
 @export var edge_scroll_speed: float = 700.0
 @export var drag_pan_enabled: bool = true
-@export var pan_limit_padding: Vector2 = Vector2(180.0, 150.0)
-@export var bottom_ui_pan_padding: float = 320.0
+@export var pan_limit_padding: Vector2 = Vector2(320.0, 320.0)
+@export var bottom_ui_pan_padding: float = 160.0
 @export_range(0.5, 2.0, 0.05) var min_zoom: float = 0.75
 @export_range(1.0, 4.0, 0.05) var max_zoom: float = 2.50
 @export_range(0.01, 0.5, 0.01) var zoom_step: float = 0.12
+@export var projection_rotation_enabled: bool = false
 
 var _grid = null
 var _is_dragging: bool = false
@@ -24,6 +27,7 @@ var _follow_target: Node2D = null
 var _follow_enabled: bool = false
 
 func _ready() -> void:
+	ignore_rotation = true
 	make_current()
 	_setup_grid_ref()
 	refresh_limits()
@@ -36,6 +40,17 @@ func set_grid_ref(g) -> void:
 	refresh_limits()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if projection_rotation_enabled and event is InputEventKey and event.pressed and not event.echo:
+		var key_event := event as InputEventKey
+		var key := key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
+		if key == KEY_Q:
+			_rotate_grid_projection(-1)
+			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_E:
+			_rotate_grid_projection(1)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_set_zoom_level(zoom.x * (1.0 + zoom_step))
@@ -51,7 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_is_dragging = event.pressed
 	if event is InputEventMouseMotion and _is_dragging:
 		_cancel_follow_by_manual()
-		position -= event.relative * zoom
+		position -= event.relative / zoom.x
 		_clamp_position_to_limits()
 
 func _process(delta: float) -> void:
@@ -199,3 +214,26 @@ func _set_zoom_level(next_zoom: float) -> void:
 	_cancel_follow_by_manual()
 	zoom = Vector2.ONE * clamped_zoom
 	_clamp_position_to_limits()
+
+func _rotate_grid_projection(direction: int) -> void:
+	if not projection_rotation_enabled or direction == 0 or _grid == null:
+		return
+	if not _grid.has_method("rotate_projection"):
+		return
+	if _is_projection_rotation_blocked():
+		return
+	_cancel_follow_by_manual()
+	var fixed_camera_position := global_position
+	_grid.rotate_projection(signi(direction))
+	# Projection rotates around the hex map's axial origin. Keep the camera
+	# position and limits stationary so the battlefield stays anchored on screen
+	# instead of following whichever logical cell was under the view center.
+	global_position = fixed_camera_position
+	if _grid.has_method("refresh_hover_projection"):
+		_grid.refresh_hover_projection(_grid.to_local(get_global_mouse_position()))
+
+func _is_projection_rotation_blocked() -> bool:
+	var manager = get_node_or_null("../BattleManager")
+	if manager == null or not "state" in manager:
+		return false
+	return manager.state == manager.BattleState.ANIMATING

@@ -1,6 +1,6 @@
 # 16. Roguelite Tower Theme Implementation Plan
 
-This chapter defines the migration plan from the current fixed 10-floor node map to a theme-arc based dynamic tower run.
+This chapter defines the migration plan from the current fixed 10-floor node map to a short, theme-arc based dynamic tower run.
 
 ## 16.1 Current State Confirmation
 
@@ -108,8 +108,8 @@ Progression logic remains compatible:
 
 ## 16.5 Acceptance Checklist
 
-- Every run has 10-12 nodes.
-- Every 3-4 nodes form one theme arc with a boss at arc end.
+- Every run has 10 combat nodes; shop, event and rest nodes are inserted between them as route choices rather than counted as combat length.
+- Theme arcs must be short enough that a normal battle can be completed and rewarded quickly; a full run remains within the 20-40 minute pacing target.
 - At least one boss can be a class-soul boss profile.
 - Node graph remains playable in tower UI without manual fixes.
 - Missing V2 files does not break run start (fallback works).

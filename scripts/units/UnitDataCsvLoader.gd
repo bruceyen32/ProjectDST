@@ -57,11 +57,22 @@ static func load_units(csv_path: String) -> Dictionary:
 		d.enemy_family = _value_by_name(header, row, "enemy_family")
 		d.core_question_rel = _value_by_name(header, row, "core_question_rel")
 		d.level_band = _value_by_name(header, row, "level_band")
+		d.creature_type = _value_by_name(header, row, "creature_type")
+		d.combat_role = _value_by_name(header, row, "combat_role")
+		d.environment_profile = _value_by_name(header, row, "environment_profile")
+		if d.environment_profile.is_empty():
+			d.environment_profile = "none"
+		d.threat_tier = _value_by_name(header, row, "threat_tier")
+		d.enemy_trait_profile_id = _value_by_name(header, row, "enemy_trait_profile_id")
+		if d.enemy_trait_profile_id.is_empty() and d.team == 1:
+			d.enemy_trait_profile_id = id
+		d.enemy_trait_profile = EnemyTraitProfileCatalog.load_profile(d.enemy_trait_profile_id)
+		_apply_trait_identity_defaults(d)
+		d.ai_behavior_tag = _value_by_name(header, row, "ai_behavior_tag")
 		d.ai_config_id = _value_by_name(header, row, "ai_config_id")
 		if d.ai_config_id.is_empty() and d.team == 1:
-			d.ai_config_id = id
+			d.ai_config_id = _planned_enemy_ai_config_id(id, d.ai_behavior_tag)
 		d.ai_config = EnemyAIUnitConfigCatalog.load_config(d.ai_config_id)
-		d.ai_behavior_tag = _value_by_name(header, row, "ai_behavior_tag")
 		d.ai_profile_id = _value_by_name(header, row, "ai_profile_id")
 		d.ai_modifier_ids = _parse_string_list(_value_by_name(header, row, "ai_modifier_ids"))
 
@@ -81,6 +92,17 @@ static func load_units(csv_path: String) -> Dictionary:
 		result[id] = d
 
 	return result
+
+static func _planned_enemy_ai_config_id(unit_id: String, fallback_id: String) -> String:
+	var planned_configs := {
+		"enemy_goblin_minion": "pressure_melee", "enemy_boar": "pressure_melee",
+		"enemy_cinder_mote": "zone_controller", "enemy_cinder_warden": "pressure_melee", "enemy_cinder_caller": "zone_controller",
+		"enemy_swamp_whelp": "pressure_melee", "enemy_swamp_hunter": "anti_mobility", "enemy_clockwork_sentinel": "ranged_controller",
+		"enemy_skeleton": "pressure_melee", "enemy_skeleton_priest": "support_summon", "enemy_mist_wraith": "anti_mobility",
+		"enemy_spore_pod": "zone_controller", "enemy_spore_shepherd": "zone_controller", "enemy_ice_shell": "zone_controller",
+		"enemy_earthvein_guard": "guardian",
+	}
+	return String(planned_configs.get(unit_id, unit_id))
 
 static func _load_units_from_tres_directory() -> Dictionary:
 	var result: Dictionary = {}
@@ -115,6 +137,11 @@ static func _load_units_from_tres_directory() -> Dictionary:
 			if unit_data.ai_config_id.is_empty() and unit_data.team == 1:
 				unit_data.ai_config_id = id
 			unit_data.ai_config = EnemyAIUnitConfigCatalog.load_config(unit_data.ai_config_id)
+		if unit_data.enemy_trait_profile == null:
+			if unit_data.enemy_trait_profile_id.is_empty() and unit_data.team == 1:
+				unit_data.enemy_trait_profile_id = id
+			unit_data.enemy_trait_profile = EnemyTraitProfileCatalog.load_profile(unit_data.enemy_trait_profile_id)
+		_apply_trait_identity_defaults(unit_data)
 		result[id] = unit_data
 
 	dir.list_dir_end()
@@ -157,3 +184,14 @@ static func _parse_string_list(text: String) -> Array[String]:
 		if not value.is_empty() and not out.has(value):
 			out.append(value)
 	return out
+
+static func _apply_trait_identity_defaults(data: UnitData) -> void:
+	if data == null or data.enemy_trait_profile == null:
+		return
+	var profile_creature_type := data.enemy_trait_profile.creature_type.strip_edges().to_lower()
+	if not profile_creature_type.is_empty():
+		if not data.creature_type.is_empty() and data.creature_type.strip_edges().to_lower() != profile_creature_type:
+			push_warning("Unit '%s' creature_type '%s' overridden by trait profile '%s'." % [data.unit_id, data.creature_type, profile_creature_type])
+		data.creature_type = profile_creature_type
+	if data.environment_profile.is_empty() or data.environment_profile == "none":
+		data.environment_profile = data.enemy_trait_profile.environment_profile

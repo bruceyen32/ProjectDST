@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="LevelConfigData" load_steps=19 format=3]
+[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/LevelSpawnData.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="3"]
+
+[sub_resource type="Resource" id="P1"]
+script = ExtResource("2")
+unit_id = "player_warrior"
+cell = Vector2i(-1, 4)
+
+[sub_resource type="Resource" id="P2"]
+script = ExtResource("2")
+unit_id = "player_mage"
+cell = Vector2i(0, 4)
+
+[sub_resource type="Resource" id="P3"]
+script = ExtResource("2")
+unit_id = "player_rogue"
+cell = Vector2i(1, 3)
+
+[sub_resource type="Resource" id="P4"]
+script = ExtResource("2")
+unit_id = "player_cleric"
+cell = Vector2i(0, 3)
+
+[sub_resource type="Resource" id="E1"]
+script = ExtResource("2")
+unit_id = "enemy_cinder_mote"
+cell = Vector2i(0, -3)
+
+[sub_resource type="Resource" id="E2"]
+script = ExtResource("2")
+unit_id = "enemy_cinder_warden"
+cell = Vector2i(-1, -2)
+
+[sub_resource type="Resource" id="E3"]
+script = ExtResource("2")
+unit_id = "enemy_cinder_caller"
+cell = Vector2i(1, -2)
+
+[sub_resource type="Resource" id="E4"]
+script = ExtResource("2")
+unit_id = "enemy_swamp_whelp"
+cell = Vector2i(-2, -3)
+
+[sub_resource type="Resource" id="E5"]
+script = ExtResource("2")
+unit_id = "enemy_swamp_hunter"
+cell = Vector2i(2, -3)
+
+[sub_resource type="Resource" id="T1"]
+script = ExtResource("3")
+cell = Vector2i(-2, 1)
+surface_id = "water"
+
+[sub_resource type="Resource" id="T2"]
+script = ExtResource("3")
+cell = Vector2i(-1, 1)
+surface_id = "water"
+
+[sub_resource type="Resource" id="T3"]
+script = ExtResource("3")
+cell = Vector2i(0, 1)
+surface_id = "water"
+
+[sub_resource type="Resource" id="T4"]
+script = ExtResource("3")
+cell = Vector2i(1, 1)
+surface_id = "water"
+
+[sub_resource type="Resource" id="T5"]
+script = ExtResource("3")
+cell = Vector2i(-1, -1)
+surface_id = "fire"
+
+[sub_resource type="Resource" id="T6"]
+script = ExtResource("3")
+cell = Vector2i(1, -1)
+surface_id = "fire"
+
+[resource]
+script = ExtResource("1")
+map_size = Vector2i(11, 11)
+map_radius = 5
+tiles = Array[ExtResource("3")]([SubResource("T1"), SubResource("T2"), SubResource("T3"), SubResource("T4"), SubResource("T5"), SubResource("T6")])
+player_spawns = Array[ExtResource("2")]([SubResource("P1"), SubResource("P2"), SubResource("P3"), SubResource("P4")])
+enemy_spawns = Array[ExtResource("2")]([SubResource("E1"), SubResource("E2"), SubResource("E3"), SubResource("E4"), SubResource("E5")])

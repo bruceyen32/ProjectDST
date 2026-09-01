@@ -64,6 +64,11 @@ func execute(context: SkillExecutionContext) -> bool:
 
 		painted_cells.append(cell)
 
+	if surface_id == "oil" and not painted_cells.is_empty():
+		var ignited_oils: Array = SurfaceSystem.ignite_oils_touching_fire(context.manager, painted_cells)
+		if not ignited_oils.is_empty():
+			context.runtime_context["ignited_oil_cells"] = ignited_oils
+
 	grid.draw_base_map()
 	context.emit_skill_used(painted_cells)
 	await context.get_tree().create_timer(0.2).timeout

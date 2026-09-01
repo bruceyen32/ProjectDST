@@ -21,6 +21,7 @@ var grid_pos: Vector2i = Vector2i.ZERO   # ?冽摮????頛臬漣�
 var elevation_level: int = 0
 var hex_mode: bool = false
 var facing_dir: Vector2i = Vector2i(0, -1)
+var _hex_projection_rotation_steps: int = 0
 
 var has_moved: bool = false              # ?砍???血歇蝘餃?
 var has_acted: bool = false             # ?砍???血歇雿輻銝餉?銵?嚗????餅?嚗?
@@ -43,6 +44,8 @@ var _wet_icon_bg: ColorRect = null
 var _wet_icon_label: Label = null
 var _off_balance_icon_bg: ColorRect = null
 var _off_balance_icon_label: Label = null
+var _tactical_indicator_bg: ColorRect = null
+var _tactical_indicator_label: Label = null
 var _body_polygon: Polygon2D = null
 var _facing_indicator: Polygon2D = null
 var _enemy_ai_node: Node = null
@@ -117,7 +120,10 @@ func _update_sprite_facing() -> void:
 	var vd: UnitVisualData = _visual_data
 	if vd.battle_texture == null:
 		return
-	var dir_idx := _dir_to_sprite_frame(facing_dir, vd.facing_mode)
+	var visual_dir := facing_dir
+	if hex_mode:
+		visual_dir = HexGrid.rotate_axial(facing_dir, _hex_projection_rotation_steps)
+	var dir_idx := _dir_to_sprite_frame(visual_dir, vd.facing_mode)
 	var row: int = vd.get_dir_row_index(dir_idx)
 	sprite.texture = vd.battle_texture
 	if vd.battle_spritesheet_hframes > 0:
@@ -131,7 +137,7 @@ func _update_sprite_facing() -> void:
 		sprite.flip_h = false
 	else:
 		sprite.region_enabled = false
-		sprite.flip_h = _should_flip(facing_dir, vd.facing_mode)
+		sprite.flip_h = _should_flip(visual_dir, vd.facing_mode)
 	sprite.position = vd.sprite_offset + vd.get_frame_offset(dir_idx)
 	sprite.scale = vd.sprite_scale
 
@@ -171,6 +177,12 @@ func face_towards_cell(cell: Vector2i) -> void:
 
 func get_facing_dir() -> Vector2i:
 	return facing_dir
+
+func refresh_hex_projection(steps: int) -> void:
+	_hex_projection_rotation_steps = posmod(steps, 6)
+	_update_sprite_facing()
+	_update_facing_indicator()
+	_sync_depth()
 
 # ?? ????嚗???AP嚗??? AP嚗?銝??????????????????
 func start_turn(max_ap_override: int = -1) -> void:
@@ -504,11 +516,13 @@ func apply_slip_effect(ap_penalty: int = 1) -> void:
 		_update_ap_label()
 	await _play_slip_stagger()
 
-func apply_wet(rounds: int = 3) -> void:
+func apply_wet(rounds: int = 3, status_text_key: String = "battle.status.wet", fallback_text: String = "Wet") -> void:
 	if not is_alive:
 		return
+	var was_wet := wet_rounds > 0
 	wet_rounds = maxi(wet_rounds, rounds)
-	show_status_text(GameText.text("battle.status.wet", "Wet"), Color(0.46, 0.83, 1.0, 1.0))
+	if not was_wet:
+		show_status_text(GameText.text(status_text_key, fallback_text), Color(0.46, 0.83, 1.0, 1.0))
 	_update_status_icons()
 
 func apply_paralysis(ap_penalty: int = 1) -> bool:
@@ -607,6 +621,8 @@ func _update_facing_indicator() -> void:
 	var dir: Vector2i = facing_dir
 	if dir == Vector2i.ZERO:
 		dir = Vector2i(0, -1)
+	if hex_mode:
+		dir = HexGrid.rotate_axial(dir, _hex_projection_rotation_steps)
 
 	var projected_forward: Vector2
 	var projected_right: Vector2
@@ -672,6 +688,20 @@ func _setup_status_icons() -> void:
 	_wet_icon_label.position = Vector2(1, -1)
 	_wet_icon_bg.add_child(_wet_icon_label)
 
+	_tactical_indicator_bg = ColorRect.new()
+	_tactical_indicator_bg.name = "TacticalIndicator"
+	_tactical_indicator_bg.size = Vector2(52, 14)
+	_tactical_indicator_bg.position = Vector2(-26, -68)
+	_tactical_indicator_bg.color = Color(0.9, 0.38, 0.12, 0.95)
+	_tactical_indicator_bg.visible = false
+	add_child(_tactical_indicator_bg)
+	_tactical_indicator_label = Label.new()
+	_tactical_indicator_label.add_theme_font_size_override("font_size", 8)
+	_tactical_indicator_label.add_theme_color_override("font_color", Color.WHITE)
+	_tactical_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tactical_indicator_label.size = Vector2(52, 14)
+	_tactical_indicator_label.position = Vector2(0, -1)
+	_tactical_indicator_bg.add_child(_tactical_indicator_label)
 func _update_status_icons() -> void:
 	if _wet_icon_bg != null:
 		_wet_icon_bg.visible = wet_rounds > 0
@@ -680,6 +710,17 @@ func set_off_balance_indicator(active: bool) -> void:
 	if _off_balance_icon_bg != null:
 		_off_balance_icon_bg.visible = active
 
+## Persistent, readable marker for telegraphed enemy setups (for example Rift Thrower's execution window).
+func set_tactical_indicator(text: String, color: Color = Color(0.9, 0.38, 0.12, 0.95)) -> void:
+	if _tactical_indicator_bg == null or _tactical_indicator_label == null:
+		return
+	_tactical_indicator_label.text = text.to_upper()
+	_tactical_indicator_bg.color = color
+	_tactical_indicator_bg.visible = not text.is_empty()
+
+func clear_tactical_indicator() -> void:
+	if _tactical_indicator_bg != null:
+		_tactical_indicator_bg.visible = false
 func _play_slip_stagger() -> void:
 	var base_rotation = rotation
 	var tween = create_tween()

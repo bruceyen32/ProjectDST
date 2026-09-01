@@ -54,7 +54,7 @@ func _build_ui() -> void:
 	scroll.add_child(menu_list)
 
 	menu_list.add_child(_make_menu_button(GameText.text("menu.roguelite.title", "Roguelite Expedition"), true, GameText.text("menu.roguelite.desc", "Prepare in the mad wizard's magical staging space, then challenge branching tower routes with post-battle draft and wipe rerolls."), _open_roguelite_mode))
-	menu_list.add_child(_make_menu_button("開發者：測試關卡", true, "開啟隨機戰鬥與隨機地圖測試工具。", _open_test_levels))
+	menu_list.add_child(_make_menu_button(GameText.text("menu.test_levels.title", "Developer: Test Levels"), true, GameText.text("menu.test_levels.desc", "Open fixed enemy encounters, random battle, and random map testing tools."), _open_test_levels))
 
 	content.add_child(HSeparator.new())
 

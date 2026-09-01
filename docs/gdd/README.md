@@ -26,3 +26,9 @@
 20. [30-cleric-core-skill-iteration.md](30-cleric-core-skill-iteration.md)
 21. [skill-creation-sop.md](skill-creation-sop.md)
 22. [skill-implementation-status.md](skill-implementation-status.md)
+23. [31-enemy-archetype-and-implementation-plan.md](31-enemy-archetype-and-implementation-plan.md)
+24. [24-implementation-code-changes.md](24-implementation-code-changes.md)
+
+## 當前構築規格的權威來源
+
+技能取得、改造、遺物、短局節奏與局外發現，以 [02-core-gameplay-loop.md](02-core-gameplay-loop.md) 與 [04-classes-and-equipment.md](04-classes-and-equipment.md) 為準；其優先於仍保留 runtime 遷移歷史的職業迭代文件。實作順序以 [24-implementation-code-changes.md](24-implementation-code-changes.md) 為準。

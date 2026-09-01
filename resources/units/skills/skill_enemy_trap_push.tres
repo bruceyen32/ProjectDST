@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/DamageModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/TrapStageModule.gd" id="3"]
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("2")
+module_id = "rift_push_damage"
+auto_knockback = true
+
+[sub_resource type="Resource" id="Stage"]
+script = ExtResource("3")
+module_id = "rift_push_setup"
+stage_mode = 0
+
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.enemy_trap_push.name"
+description_key = "skill.enemy_trap_push.desc"
+effects = Array[Resource]([SubResource("Stage"), SubResource("Damage")])
+ap_cost = 1
+cooldown_turns = 1
+range = 2
+target_type = 0
+damage_type = 0
+base_damage = 6
+damage_multiplier = 0.35
+knockback_force = 1
+implementation_status = 0

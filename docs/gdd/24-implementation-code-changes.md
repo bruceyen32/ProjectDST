@@ -1,349 +1,173 @@
-# 實裝代碼修改清單
+# Roguelite 構築改版實作計畫
 
-## 需要修改的檔案與程式碼範例
+> 本文件是「兩招核心開局、技能改造為主、短局節奏」的實作順序。它取代舊版以關後 5 選 2 新主動技能為中心的計畫；不要求一次重做全部職業與內容。
 
-### 1. UnitData.gd - 新增敵人設計層屬性
+## 目標與非目標
 
-**檔案**：`scripts/units/UnitData.gd`
+**目標**
 
-**修改內容**：在現有屬性之後新增 4 個敵人設計層屬性
+- 四人隊伍每人從三招初始核心技能中選 2 招開局。
+- 以附著於既有技能的改造作為主要構築單位；改造不增加按鍵或主動槽。
+- 建立每戰隨機戰利品、工坊／商店兌現、精英／Boss 轉折的報酬節奏。
+- 先以戰士與法師驗證完整資料、runtime、UI、存檔、遭遇與測試管線。
 
-**程式碼範例**：
-```gdscript
-class_name UnitData
-extends Resource
+**非目標**
 
-var unit_name_key: String = ""
-var unit_name: String = ""
-var team: int = 0  # 0 = player, 1 = enemy
-var max_hp: int = 100
-var attack: int = 20
-# ... 其他既有屬性 ...
+- 本階段不製作永久數值成長、完整技能樹 UI 或全職業同時重做。
+- 不在戰鬥回合內打開永久 3 選 1；戰鬥內只記錄戰果與暫時效果，結束後再處理獎勵。
+- 不把所有已解鎖內容塞進同一隨機池。
 
-# 新增敵人設計層資訊（以下為新增內容）
-var enemy_family: String = ""           # 壓迫型|防禦型|召喚型 etc
-var core_question_rel: String = ""       # REL-001|REL-002 etc
-var level_band: String = ""             # early|mid|late
-var ai_behavior_tag: String = ""        # 行為邏輯標籤用以查詢腳本
+## Phase 0：規格凍結與資料遷移設計
+
+1. 將 `02-core-gameplay-loop.md`、`04-classes-and-equipment.md` 與 `25/26` 的 V2 設計轉成資料欄位表。
+2. 為技能建立階段欄位：`starter_core`、`mid`、`late`；現有 `起始／中期／稀有／後期` 需有明確遷移規則。
+3. 定義 `SkillMutationData` 最小欄位：
+   - `id`、`target_skill_id`、`affinity_tags`、`prerequisite_tags`
+   - `slot_cost`、`rarity`、`offer_sources`
+   - runtime modifier 配方與玩家文字 key
+4. 定義 `DiscoveryPackageData`：技能、改造、遺物、遭遇主題與「近期提高出現率」規則。
+5. 盤點既有 `roguelite_draft_entries.csv`、被動池、技能 CSV、`.tres`、本地化、Debug 選單與存檔欄位的相依性。
+
+**驗收：** 不更動戰鬥結果即可讀取新資料；每一個舊 draft 條目都有保留、轉換或退場決策。
+
+## Phase 1：起始核心技能整備
+
+1. 擴充職業資料與整備 UI，使每名角色能從三招核心技能選 2 招。
+2. 戰士接入《破陣肩撞》《挑戰怒吼》《持盾架勢》；法師接入《火球術》《霜晶扇》《導雷槍》。
+3. 將中後期技能從一般起始候選排除；起始配置例外使用獨立資料旗標，不以硬編碼職業判斷。
+4. 更新 Run state 與存檔，保存兩個起始技能、來源與可用改造槽。
+5. 建立資料驗證：每個 `starter_core` 技能必須屬於某職業的三招候選，且每名上場單位恰有兩招起始核心。
+
+**驗收：** 新開 Run、載入中斷 Run、Debug 開局與 AI 測試都能正確建立 8 招起始技能。
+
+## Phase 2：技能改造 runtime
+
+1. 建立 `SkillMutationData` resource／loader 與 `SkillMutationRuntime`，由 `SkillRuntimeBuilder` 在施放、選取、傷害、地表與事件鉤點讀取。
+2. 改造以資料配方或小型專屬模組實作；不得在 `BattleManager` 以技能 ID／改造 ID 堆疊分支。
+3. 實作每招核心技能 3 格改造槽與替換流程；親和標籤僅保留在資料欄位，不在第一版作為構築規則。
+4. 建立加權發牌器：先給可獨立使用的改造，再依已取得改造、角色技能與節點來源提高連貫選項的權重；選項明確顯示前置與最終效果。
+5. 實作戰士、法師的第一輪各三個改造：
+   - 肩撞：破綻撞擊、持盾切入、突進距離。
+   - 怒吼：震懾聲浪、誘敵入陣、受擊蓄勢。
+   - 架勢：深層架勢、錨定重心、盾擊回應。
+   - 火球：散裂火星、炙地餘溫、燃印。
+   - 霜扇：延展霜扇、凍土留存、刺骨寒意。
+   - 導雷：貫雷聚焦、蓄電水位、靜電遲滯。
+
+**驗收：** 改造可在固定戰鬥測試場改變實際行為、卸除後回復基礎效果；同一招不能超過三個改造；不持有前置時不出現無效回報選項。
+
+## Phase 3：報酬、素材與節點
+
+1. 每場普通戰結束後產生一次「戰利品 3 選 1」；選項可為技能改造／新主動、補給、消耗品、治療／修復、reroll 權或其他戰術收益，玩家可策略性放棄技能。
+2. 將碰撞、油火、水域、救援等既有戰鬥事件接至額外素材、消耗品或戰利品權重；事件只產生資料，不中斷戰鬥。
+3. 新增工坊／商店節點流程：工坊提供定向改造，商店用補給購買新技能、遺物、消耗品或 reroll；兩者都沿用 3 選 1／有限貨架模式。
+4. 精英、特殊事件與 Boss 提供稀有改造、新主動技能、遺物或主題解鎖；設置每 Run 新主動技能與重大投資上限。
+5. 更新地圖節點資料與 UI 預覽，顯示報酬傾向但不洩漏完整選項。
+
+**驗收：** 10 場戰鬥的模擬 Run 中，玩家每戰都有一次隨機戰利品選擇；通常可取得 8–10 次重大投資，但可為生存、經濟或路線資訊放棄其中一部分。
+
+### Phase 3.1：取得／升級項目的操作流程與 UI 規格
+
+本節定義玩家看到、選擇與確認新技能、改造和遺物的共同操作；第一版**沿用 `RogueliteDraftScene` 作為共用的「構築工作台」容器**，不另開一套畫面。場景與 script 名稱可暫時保留，等舊 draft 完全退場後再改名，避免一次影響存檔、轉場與測試入口。
+
+#### 操作原則
+
+- 每場戰鬥結束都開啟一次輕量「戰利品 3 選 1」，維持隨機獎勵感；其中至多一張是技能類，另兩張必須至少有一張非技能的實用收益。戰果摘要與三張卡放在同一頁，避免多一道確認。
+- 工坊、商店、精英、特殊事件與 Boss 也使用同一套構築工作台，但依來源調整標題、貨幣、可選項與稀有度；工坊的特色是定向，而非唯一能取得改造的地方。
+- 每次工作台只完成**一項**重大投資。選項固定 3 張，先點選看預覽，再按「投入」確認；沒有「5 選 2」與連續拖拉配置。
+- 改造已明確指向一名角色的一招核心技能，點卡即選取；新主動技能才需要指定角色與第 3／第 4 槽。槽已滿時，在同一頁進入替換狀態，先比較舊新效果再確認，絕不在第一次點卡時直接覆蓋。
+- 戰鬥 UI 只呈現結果：技能按鈕有 0–3 格改造標記，詳細 tooltip 依序列出基礎效果與「本局改造」。不在回合內要求玩家閱讀或處理永久選擇。
+
+#### 玩家流程
+
+```mermaid
+flowchart LR
+    A[出發整備\n每人三招核心選二] --> B[戰鬥]
+    B --> C[戰果與戰利品\n每戰 3 選 1]
+    C --> D[塔圖選下一節點]
+    D -->|工坊／商店| E[構築工作台\n3 選 1]
+    D -->|精英／事件／Boss| F[特殊構築工作台\n稀有改造、新技能或遺物]
+    E --> G[構築狀態更新]
+    F --> G
+    G --> B
 ```
 
-**影響範圍**：無破壞；新增屬性加上預設值
+1. **出發整備：** `PartyLoadoutOverlay` 每名角色顯示三張核心技能卡，玩家勾選恰好兩張後才能出發。這不是技能樹，也不顯示後續分支；卡片只顯示基礎效果與標籤。
+2. **普通戰結算：** 勝利頁上半部以一行「本戰收穫」顯示補給與額外事件獎勵，下半部立即顯示三張戰利品卡。卡池可混合「核心技能改造／新主動」「補給」「消耗品或治療」「reroll 權／地圖資訊」；玩家拿一張或依規則跳過後回塔圖。每次候選至多一張技能類，確保「不抽技能」是有意義的策略而非三張都無法使用。
+3. **工坊：** 先選擇左側隊伍列的一招核心技能，再顯示三張定向改造卡。選卡後右側立即顯示 `基礎效果 → 改造後` 的差異、花費與三格中將占用的位置；按「投入」才扣素材。第一版不依親和解鎖，僅依技能現況與已裝改造加權。
+4. **商店：** 共用工作台版型，但商品可包含指定的新主動、遺物、一次 reroll 與少量改造。補給用於購買／reroll；研究素材只用於改造，第一版不要再增加第三種局內貨幣。
+5. **精英／事件／Boss：** 直接帶著來源開啟同一工作台，提供一項高影響報酬。精英偏稀有改造或新主動，Boss 偏遺物或完整收束技能；選畢立即回塔圖或結算。
+6. **新主動技能：** 選卡後，若候選已限定職業則自動指向該角色；若可跨角色，先在隊伍列點選角色，再選空的第 3／第 4 槽。滿槽時顯示內嵌的「替換其中一招」列，確認前不消耗報酬。
+7. **改造滿三格：** 卡片仍可被檢視，但「投入」按鈕改為「替換改造」。點後進入同頁的三格選擇，明示被移除改造、失去的文字效果與新效果；取消可無損返回三張候選。
 
----
+#### 工作台版面
 
-### 2. UnitDataCsvLoader.gd - 擴展 CSV 解析
-
-**檔案**：`scripts/units/UnitDataCsvLoader.gd`
-
-**修改內容**：在 `load_units()` 方法中新增欄位解析
-
-**程式碼範例**：
-```gdscript
-static func load_units(csv_path: String) -> Dictionary:
-	# ... 既有初始化 ...
-	while not file.eof_reached():
-		var row := file.get_csv_line()
-		if row.is_empty():
-			continue
-		
-		var id := _value_by_name(header, row, "id")
-		if id == "" or id.begins_with("#"):
-			continue
-
-		var d := UnitData.new()
-		d.unit_name_key = _value_by_name(header, row, "unit_name_key")
-		d.unit_name = _value_by_name(header, row, "fallback_unit_name")
-		# ... 既有解析 ...
-		
-		# 新增敵人設計層欄位解析（以下為新增內容）
-		d.enemy_family = _value_by_name(header, row, "enemy_family")
-		d.core_question_rel = _value_by_name(header, row, "core_question_rel")
-		d.level_band = _value_by_name(header, row, "level_band")
-		d.ai_behavior_tag = _value_by_name(header, row, "ai_behavior_tag")
-		
-		result[id] = d
-	return result
+```
+┌ 戰利品／工坊：改造素材 3　補給 45 ──────────────────┐
+│ 隊伍／構築                    │ 選項與效果預覽          │
+│ 法師  火球術  ●●○  ← 已選擇   │ [炙地餘溫]  火球術改造  │
+│       霜晶扇  ●○○             │ [燃印]      火球術改造  │
+│ 戰士  肩撞    ●○○             │ [高熱彈芯]  火球術改造  │
+│ …第 3／4 技能槽與遺物摘要…     │ ──────────────────── │
+│                                │ 基礎 → 改造後、標籤、花費│
+│                                │            [投入] [離開]│
+└──────────────────────────────────────────────────────┘
 ```
 
-**參照模式**：使用既有的 `_value_by_name(header, row, "column_name")` 模式
-**錯誤處理**：若欄位不存在會返回空字串（符合既有行為）
+- 左側是可持續辨認的四人構築摘要：兩招核心、每招三個圓點、額外主動槽與遺物摘要。它讓玩家知道投資是否集中，而非只比較眼前卡面。
+- 右側三張卡仍採現有 `RogueliteDraftCard` 視覺語言，但新增 `改造／新技能／遺物／補給／消耗品／重組` 類型、目標技能、前置、花費與效果差異。親和欄位暫不顯示為規則；不可用卡可看原因，不可按投入。
+- 頂部固定顯示來源（戰利品／工坊／商店／精英等）、可用貨幣與本次投資次數；底部只有「投入／跳過」。一般戰利品用緊湊版型，只有選到技能類時才展開目標與效果預覽。
 
----
+#### 接入既有系統
 
-### 3. BaseEnemyAI.gd - 建立敵人 AI 基礎模板
+| 既有位置 | 接入方式 | 第一版調整 |
+| --- | --- | --- |
+| `RogueliteRun.gd` run state | 增加 `starting_core_skill_ids`、`upgrade_materials`、`skill_mutation_ids_by_unit_skill`、`pending_offer_context`、`major_investment_count`。親和相關欄位不進入第一版 runtime。 | 為新欄位加 version／migration；已進行中的舊 Run 維持舊 draft 至結束，或回城後重新開局，不靜默補第二核心。 |
+| `RogueliteRun.gd` draft API | 將 `_generate_draft_choices()` 的責任拆為 `generate_offer_context(source, constraints)` 與 3 張候選產生器；新增 `apply_offer()`、`preview_offer()`、`confirm_replacement()`。 | 暫留 `get_draft_choices()`／`apply_draft_choice()` 作相容 wrapper，待舊 CSV 和呼叫點遷移完才移除。 |
+| 節點／戰鬥結算 | `_resolve_battle_result()` 先發放基礎戰果，再以 `source = battle` 產生一組混合戰利品；依節點來源決定使用一般戰利品或定向工作台，不能再無條件設為 `stage = \"draft\"`。 | 每戰候選限制至多一張技能類；工坊、商店、精英、事件、Boss 都傳入 `pending_offer_context.source` 與限制條件；塔圖節點預覽只顯示報酬傾向。 |
+| `RogueliteDraftScene.gd/.tscn` | 保留場景路徑，加入 `mode = battle_loot/workbench`；一般戰利品以緊湊三卡呈現，工作台改為點選與預覽，不使用改造拖拉。 | 既有 `ChoiceRow` 變成候選卡列；`PartySkillRow` 變成四人構築列；被動區改為遺物／構築摘要。 |
+| `RogueliteDraftCard.gd/.tscn` | 加入 `offer_kind`、目標、前置、成本、base／modified preview 資料；卡片 emit 選取而非直接套用。 | 僅「新主動技能」保留指定槽的流程；改造、遺物與重組一律點選確認。 |
+| `PartyLoadoutOverlay.gd` | 現有單一初始技能 `OptionButton` 改為三張可切換核心卡／核取狀態，限制恰好兩張。 | 呼叫新的 `set_starting_core_skills(unit_id, [skill_a, skill_b])`，並在出發驗證所有四人皆為 2。 |
+| `BattleUI.gd` 與角色資訊 overlay | 由 `get_effective_skills()` 取得最終技能；按鈕放改造格數／圖示，tooltip 加「本局改造」區塊。 | 不新增戰鬥中 modal；角色資訊 overlay 增加「構築」分頁，列兩招核心、改造、額外技能與遺物。 |
+| `roguelite_draft_entries.csv` 與新資料 | 舊 `grant_skill`／`upgrade_skill` 條目先轉為 `SkillMutationData`、新技能、遺物或退場標記；並加入非技能戰利品條目。 | 新 offer 資料須以來源、目標、現有構築與成本篩選；普通戰由技能類與非技能類配額混抽，不再以同一個大池隨機抽五張。 |
 
-**檔案**：`scripts/battle/enemies/BaseEnemyAI.gd`（新建）
+#### 節奏配置與驗收案例
 
-**程式碼**：
-```gdscript
-class_name BaseEnemyAI
-extends Node
+- 10 戰的第一個可測配置為：10 次戰利品 3 選 1、3 次工坊定向改造、2 次精英高影響報酬、1 次 Boss 收束，以及商店／事件可選投資。玩家若多數選技能，通常形成 8–10 次重大投資；若優先選生存與經濟，成長較慢但可換取更高的路線容錯。
+- 固定 seed 驗收應覆蓋：火球術在戰利品中出現一個火場改造與兩個非技能收益；玩家選補給後仍能在工坊取得定向改造；新主動滿槽替換取消後仍可改選；三格改造滿時可預覽但不會誤覆蓋；普通戰後一次確認回塔圖。
+- 記錄每個畫面的停留時間、技能類與非技能類選取率、reroll 次數、改造集中度與放棄率。若普通戰後的閱讀時間接近工作台，先壓縮卡面資訊與提升非技能選項辨識度，而非取消每戰戰利品。
 
-var owner_unit: BattleUnit = null  # 持有此 AI 的單位
-var behavior_tag: String = ""
+## Phase 4：戰士與法師全技能池調整
 
-func _ready():
-	owner_unit = get_parent()
-	if owner_unit and owner_unit.data:
-		behavior_tag = owner_unit.data.ai_behavior_tag
+1. 先重做六招初始核心的基礎效果，特別是火球術、霜晶扇、導雷槍的能力預算下調；保留油／水元素反應的世界規則。
+2. 將戰士《崖落衝撞》轉為肩撞地形改造、《不屈反攻》轉為稀有被動／遺物、《錨定戰吼》轉為隊伍規則報酬。
+3. 依 `04-classes-and-equipment.md` 重新平衡中後期戰士／法師技能：中期取得後立即可用，後期技能本體即完整。
+4. 更新 `14-skill-pool-concrete-design.csv`、runtime CSV、`.tres`、標籤、本地化、draft／商店條目與 Debug 清單。
+5. 為火／冰／雷與衝陣／嘲諷／架勢各建立固定戰鬥場，覆蓋地表連通、碰撞、AP、狀態與高低差。
 
-# 虛擬方法供子類覆蓋
-func select_action(available_targets: Array[BattleUnit]) -> Dictionary:
-	"""
-	選擇敵人的下一步行動。
-	返回 {"skill_id": String, "target": BattleUnit} 或類似結構
-	"""
-	return {}
+**驗收：** 每一招都能回答「它是初始核心、中期連接，還是後期收束」；任一後期技能不需要額外兩次改造才有價值。
 
-func get_priority_targets(targets: Array[BattleUnit]) -> Array[BattleUnit]:
-	"""
-	根據敵人邏輯排列優先級。預設邏輯：優先低血量玩家
-	"""
-	if targets.is_empty():
-		return []
-	
-	var sorted_targets = targets.duplicate()
-	sorted_targets.sort_custom(func(a, b): return a.current_hp < b.current_hp)
-	return sorted_targets
-```
+## Phase 5：遺物、發現包與存檔
 
-**設計理念**：
-- 每個敵人家族可繼承此類
-- 子類覆蓋 `select_action()` 實現家族特定邏輯
-- `get_priority_targets()` 提供通用排序工具
+1. 將遺物資料增加主題／角色／候選條件，區分本局取得與局外首次發現；親和是否成為條件留待後續設計決定。
+2. 實作 `DiscoveryPackageData` 與結算畫面：解鎖後展示包含內容、對應標籤與可能出現位置。
+3. 未來 1–3 次 Run 對相符節點提高新發現內容權重；避免玩家解鎖後長期看不到。
+4. Run 結算保留發現、角色、敘事與挑戰紀錄；清除遺物、素材、改造與局內技能。
+5. 失敗保底只提供資訊／候選保底，不提供永久戰鬥數值。
 
----
+**驗收：** 早期全滅仍可帶走合理發現，但故意早死不會比推進更有效率；新解鎖內容可在後續數輪被實際遇到。
 
-### 4. WarriorEnemyAI.gd - 壓迫型敵人行為
+## Phase 6：遭遇、節奏與平衡驗證
 
-**檔案**：`scripts/battle/enemies/WarriorEnemyAI.gd`（新建）
+1. 將 run 生成維持為 10 場戰鬥；普通關油／水區縮小，精英／Boss 大型地表區明示風險。
+2. 建立遙測／測試記錄：戰鬥時間、每 Run 投資數、各角色獲得改造數、主引擎形成率、棄局與全滅原因。
+3. 用固定 seed 測試「兩個完成引擎＋增幅者＋穩定器」是否比平均撒點更有單一場景優勢，但不讓其他角色失去回合價值。
+4. 在四職業完成前，僅擴充已驗證的戰士／法師改造；不要先量產 9 招 × 6 分支的內容。
 
-**程式碼**：
-```gdscript
-class_name WarriorEnemyAI
-extends BaseEnemyAI
+**驗收：** 標準 Run 中玩家能在中期辨認方向；終局通常有未取得內容與可重試想法；戰鬥時間和閱讀負擔符合短局目標。
 
-func select_action(available_targets: Array[BattleUnit]) -> Dictionary:
-	"""
-	壓迫型邏輯（REL-001）：
-	- 回合 1-2：全力進攻
-	- 回合 3+：進入冷卻期（防守或低壓）
-	"""
-	var targets = get_priority_targets(available_targets)
-	if targets.is_empty():
-		return {}
-	
-	var turn_count = get_turn_count()
-	
-	if turn_count <= 2:
-		# 前 2 回合全力進攻
-		return {
-			"skill_id": "enemy_warrior_heavy_charge",
-			"target": targets[0]
-		}
-	else:
-		# 進入冷卻回合改為防守
-		return {
-			"skill_id": "enemy_warrior_guard",
-			"target": null
-		}
+## 共同工程規則
 
-func get_turn_count() -> int:
-	"""取得當前戰鬥回合數"""
-	if owner_unit and owner_unit.has_meta("turn_count"):
-		return owner_unit.get_meta("turn_count")
-	return 0
-```
-
-**注意**：需在 BattleManager 或 BattleUnit 中追蹤 `turn_count`
-
----
-
-### 5. TrapThrowerEnemyAI.gd - 地形殺型敵人行為
-
-**檔案**：`scripts/battle/enemies/TrapThrowerEnemyAI.gd`（新建）
-
-**程式碼**：
-```gdscript
-class_name TrapThrowerEnemyAI
-extends BaseEnemyAI
-
-func select_action(available_targets: Array[BattleUnit]) -> Dictionary:
-	"""
-	地形殺邏輯（REL-008）：
-	- 第一段：推向地圖邊界
-	- 第二段：靠邊界時執行投擲
-	"""
-	var targets = get_priority_targets(available_targets)
-	if targets.is_empty():
-		return {}
-	
-	var battle_grid = get_tree().get_first_node_in_group("battle_grid")
-	if not battle_grid:
-		return {}
-	
-	var target = targets[0]
-	var is_near_edge = _is_near_map_edge(target.grid_pos, battle_grid.map_size)
-	
-	if is_near_edge and owner_unit.current_ap >= 3:
-		# 邊界投擲（第二段）
-		return {
-			"skill_id": "enemy_trap_heavy_throw",
-			"target_pos": target.grid_pos
-		}
-	elif owner_unit.current_ap >= 2:
-		# 推向邊界（第一段）
-		return {
-			"skill_id": "enemy_trap_push",
-			"target_pos": target.grid_pos
-		}
-	
-	return {}
-
-func _is_near_map_edge(pos: Vector2i, map_size: Vector2i) -> bool:
-	"""檢查位置是否靠近地圖邊界"""
-	var margin = 2
-	return (pos.x < margin or pos.x > map_size.x - margin or
-	        pos.y < margin or pos.y > map_size.y - margin)
-```
-
-**設計要點**：
-- 分兩段邏輯（推移 → 投擲）
-- 邊界檢查應提供可讀前兆（例如 UI 高亮）
-
----
-
-### 6. ResonanceCoreEnemyAI.gd - 反應反制型敵人行為
-
-**檔案**：`scripts/battle/enemies/ResonanceCoreEnemyAI.gd`（新建）
-
-**程式碼**：
-```gdscript
-class_name ResonanceCoreEnemyAI
-extends BaseEnemyAI
-
-var reaction_count: int = 0  # 本回合元素反應計數
-
-func select_action(available_targets: Array[BattleUnit]) -> Dictionary:
-	"""
-	反應反制邏輯（REL-009）：
-	- 記錄本回合反應次數
-	- 回合末根據反應次數決定反噬規模
-	"""
-	var targets = get_priority_targets(available_targets)
-	if targets.is_empty():
-		return {}
-	
-	# 簡化邏輯：根據反應次數決策
-	if reaction_count >= 2:
-		# 反應超過閾值，下一手立即反噬
-		return {
-			"skill_id": "enemy_resonance_retaliate",
-			"target": targets[0]
-		}
-	else:
-		# 低反應時繼續施加負面狀態
-		return {
-			"skill_id": "enemy_resonance_debuff",
-			"target": targets[0]
-		}
-
-func on_enemy_reaction():
-	"""外部調用：記錄本回合元素反應"""
-	reaction_count += 1
-
-func reset_reaction_count():
-	"""回合開始時重置"""
-	reaction_count = 0
-```
-
-**集成點**：StatusSystem 或 SurfaceSystem 觸發反應時呼叫 `on_enemy_reaction()`
-
----
-
-### 7. EnemyAIFactory.gd - 敵人 AI 工廠
-
-**檔案**：`scripts/battle/enemies/EnemyAIFactory.gd`（新建）
-
-**程式碼**：
-```gdscript
-class_name EnemyAIFactory
-extends Node
-
-static func create_ai(behavior_tag: String) -> BaseEnemyAI:
-	"""
-	根據 behavior_tag 動態建立敵人 AI 實例
-	"""
-	match behavior_tag:
-		"warrior":
-			return WarriorEnemyAI.new()
-		"trap_thrower":
-			return TrapThrowerEnemyAI.new()
-		"resonance_core":
-			return ResonanceCoreEnemyAI.new()
-		_:
-			return BaseEnemyAI.new()
-```
-
-**使用場景**：在 BattleUnit 中動態建立敵人 AI
-
----
-
-### 8. BattleUnit.gd - 整合敵人 AI
-
-**檔案**：`scripts/units/BattleUnit.gd`
-
-**修改位置**：`_ready()` 方法中
-
-**新增程式碼**：
-```gdscript
-func _ready():
-	# ... 既有初始化 ...
-	
-	# 敵人 AI 初始化（新增）
-	if data and data.team == 1:  # 如果是敵人
-		var ai = EnemyAIFactory.create_ai(data.ai_behavior_tag)
-		ai.owner_unit = self
-		add_child(ai)
-```
-
-**效果**：敵人實例化時自動取得對應 AI 邏輯
-
----
-
-## CSV 欄位擴展
-
-### unit_data.csv - 新增欄位
-
-**位置**：在 `skills` 欄之後
-
-**新增欄位**：
-1. `enemy_family` — 敵人家族分類（壓迫型|防禦型|控場型|召喚型|干擾型|反機動型|資源封鎖型|地形殺型|反應反制型）
-2. `core_question_rel` — 核心考題（REL-001 到 REL-009）
-3. `level_band` — 難度階段（early|mid|late）
-4. `ai_behavior_tag` — AI 行為標籤（warrior|trap_thrower|resonance_core 等）
-
-**示例行**：
-```
-enemy_warrior,unit.enemy_warrior.name,敵方戰士,1,90,15,4,3,1,2,4,4,1,1,7,13,8,12,5,7,6,,壓迫型,REL-001,early,warrior
-```
-
----
-
-## 測試驗證清單
-
-- [ ] UnitData.gd 新增屬性後編譯無誤
-- [ ] UnitDataCsvLoader.gd 讀取新欄位時不拋出錯誤
-- [ ] BaseEnemyAI 與子類可正常實例化
-- [ ] BattleUnit._ready() 中敵人 AI 初始化成功
-- [ ] enemy_warrior 在測試場景中行動邏輯符合預期
-- [ ] EnemyAIFactory 動態建立敵人 AI 無誤
-
----
-
-## 優先級與優化建議
-
-1. **先完成 P0 + P1**：確保 CSV 擴展與基礎敵人生成無誤
-2. **再做 P3 基礎架構**：BaseEnemyAI + BattleUnit 整合
-3. **逐個實現敵人 AI**：先做 WarriorEnemyAI（最簡單），再做進階邏輯
-
+- 每個 phase 以資料載入、固定測試場、headless project-load check 與既有技能回歸測試驗收。
+- 任何新效果必須優先使用 `SkillRuntimeBuilder`、`SkillExecutor`、`StatusSystem`、`CombatResolver`、`SurfaceSystem` 與共用位移事件；禁止回填 `BattleManager` 的技能 ID 分支。
+- 對既有存檔、draft 與 Debug 的變更需有 migration／compat 策略；舊資料在所有讀取來源遷移完成前僅標記相容，不直接刪除。

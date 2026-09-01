@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="LevelConfigData" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/LevelConfigData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/LevelSpawnData.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/LevelTileData.gd" id="3"]
+
+[sub_resource type="Resource" id="Player1"]
+script = ExtResource("2")
+unit_id = "player_warrior"
+cell = Vector2i(-1, 4)
+[sub_resource type="Resource" id="Player2"]
+script = ExtResource("2")
+unit_id = "player_mage"
+cell = Vector2i(0, 4)
+[sub_resource type="Resource" id="Player3"]
+script = ExtResource("2")
+unit_id = "player_rogue"
+cell = Vector2i(1, 3)
+[sub_resource type="Resource" id="Player4"]
+script = ExtResource("2")
+unit_id = "player_cleric"
+cell = Vector2i(0, 3)
+
+[sub_resource type="Resource" id="Enemy1"]
+script = ExtResource("2")
+unit_id = "enemy_trap_thrower"
+cell = Vector2i(0, -3)
+[sub_resource type="Resource" id="Enemy2"]
+script = ExtResource("2")
+unit_id = "enemy_warrior"
+cell = Vector2i(-1, -2)
+[sub_resource type="Resource" id="Enemy3"]
+script = ExtResource("2")
+unit_id = "enemy_goblin_shieldbearer"
+cell = Vector2i(-2, -3)
+[sub_resource type="Resource" id="Enemy4"]
+script = ExtResource("2")
+unit_id = "enemy_goblin_raider"
+cell = Vector2i(1, -2)
+[sub_resource type="Resource" id="Enemy5"]
+script = ExtResource("2")
+unit_id = "enemy_goblin_slinger"
+cell = Vector2i(2, -3)
+
+[sub_resource type="Resource" id="Wall1"]
+script = ExtResource("3")
+cell = Vector2i(0, 0)
+tile_type = 1
+terrain_variant = "wall"
+[sub_resource type="Resource" id="Wall2"]
+script = ExtResource("3")
+cell = Vector2i(1, 0)
+tile_type = 1
+terrain_variant = "wall"
+[sub_resource type="Resource" id="Water"]
+script = ExtResource("3")
+cell = Vector2i(-3, 1)
+surface_id = "water"
+terrain_variant = "swamp"
+[sub_resource type="Resource" id="Cliff"]
+script = ExtResource("3")
+cell = Vector2i(0, -4)
+height = 2
+terrain_variant = "chasm"
+
+[resource]
+script = ExtResource("1")
+map_size = Vector2i(11, 11)
+map_radius = 5
+tiles = Array[ExtResource("3")]([SubResource("Wall1"), SubResource("Wall2"), SubResource("Water"), SubResource("Cliff")])
+player_spawns = Array[ExtResource("2")]([SubResource("Player1"), SubResource("Player2"), SubResource("Player3"), SubResource("Player4")])
+enemy_spawns = Array[ExtResource("2")]([SubResource("Enemy1"), SubResource("Enemy2"), SubResource("Enemy3"), SubResource("Enemy4"), SubResource("Enemy5")])

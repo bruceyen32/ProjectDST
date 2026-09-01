@@ -3,6 +3,7 @@ extends RefCounted
 const RogueSkillLogic = preload("res://scripts/battle/skills/RogueSkillLogic.gd")
 const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 const WarriorSkillLogic = preload("res://scripts/battle/skills/WarriorSkillLogic.gd")
+const EnemyTraitSystem = preload("res://scripts/battle/enemies/EnemyTraitSystem.gd")
 
 const BLESSED_WATER_BY_CELL_KEY := "blessed_water_by_cell"
 const BLESSED_WATER_USED_BY_UNIT_KEY := "blessed_water_used_by_unit"
@@ -186,20 +187,20 @@ static func apply_fire_dot_if_needed(manager, unit) -> void:
 		return
 	if surface_data.step_damage <= 0:
 		return
-	unit.apply_surface_damage(surface_data.step_damage)
-	await manager.get_tree().create_timer(0.1).timeout
+	await _apply_surface_damage_to_unit(manager, unit, surface_data)
 
 static func apply_surface_turn_start_effects(manager, unit) -> bool:
 	if not is_instance_valid(unit) or not unit.is_alive:
 		return true
 	var surface_data = _grid(manager).get_cell_surface_data(unit.grid_pos)
-	if surface_data == null or surface_data.surface_id != "electrified_water":
+	if surface_data == null:
+		return false
+	if surface_data.surface_id in ["water", "electrified_water"]:
+		_apply_wet_from_surface(unit)
+	if surface_data.surface_id != "electrified_water":
 		return false
 	if surface_data.step_damage > 0:
-		var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
-		unit.apply_surface_damage(surface_data.step_damage, damage_color)
-		await manager.get_tree().create_timer(0.1).timeout
-		if not is_instance_valid(unit) or not unit.is_alive:
+		if await _apply_surface_damage_to_unit(manager, unit, surface_data):
 			return true
 	if surface_data.paralysis_chance > 0.0 and randf() < surface_data.paralysis_chance:
 		unit.apply_paralysis(1)
@@ -214,6 +215,8 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 	if surface_data == null:
 		return false
 	_try_apply_blessed_water_recovery(manager, unit)
+	if surface_data.surface_id in ["water", "electrified_water"]:
+		_apply_wet_from_surface(unit)
 	if surface_data.surface_id == "holy" and not _is_holy_surface_hostile_to_unit(manager, unit):
 		StatusSystem.apply_status_rounds(manager._guard_rounds_by_unit, unit, 1)
 		unit.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
@@ -223,10 +226,7 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 		if surface_data.surface_id == "holy":
 			apply_step_damage = _is_holy_surface_hostile_to_unit(manager, unit)
 		if apply_step_damage:
-			var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
-			unit.apply_surface_damage(surface_data.step_damage, damage_color)
-			await manager.get_tree().create_timer(0.1).timeout
-			if not is_instance_valid(unit) or not unit.is_alive:
+			if await _apply_surface_damage_to_unit(manager, unit, surface_data):
 				return true
 
 	if surface_data.surface_id == "electrified_water" and surface_data.paralysis_chance > 0.0:
@@ -241,6 +241,32 @@ static func apply_surface_on_enter_effects(manager, unit, stop_on_ap_depleted: b
 			return true
 
 	return false
+
+static func _apply_wet_from_surface(unit) -> void:
+	if unit == null or not is_instance_valid(unit) or not unit.has_method("apply_wet"):
+		return
+	if EnemyTraitSystem.wet_suppresses_affinity(unit):
+		unit.apply_wet(3, "battle.status.doused", "Doused")
+	else:
+		unit.apply_wet(3)
+
+## Surface damage bypasses armor by design, but still respects explicit
+## creature affinities and weaknesses through the same deterministic relation.
+## Returns true when the unit died.
+static func _apply_surface_damage_to_unit(manager, unit, surface_data) -> bool:
+	if unit == null or not is_instance_valid(unit) or not unit.is_alive or surface_data == null:
+		return true
+	var trait_result := EnemyTraitSystem.evaluate_surface_damage(unit, int(surface_data.step_damage), String(surface_data.surface_id))
+	var relation := String(trait_result.get("relation", EnemyTraitSystem.RELATION_NORMAL))
+	if relation != EnemyTraitSystem.RELATION_NORMAL:
+		EnemyTraitSystem.show_relation(unit, relation)
+	var damage := int(trait_result.get("damage", surface_data.step_damage))
+	if damage <= 0:
+		return false
+	var damage_color = Color(surface_data.tint.r, surface_data.tint.g, surface_data.tint.b, 1.0)
+	unit.apply_surface_damage(damage, damage_color)
+	await manager.get_tree().create_timer(0.1).timeout
+	return not is_instance_valid(unit) or not unit.is_alive
 
 static func _is_holy_surface_hostile_to_unit(manager, unit) -> bool:
 	if unit == null or not is_instance_valid(unit) or unit.data == null:
@@ -307,6 +333,39 @@ static func ignite_connected_oils(manager, origin_cell: Vector2i, _caster = null
 		return []
 	_grid(manager).convert_surfaces(connected_oils, "oil", "fire")
 	return connected_oils
+
+
+## Newly created oil also ignites when its connected patch touches an existing
+## fire surface. This keeps oil + fire reactions symmetric regardless of
+## whether the fire or the oil was created second.
+static func ignite_oils_touching_fire(manager, oil_cells: Array) -> Array:
+	var grid = _grid(manager)
+	if grid == null:
+		return []
+	var processed_oils: Dictionary = {}
+	var ignited_oils: Array = []
+	for cell_variant in oil_cells:
+		var cell: Vector2i = cell_variant
+		if processed_oils.has(cell) or grid.get_cell_surface_id(cell) != "oil":
+			continue
+		var oil_patch: Array = grid.find_connected_surfaces(cell, "oil")
+		for oil_cell_variant in oil_patch:
+			processed_oils[oil_cell_variant] = true
+		var touches_fire := false
+		for oil_cell_variant in oil_patch:
+			var oil_cell: Vector2i = oil_cell_variant
+			var adjacent_cells: Array = grid.get_cells_in_range(oil_cell, 1, 1)
+			for adjacent_cell_variant in adjacent_cells:
+				if grid.get_cell_surface_id(adjacent_cell_variant) == "fire":
+					touches_fire = true
+					break
+			if touches_fire:
+				break
+		if not touches_fire:
+			continue
+		grid.convert_surfaces(oil_patch, "oil", "fire")
+		ignited_oils.append_array(oil_patch)
+	return ignited_oils
 
 static func electrify_connected_waters(manager, cells: Array, max_cells_per_block: int = 12, duration_rounds: int = 2) -> bool:
 	var processed: Dictionary = {}

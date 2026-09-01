@@ -769,6 +769,9 @@ func _set_hover_preview(unit) -> void:
 	_hover_preview_unit = unit
 	if hover_info_label == null or unit == null or unit.data == null:
 		return
+	if int(unit.data.team) == 1:
+		hover_info_label.text = _build_enemy_hover_info(unit)
+		return
 
 	hover_info_label.text = (
 		"[b]%s[/b]\nHP: %d / %d\n攻擊: %d  防禦: %d\n移動: %d  射程: %d\n速度: %d  回AP: %d" % [
@@ -783,6 +786,45 @@ func _set_hover_preview(unit) -> void:
 			unit.data.ap_per_turn,
 		]
 	)
+
+## Developer-facing enemy dossier.  It deliberately exposes the data that a
+## player can infer from an enemy's identity during this test phase, so trait,
+## surface and role wiring can be checked without leaving a battle.
+func _build_enemy_hover_info(unit) -> String:
+	var data: UnitData = unit.data
+	var trait_profile: EnemyTraitProfile = data.enemy_trait_profile
+	var lines: Array[String] = [
+		"[b][color=#ffbf78]%s[/color][/b]" % (GameText.text("battle.enemy_info.header", "Enemy: %s") % data.get_display_name()),
+		GameText.text("battle.enemy_info.stats", "HP %d / %d   ATK %d  DEF %d") % [unit.current_hp, data.get_effective_max_hp(), data.get_effective_attack(), data.get_effective_defense()],
+		GameText.text("battle.enemy_info.identity", "Type: %s   Tier: %s") % [_display_or_dash(data.creature_type), _display_or_dash(data.threat_tier)],
+		GameText.text("battle.enemy_info.role_environment", "Role: %s   Environment: %s") % [_display_or_dash(data.combat_role), _display_or_dash(data.environment_profile)],
+	]
+	if trait_profile != null:
+		lines.append(GameText.text("battle.enemy_info.trait", "Trait: %s") % _display_or_dash(trait_profile.trait_id))
+		if not trait_profile.immune_damage_tags.is_empty():
+			lines.append(GameText.text("battle.enemy_info.damage_immunity", "Damage immune: %s") % _tags_text(trait_profile.immune_damage_tags))
+		if not trait_profile.resistance_damage_tags.is_empty():
+			lines.append(GameText.text("battle.enemy_info.resistance", "Resist: %s (x%.2f)") % [_tags_text(trait_profile.resistance_damage_tags), trait_profile.resistance_multiplier])
+		if not trait_profile.weakness_damage_tags.is_empty():
+			lines.append(GameText.text("battle.enemy_info.weakness", "Weak: %s (x%.2f)") % [_tags_text(trait_profile.weakness_damage_tags), trait_profile.weakness_multiplier])
+		if not trait_profile.immune_surface_damage_ids.is_empty():
+			lines.append(GameText.text("battle.enemy_info.surface_immunity", "Surface immune: %s") % _tags_text(trait_profile.immune_surface_damage_ids))
+	var skill_names: Array[String] = []
+	for skill in data.get_effective_skills():
+		if skill != null:
+			skill_names.append(skill.get_display_name())
+	if not skill_names.is_empty():
+		lines.append(GameText.text("battle.enemy_info.skills", "Skills: %s") % ", ".join(skill_names))
+	return "\n".join(lines)
+
+func _tags_text(tags: PackedStringArray) -> String:
+	var values: Array[String] = []
+	for tag in tags:
+		values.append(String(tag))
+	return ", ".join(values)
+
+func _display_or_dash(value: String) -> String:
+	return value if not value.strip_edges().is_empty() else "-"
 
 # ═══════════════════════════════════════════════════════════════
 #  回合順序顯示

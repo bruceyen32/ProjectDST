@@ -3,8 +3,29 @@ extends Control
 const RNG_SETTINGS_CFG := "res://resources/config/random_generator_settings.cfg"
 const MAIN_MENU_SCENE := "res://scenes/ui/MainMenuScene.tscn"
 const RANDOM_BATTLE_SCENE := "res://scenes/battle/RandomBattleScene.tscn"
+const GameText = preload("res://scripts/localization/GameText.gd")
 
 const TEST_LEVELS := [
+	{
+		"title_key": "test.enemy_pipeline.title",
+		"description_key": "test.enemy_pipeline.desc",
+		"scene_path": "res://scenes/battle/EnemySkillPipelineEncounter.tscn",
+	},
+	{
+		"title_key": "test.enemy_fire_water.title",
+		"description_key": "test.enemy_fire_water.desc",
+		"scene_path": "res://scenes/battle/FireWaterEncounter.tscn",
+	},
+	{
+		"title_key": "test.enemy_machine.title",
+		"description_key": "test.enemy_machine.desc",
+		"scene_path": "res://scenes/battle/MachineEncounter.tscn",
+	},
+	{
+		"title_key": "test.enemy_second_wave.title",
+		"description_key": "test.enemy_second_wave.desc",
+		"scene_path": "res://scenes/battle/SecondWaveEncounter.tscn",
+	},
 	{
 		"title": "[Dev] Random Map Generator",
 		"description": "Editor sandbox for procedural map generation.",
@@ -70,7 +91,7 @@ func _build_ui() -> void:
 	content.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Tutorial stages and the playable random battle mode."
+	subtitle.text = "Random battle and map tools. In battle: Q / E rotate view, wheel zooms, middle mouse pans."
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.modulate = Color(0.8, 0.84, 0.9, 1.0)
 	content.add_child(subtitle)
@@ -96,7 +117,7 @@ func _build_ui() -> void:
 	nav_row.add_child(back_btn)
 
 	_footer_label = Label.new()
-	_footer_label.text = "Random battle returns here after victory."
+	_footer_label.text = "鏡頭測試：Q 左轉、E 右轉、滾輪縮放、中鍵拖曳。"
 	_footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_footer_label.modulate = Color(0.62, 0.68, 0.75, 1.0)
 	content.add_child(_footer_label)
@@ -147,7 +168,7 @@ func _create_level_card(level: Dictionary) -> Control:
 	card.add_theme_constant_override("separation", 4)
 
 	var button := Button.new()
-	button.text = String(level.get("title", "Test Stage"))
+	button.text = GameText.text(String(level.get("title_key", "")), String(level.get("title", "Test Stage")))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size = Vector2(0, 42)
 	var scene_path: String = String(level.get("scene_path", ""))
@@ -157,7 +178,7 @@ func _create_level_card(level: Dictionary) -> Control:
 	card.add_child(button)
 
 	var desc := Label.new()
-	desc.text = String(level.get("description", ""))
+	desc.text = GameText.text(String(level.get("description_key", "")), String(level.get("description", "")))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.modulate = Color(0.82, 0.86, 0.92, 1.0)
 	card.add_child(desc)

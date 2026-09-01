@@ -4,6 +4,7 @@ const StatusSystem = preload("res://scripts/battle/StatusSystem.gd")
 const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
 const FirstHitWardModule = preload("res://scripts/battle/skills/modules/FirstHitWardModule.gd")
+const EnemyTraitSystem = preload("res://scripts/battle/enemies/EnemyTraitSystem.gd")
 
 static func _grid(manager):
 	return manager.hex_grid if "hex_grid" in manager and manager.hex_grid != null else manager.iso_grid
@@ -31,13 +32,6 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 	if StatusSystem.get_status_rounds(manager._guard_rounds_by_unit, final_target) > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))
 		final_target.show_status_text(GameText.text("battle.status.guard", "Guard"), Color(0.62, 0.87, 1.0, 1.0))
-	if attacker != null and is_instance_valid(attacker) and attacker.data != null and final_target.data != null \
-			and attacker.data.team != final_target.data.team \
-			and StatusSystem.get_status_rounds(manager._death_ward_rounds_by_unit, final_target) > 0 \
-			and final_target.current_hp > 0 and final_damage >= final_target.current_hp:
-		final_damage = maxi(0, final_target.current_hp - 1)
-		manager._death_ward_rounds_by_unit.erase(final_target.get_instance_id())
-		final_target.show_status_text(GameText.text("skill.tag.death_ward", "Death Ward"), Color(1.0, 0.96, 0.65, 1.0))
 	if StatusSystem.get_status_rounds(manager._armor_break_rounds_by_unit, final_target) > 0:
 		var bonus_pct: float = manager._get_mage_tuning_float("phase_mortar", "armor_break_damage_bonus_percent", 25.0)
 		if bonus_pct > 0.0:
@@ -48,6 +42,24 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 	var conductance_bonus_pct := BattlePassiveSystem.get_conductance_bonus_percent(manager, skill, final_target)
 	if conductance_bonus_pct > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * (1.0 + float(conductance_bonus_pct) / 100.0))))
+	var trait_tags: Array[String] = EnemyTraitSystem.get_damage_tags(skill)
+	_apply_spirit_reveal(manager, final_target, trait_tags)
+	var trait_result: Dictionary = _evaluate_trait_damage_with_reveal(manager, final_target, final_damage, skill, trait_tags)
+	final_damage = int(trait_result.get("damage", final_damage))
+	var trait_relation := String(trait_result.get("relation", EnemyTraitSystem.RELATION_NORMAL))
+	if trait_relation != EnemyTraitSystem.RELATION_NORMAL:
+		EnemyTraitSystem.show_relation(final_target, trait_relation)
+	result["trait_relation"] = trait_relation
+	result["trait_tag"] = String(trait_result.get("matched_tag", ""))
+	# Check lethality after all multipliers. Otherwise resistance could consume a
+	# Death Ward for a hit that the Trait would have made non-lethal.
+	if attacker != null and is_instance_valid(attacker) and attacker.data != null and final_target.data != null \
+			and attacker.data.team != final_target.data.team \
+			and StatusSystem.get_status_rounds(manager._death_ward_rounds_by_unit, final_target) > 0 \
+			and final_target.current_hp > 0 and final_damage >= final_target.current_hp:
+		final_damage = maxi(0, final_target.current_hp - 1)
+		manager._death_ward_rounds_by_unit.erase(final_target.get_instance_id())
+		final_target.show_status_text(GameText.text("skill.tag.death_ward", "Death Ward"), Color(1.0, 0.96, 0.65, 1.0))
 
 	var guard_oath_guardian = null
 	if final_target == target and attacker != null and is_instance_valid(attacker) and attacker.data != null and target.data != null and attacker.data.team != target.data.team:
@@ -88,6 +100,24 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 		manager.EventBus.unit_attacked.emit(attacker, final_target, final_damage)
 	await try_trigger_counter(manager, final_target, attacker)
 	return result
+
+static func _apply_spirit_reveal(manager, target, tags: Array[String]) -> void:
+	if manager == null or target == null or not is_instance_valid(target) or target.data == null:
+		return
+	if String(target.data.creature_type) != "spirit" or (not tags.has("magic") and not tags.has("holy")):
+		return
+	var revealed: Dictionary = manager._skill_runtime_context.get("revealed_spirit_until_round", {})
+	revealed[target.get_instance_id()] = int(manager.round_number) + 1
+	manager._skill_runtime_context["revealed_spirit_until_round"] = revealed
+	target.show_status_text(GameText.text("battle.status.revealed", "Revealed"), Color(0.78, 0.84, 1.0, 1.0))
+
+static func _evaluate_trait_damage_with_reveal(manager, target, raw_damage: int, skill, tags: Array[String]) -> Dictionary:
+	if manager != null and target != null and is_instance_valid(target) and target.data != null \
+			and String(target.data.creature_type) == "spirit" and tags.has("physical"):
+		var revealed: Dictionary = manager._skill_runtime_context.get("revealed_spirit_until_round", {})
+		if int(revealed.get(target.get_instance_id(), -1)) >= int(manager.round_number):
+			return EnemyTraitSystem.evaluate_damage(null, raw_damage, tags)
+	return EnemyTraitSystem.evaluate_incoming_damage(target, raw_damage, skill)
 
 static func _is_attacker_on_friendly_holy_surface(manager, attacker) -> bool:
 	if manager == null or attacker == null or not is_instance_valid(attacker) or attacker.data == null:

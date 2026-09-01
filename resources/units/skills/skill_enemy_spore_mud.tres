@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfacePaintModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfaceSymbiosisModule.gd" id="3"]
+[sub_resource type="Resource" id="Paint"]
+script = ExtResource("2")
+module_id = "spore_mud"
+surface_id = "mud"
+duration_rounds = 2
+empty_cells_only = true
+[sub_resource type="Resource" id="Symbiosis"]
+script = ExtResource("3")
+module_id = "surface_symbiosis"
+surface_ids = PackedStringArray("mud", "water")
+heal_amount = 6
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.enemy_spore_mud.name"
+description_key = "skill.enemy_spore_mud.desc"
+effects = Array[Resource]([SubResource("Paint"), SubResource("Symbiosis")])
+ap_cost = 2
+cooldown_turns = 2
+range = 3
+area_radius = 1
+target_type = 2
+can_target_empty_cell = true
+implementation_status = 0

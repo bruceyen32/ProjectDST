@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=6 format=3]
+[ext_resource type="Script" path="res://scripts/units/SkillData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/SurfacePaintModule.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/skills/modules/ElectrifiedWaterOverloadModule.gd" id="3"]
+[sub_resource type="Resource" id="Paint"]
+script = ExtResource("2")
+module_id = "resonance_electrify"
+surface_id = "electrified_water"
+duration_rounds = 2
+empty_cells_only = true
+[sub_resource type="Resource" id="Overload"]
+script = ExtResource("3")
+module_id = "resonance_overload"
+duration_rounds = 1
+[resource]
+script = ExtResource("1")
+skill_name_key = "skill.enemy_resonance_pulse.name"
+description_key = "skill.enemy_resonance_pulse.desc"
+effects = Array[Resource]([SubResource("Paint"), SubResource("Overload")])
+ap_cost = 2
+cooldown_turns = 2
+range = 4
+area_radius = 1
+target_type = 2
+can_target_empty_cell = true
+damage_type = 3
+implementation_status = 0

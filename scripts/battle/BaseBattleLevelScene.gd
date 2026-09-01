@@ -570,9 +570,11 @@ func _apply_level_and_redraw() -> void:
 		hex_grid.visible = true
 		battle_manager.hex_grid = hex_grid
 		GridDepthScript.current_hex_size = hex_grid.hex_size
+		GridDepthScript.current_hex_projection_steps = hex_grid.projection_rotation_steps
 		iso_grid.visible = false
 		LevelConfigRuntimeScript.apply_to_hex_grid(hex_grid, level_config)
 		_grid().draw_base_map()
+		_connect_hex_projection_signal()
 		if camera.has_method("set_grid_ref"):
 			camera.set_grid_ref(hex_grid)
 	else:
@@ -628,6 +630,51 @@ func _center_camera_to_map() -> void:
 	if camera.has_method("refresh_limits"):
 		camera.refresh_limits()
 
+func _connect_hex_projection_signal() -> void:
+	if hex_grid == null or not hex_grid.has_signal("projection_rotated"):
+		return
+	var callback := Callable(self, "_on_hex_projection_rotated")
+	if not hex_grid.is_connected("projection_rotated", callback):
+		hex_grid.connect("projection_rotated", callback)
+
+func _on_hex_projection_rotated(steps: int) -> void:
+	if hex_grid == null:
+		return
+	# Battle units are normally present in HexGrid.unit_on_cell.  Editor preview
+	# units are not, so keep the whole UnitsLayer synchronized as well.
+	for unit in units_layer.get_children():
+		if not "grid_pos" in unit:
+			continue
+		var cell: Vector2i = unit.grid_pos
+		if not hex_grid.is_valid_cell(cell):
+			continue
+		unit.position = hex_grid.cell_to_world(cell)
+		if unit.has_method("refresh_hex_projection"):
+			unit.refresh_hex_projection(steps)
+	_reproject_editor_markers(_spawn_marker_layer, true)
+	_reproject_editor_markers(_invalid_ramp_layer, false)
+
+func _reproject_editor_markers(layer: Node2D, is_spawn_marker: bool) -> void:
+	if layer == null or not is_instance_valid(layer):
+		return
+	for marker in layer.get_children():
+		if not marker.has_meta("projection_cell"):
+			continue
+		var cell: Vector2i = marker.get_meta("projection_cell")
+		marker.position = hex_grid.cell_to_world(cell)
+		marker.z_index = _spawn_marker_depth(cell) if is_spawn_marker else _invalid_ramp_marker_depth(cell)
+
+func _spawn_marker_depth(cell: Vector2i) -> int:
+	if hex_grid != null and level_config != null and level_config.map_radius > 0:
+		return GridDepthScript.hex_tile(cell, hex_grid.get_cell_height(cell), hex_grid.hex_size) + 24
+	return GridDepthScript.spawn_marker(cell)
+
+func _invalid_ramp_marker_depth(cell: Vector2i) -> int:
+	var height: int = int(_grid().get_cell_height(cell))
+	if hex_grid != null and level_config != null and level_config.map_radius > 0:
+		return GridDepthScript.hex_highlight(cell, height, hex_grid.hex_size) + 5
+	return GridDepthScript.invalid_ramp_overlay(cell, height)
+
 func _ensure_spawn_marker_layer() -> void:
 	if _spawn_marker_layer != null and is_instance_valid(_spawn_marker_layer):
 		return
@@ -635,7 +682,7 @@ func _ensure_spawn_marker_layer() -> void:
 	_spawn_marker_layer.name = "SpawnMarkerLayer"
 	_grid().add_child(_spawn_marker_layer)
 	_spawn_marker_layer.z_as_relative = false
-	_spawn_marker_layer.z_index = 9999
+	_spawn_marker_layer.z_index = 4000
 
 func _ensure_invalid_ramp_layer() -> void:
 	if _invalid_ramp_layer != null and is_instance_valid(_invalid_ramp_layer):
@@ -735,7 +782,8 @@ func _draw_invalid_ramp_marker(tile) -> void:
 	var marker = Node2D.new()
 	marker.position = _grid().cell_to_world(tile.cell)
 	marker.z_as_relative = false
-	marker.z_index = GridDepthScript.invalid_ramp_overlay(tile.cell, _grid().get_cell_height(tile.cell))
+	marker.z_index = _invalid_ramp_marker_depth(tile.cell)
+	marker.set_meta("projection_cell", tile.cell)
 
 	var poly = Polygon2D.new()
 	poly.polygon = _build_ramp_polygon_local(_normalize_ramp_dir(tile.ramp_uphill_dir))
@@ -783,7 +831,8 @@ func _draw_spawn_marker(cell: Vector2i, is_player: bool) -> void:
 	var marker = Node2D.new()
 	marker.position = _grid().cell_to_world(cell)
 	marker.z_as_relative = false
-	marker.z_index = GridDepthScript.spawn_marker(cell)
+	marker.z_index = _spawn_marker_depth(cell)
+	marker.set_meta("projection_cell", cell)
 
 	var shape = Polygon2D.new()
 	if is_player:
@@ -844,6 +893,8 @@ func _spawn_unit(unit_data, grid_pos: Vector2i):
 	unit.z_as_relative = false
 	if unit.hex_mode:
 		unit.z_index = GridDepthScript.hex_unit(grid_pos, unit.elevation_level, GridDepthScript.current_hex_size)
+		if unit.has_method("refresh_hex_projection"):
+			unit.refresh_hex_projection(hex_grid.projection_rotation_steps)
 	else:
 		unit.z_index = GridDepthScript.unit(grid_pos, unit.elevation_level)
 	return unit

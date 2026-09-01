@@ -22,6 +22,22 @@ const SKILL_PATHS := {
 	"warrior_wall_sentence": "res://resources/units/skills/skill_wall_sentence.tres",
 	"warrior_seismic_guard": "res://resources/units/skills/skill_seismic_guard.tres",
 	"warrior_breach_hook": "res://resources/units/skills/skill_breach_hook.tres",
+	# ── ENEMY ────────────────────────────────────────────────────────────────
+	"enemy_warrior_heavy_charge": "res://resources/units/skills/skill_enemy_warrior_heavy_charge.tres",
+	"enemy_warrior_guard": "res://resources/units/skills/skill_enemy_warrior_guard.tres",
+	"enemy_trap_push": "res://resources/units/skills/skill_enemy_trap_push.tres",
+	"enemy_trap_heavy_throw": "res://resources/units/skills/skill_enemy_trap_heavy_throw.tres",
+	"enemy_boar_charge": "res://resources/units/skills/skill_enemy_boar_charge.tres",
+	"enemy_cinder_bolt": "res://resources/units/skills/skill_enemy_cinder_bolt.tres",
+	"enemy_cinder_charge": "res://resources/units/skills/skill_enemy_cinder_charge.tres",
+	"enemy_cinder_ignite": "res://resources/units/skills/skill_enemy_cinder_ignite.tres",
+	"enemy_swamp_waterstep": "res://resources/units/skills/skill_enemy_swamp_waterstep.tres",
+	"enemy_swamp_jab": "res://resources/units/skills/skill_enemy_swamp_jab.tres",
+	"enemy_sentinel_shot": "res://resources/units/skills/skill_enemy_sentinel_shot.tres",
+	"enemy_resonance_pulse": "res://resources/units/skills/skill_enemy_resonance_pulse.tres",
+	"enemy_spore_mud": "res://resources/units/skills/skill_enemy_spore_mud.tres",
+	"enemy_mist_phase_step": "res://resources/units/skills/skill_enemy_mist_phase_step.tres",
+	"enemy_raise_dead": "res://resources/units/skills/skill_enemy_raise_dead.tres",
 	# ── MAGE ─────────────────────────────────────────────────────────────────
 	"mage_fireball": "res://resources/units/skills/skill_fireball.tres",
 	"mage_frost_fan": "res://resources/units/skills/skill_mage_frost_fan.tres",
@@ -101,6 +117,7 @@ static func load_skill(skill_id: String) -> SkillData:
 		_apply_row(skill, _skill_rows[key])
 	else:
 		push_warning("Skill CSV row not found, using .tres defaults: %s" % key)
+	_apply_effect_tags(skill, key)
 	return skill
 
 static func get_skill_tags(skill_id: String) -> Array[String]:
@@ -292,6 +309,7 @@ static func load_skill_rows(csv_path: String) -> Dictionary:
 			"surface_effect":      _value_by_name(header, row, "surface_effect"),
 			"surface_effect_when_hit": _value_by_name(header, row, "surface_effect_when_hit"),
 			"implementation_status": _parse_implementation_status(_value_by_name(header, row, "implementation_status")),
+			"effect_tags":           _parse_tag_cell(_value_by_name(header, row, "effect_tags")),
 		}
 
 	return result
@@ -312,6 +330,37 @@ static func _apply_row(skill: SkillData, row: Dictionary) -> void:
 	skill.surface_effect      = String(row.get("surface_effect", skill.surface_effect))
 	skill.surface_effect_when_hit = String(row.get("surface_effect_when_hit", skill.surface_effect_when_hit))
 	skill.implementation_status   = int(row.get("implementation_status", skill.implementation_status)) as SkillData.ImplementationStatus
+	var explicit_tags = row.get("effect_tags", [])
+	if typeof(explicit_tags) == TYPE_ARRAY:
+		var merged_tags := PackedStringArray(skill.effect_tags)
+		for raw_tag in explicit_tags:
+			var tag := _canonical_tag_key(String(raw_tag))
+			if not tag.is_empty() and not merged_tags.has(tag):
+				merged_tags.append(tag)
+		skill.effect_tags = merged_tags
+
+static func _apply_effect_tags(skill: SkillData, skill_id: String) -> void:
+	var tags: Array[String] = []
+	for raw_tag in skill.effect_tags:
+		var existing := _canonical_tag_key(String(raw_tag))
+		if not existing.is_empty() and not tags.has(existing):
+			tags.append(existing)
+	for raw_tag in get_skill_tags(skill_id):
+		var aligned := _canonical_tag_key(String(raw_tag))
+		if not aligned.is_empty() and not tags.has(aligned):
+			tags.append(aligned)
+	var damage_tag := _damage_type_tag(skill.damage_type)
+	if not damage_tag.is_empty() and not tags.has(damage_tag):
+		tags.append(damage_tag)
+	skill.effect_tags = PackedStringArray(tags)
+
+static func _damage_type_tag(damage_type: SkillData.DamageType) -> String:
+	match damage_type:
+		SkillData.DamageType.FIRE: return "fire"
+		SkillData.DamageType.ICE: return "ice"
+		SkillData.DamageType.LIGHTNING: return "lightning"
+		SkillData.DamageType.HEAL: return "heal"
+		_: return "physical"
 
 static func _parse_effect_pattern(text: String) -> int:
 	match text.strip_edges().to_lower():

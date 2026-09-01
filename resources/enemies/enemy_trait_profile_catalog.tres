@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyTraitProfileCatalog" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemies/EnemyTraitProfileCatalog.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/humanoid.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/mechanical.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/fire_elemental.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/animal.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/water_beast.tres" id="6"]
+
+
+[ext_resource type="Resource" path="res://resources/enemies/traits/undead.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/spirit.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/fungus.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/ice_elemental.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/enemies/traits/earth_construct.tres" id="11"]
+[resource]
+script = ExtResource("1")
+profiles = [ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")]
+aliases = {"boss_goblin_king": "humanoid", "boss_goblin_shaman": "humanoid", "enemy_archer_fast": "humanoid", "enemy_archer_scout": "humanoid", "enemy_cinder_caller": "fire_elemental", "enemy_cinder_mote": "fire_elemental", "enemy_cinder_warden": "fire_elemental", "enemy_goblin_beast_tamer": "humanoid", "enemy_goblin_minion": "humanoid", "enemy_boar": "animal", "enemy_goblin_berserker": "humanoid", "enemy_goblin_bomber": "humanoid", "enemy_goblin_raider": "humanoid", "enemy_goblin_shieldbearer": "humanoid", "enemy_goblin_slinger": "humanoid", "enemy_resonance_core": "mechanical", "enemy_trap_thrower": "humanoid", "enemy_warrior": "humanoid", "enemy_swamp_whelp": "water_beast", "enemy_swamp_hunter": "water_beast", "enemy_clockwork_sentinel": "mechanical", "enemy_skeleton": "undead", "enemy_skeleton_priest": "undead", "enemy_mist_wraith": "spirit", "enemy_spore_pod": "fungus", "enemy_spore_shepherd": "fungus", "enemy_ice_shell": "ice_elemental", "enemy_earthvein_guard": "earth_construct"}
+

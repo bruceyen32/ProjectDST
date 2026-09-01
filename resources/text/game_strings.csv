@@ -4,7 +4,7 @@ unit.player_mage.name,法師,Mage
 unit.player_cleric.name,牧師,Cleric
 unit.player_rogue.name,盜賊,Rogue
 skill.rogue_tar_flask.name,焦油瓶,Tar Flask
-skill.rogue_tar_flask.desc,"投擲焦油瓶，在射程 4 的半徑 1 區域鋪設 2 回合油污，不造成直接傷害。","Throw a tar flask within range 4 to coat a radius-1 area in oil for 2 rounds. Deals no direct damage."
+skill.rogue_tar_flask.desc,"投擲焦油瓶，在射程 4 的半徑 1 區域鋪設 2 回合油污，不造成直接傷害；油污接觸火海時，整片相連油污會立刻延燒為火海。","Throw a tar flask within range 4 to coat a radius-1 area in oil for 2 rounds. Deals no direct damage; if the oil touches fire, its whole connected patch immediately ignites into fire."
 skill.rogue_ambush_stab.name,伏擊刺擊,Ambush Stab
 skill.rogue_ambush_stab.desc,"對相鄰敵人造成 20 + 110% 攻擊力物理傷害；若從潛行發動，本次技能總傷害提高 50%。","Deal 20 + 110% Attack physical damage to an adjacent enemy. When used from Stealth, this skill's total damage is increased by 50%."
 skill.rogue_shadow_feint.name,影遁,Shadow Feint
@@ -653,3 +653,106 @@ battle.status.interrupt,中斷,Interrupted
 battle.status.delayed,延遲引爆,Delayed
 battle.status.link,承傷連結,Linked
 battle.status.rested,已休整,Rested
+battle.status.doused,熄滅,Doused
+battle.relation.immune,免疫,Immune
+battle.relation.resist,抗性,Resist
+battle.relation.weak,弱點,Weak
+skill.enemy_warrior_heavy_charge.name,重擊衝鋒,Heavy Charge
+skill.enemy_warrior_heavy_charge.desc,衝至目標身前並將其擊退兩格。,Charge into position and drive the target back two cells.
+skill.enemy_warrior_guard.name,舉盾固守,Brace
+skill.enemy_warrior_guard.desc,架起盾牌，降低下一次受到的敵方傷害。,Brace to reduce the next enemy hit.
+skill.enemy_trap_push.name,裂谷推擲,Rift Push
+skill.enemy_trap_push.desc,將目標推向危險邊緣，暴露於重擲處決。,Push a target toward danger and expose it to a heavy throw.
+skill.enemy_trap_heavy_throw.name,裂谷重擲,Rift Heave
+skill.enemy_trap_heavy_throw.desc,只能對已被暴露的目標使用；造成重擊並強力擊退。,Only targets exposed by Rift Push; deals a heavy hit and forceful knockback.
+battle.status.edge_exposed,邊緣暴露,Edge Exposed
+unit.enemy_goblin_minion.name,哥布林雜兵,Goblin Minion
+unit.enemy_boar.name,野豬,Boar
+skill.enemy_boar_charge.name,野性衝撞,Boar Charge
+skill.enemy_boar_charge.desc,沿直線衝向目標並將其撞退。,Charge into position and knock the target back.
+unit.enemy_cinder_mote.name,火苗,Cinder Mote
+unit.enemy_cinder_warden.name,熔火戰士,Cinder Warden
+unit.enemy_cinder_caller.name,熔火祭司,Cinder Caller
+unit.enemy_swamp_whelp.name,沼澤幼獸,Swamp Whelp
+unit.enemy_swamp_hunter.name,沼澤獵手,Swamp Hunter
+unit.enemy_clockwork_sentinel.name,發條哨兵,Clockwork Sentinel
+skill.enemy_cinder_bolt.name,火燼彈,Cinder Bolt
+skill.enemy_cinder_bolt.desc,以火燼攻擊並在目標腳下留下火海。,Strike with cinders and leave fire under the target.
+skill.enemy_cinder_charge.name,熔火突擊,Ember Rush
+skill.enemy_cinder_charge.desc,以火焰強攻並推離目標。,Attack through fire and push the target.
+skill.enemy_cinder_ignite.name,點燃儀式,Ignition Rite
+skill.enemy_cinder_ignite.desc,在空地鋪設短暫火海。,Paint a short-lived fire zone on open ground.
+skill.enemy_swamp_waterstep.name,水網穿梭,Water Network Step
+skill.enemy_swamp_waterstep.desc,沿連通水域快速換位。,Move through connected water.
+skill.enemy_swamp_jab.name,沼澤刺擊,Swamp Jab
+skill.enemy_swamp_jab.desc,從水網邊緣刺擊目標。,Strike from the water network.
+skill.enemy_sentinel_shot.name,哨兵射線,Sentinel Beam
+skill.enemy_sentinel_shot.desc,向直線上的敵人發射穿刺射線。,Fire a piercing line beam.
+skill.enemy_resonance_pulse.name,共振脈衝,Resonance Pulse
+skill.enemy_resonance_pulse.desc,鋪設感電水域並使相連水域過載一回合。,Create electrified water and overload its network for one round.
+unit.enemy_skeleton.name,骸骨兵,Skeleton
+unit.enemy_skeleton_priest.name,骸骨司祭,Skeleton Priest
+skill.enemy_raise_dead.name,骸骨復甦,Raise Bone
+skill.enemy_raise_dead.desc,使一回合內倒下的不死盟友於原格以半血復甦。,Restore an undead ally defeated this or last round at its original cell with half health.
+battle.status.revived,復甦,Revived
+battle.status.revealed,顯形,Revealed
+battle.status.overload,過載,Overload
+battle.status.symbiosis,共生,Symbiosis
+battle.enemy_info.header,敵人資料：%s,Enemy: %s
+battle.enemy_info.stats,HP %d / %d   攻 %d  防 %d,HP %d / %d   ATK %d  DEF %d
+battle.enemy_info.identity,類型：%s   威脅：%s,Type: %s   Tier: %s
+battle.enemy_info.role_environment,定位：%s   環境：%s,Role: %s   Environment: %s
+battle.enemy_info.trait,特性：%s,Trait: %s
+battle.enemy_info.damage_immunity,傷害免疫：%s,Damage immune: %s
+battle.enemy_info.resistance,抗性：%s（×%.2f）,Resist: %s (x%.2f)
+battle.enemy_info.weakness,弱點：%s（×%.2f）,Weak: %s (x%.2f)
+battle.enemy_info.surface_immunity,地表免疫：%s,Surface immune: %s
+battle.enemy_info.skills,技能：%s,Skills: %s
+menu.test_levels.title,開發者：測試關卡,Developer: Test Levels
+menu.test_levels.desc,開啟敵人固定遭遇、隨機戰鬥與隨機地圖測試工具。,Open fixed enemy encounters, random battle, and random map testing tools.
+test.enemy_pipeline.title,[敵人] 招牌技能與處決前兆,[Enemy] Signature Skills and Execution Warning
+test.enemy_pipeline.desc,裂谷擲投手、衝鋒戰士、盾衛與雜兵；測試推擲後的完整回應窗口。,Rift thrower, charger, shield guard, and minions; test the full response window after a setup throw.
+test.enemy_fire_water.title,[敵人] 火場與水域,[Enemy] Fire and Water
+test.enemy_fire_water.desc,火元素與沼澤水棲敵人；測試火海免疫、入水熄滅與連通水域移動。,Fire elementals and swamp creatures; test fire immunity, dousing, and connected-water movement.
+test.enemy_machine.title,[敵人] 機械與感電反制,[Enemy] Machines and Shock Counterplay
+test.enemy_machine.desc,發條哨兵與共鳴核心；測試高地、蒸汽遮線、感電水域及雷擊過載。,Clockwork sentry and resonance core; test high ground, steam cover, electrified water, and lightning overload.
+test.enemy_second_wave.title,[敵人] 第二波類型混戰,[Enemy] Second-wave Type Mix
+test.enemy_second_wave.desc,不死、鬼魂、菌類、冰與岩脈守衛；測試復甦、顯形、泥地共生與暫時地形。,Undead, spirits, fungi, ice, and earth guards; test revival, reveal, mud symbiosis, and temporary terrain.
+roguelite.tower.intel_header,遭遇情報,Encounter Intel
+roguelite.tower.intel_types,敵人類型：%s,Enemy types: %s
+roguelite.tower.intel_threat,威脅輪廓：%s,Threat: %s
+roguelite.tower.intel_surface,地表徵兆：%s,Terrain sign: %s
+roguelite.battle.ash_line_breakers.note,雜兵會為衝鋒戰士開路；油地讓碰撞與火焰風險更高。,Minions open lanes for a charging warrior; oil makes collisions and fire risk sharper.
+roguelite.battle.ash_execution_cell.note,裂谷擲投手會先建立處決窗口；可用控制、救援或移位拆解。,The rift thrower creates an execution window first; control, rescue, or movement can break it.
+roguelite.battle.ash_warlord_gate.note,首領由雜兵護衛；先處理壓迫路線，避免隊伍被分割。,The boss is screened by minions; clear the pressure lane before the party is split.
+roguelite.battle.chain_hold.note,盾衛固定正面，野豬從側翼衝撞；不要在狹口耗盡位移。,Shield guard holds the front while boar charges the flank; do not spend all movement in the choke.
+roguelite.battle.chain_hunter.note,推擲與衝撞會圍繞邊緣展開；保留一種脫離手段。,Throws and charges play around edges; keep one escape option.
+roguelite.battle.chain_king.note,守衛與野豬掩護首領推進；集中火力前先打開隊形。,Guards and boars screen the boss advance; open the formation before focusing fire.
+roguelite.battle.marsh_waterline.note,幼獸沿水網重組，獵手專找高機動目標；切斷水域或搶先清群皆有效。,Whelps regroup through water while the hunter pursues mobility; cut water routes or clear the swarm early.
+roguelite.battle.marsh_spore_nest.note,水網提供重定位，泥地讓孢群續航；火、位移與集火都有價值。,Water enables repositioning and mud sustains spores; fire, displacement, and focus fire all matter.
+roguelite.battle.marsh_grave_tide.note,首領護著水網與孢子據點；搶佔泥水交界可壓低其續航。,The boss guards water lanes and spores; contesting mud-water borders reduces their sustain.
+roguelite.battle.ruin_restless.note,不死群會用數量施壓，幽魂可越過一道障礙；神聖或魔法能讓它顯形。,Undead pressure by numbers while the spirit crosses one obstacle; holy or magic damage reveals it.
+roguelite.battle.ruin_choir.note,先處理司祭可關閉復甦循環；也可搶占倒下者的原格。,Kill the priest to end revival loops, or occupy the fallen unit's original cell.
+roguelite.battle.ruin_reclaimer_boss.note,首領掩護司祭與幽魂；保留神聖、魔法或集火的其中一條答案。,The boss screens priest and spirit; retain holy, magic, or focus-fire as one answer.
+roguelite.battle.clockwork_sightline.note,哨兵依賴高地射線；蒸汽、遮線與側翼位移都能反制。,The sentry relies on elevated sightlines; steam, cover, and flanking movement counter it.
+roguelite.battle.clockwork_overload.note,共鳴核心會利用水域節奏；雷擊可讓機械過載，但並非唯一解法。,The resonance core exploits water timing; lightning overloads machines, but is not the only answer.
+roguelite.battle.clockwork_core_boss.note,核心與哨兵構成遠程壓力；拆核心、遮線或快速擊殺皆可破局。,Core and sentry create ranged pressure; break the core, block sightlines, or kill quickly.
+roguelite.battle.ember_sparkpack.note,火苗適合被範圍清除，熔火戰士則需要水、控制或單點爆發。,Cinder motes reward area clear, while the warden needs water, control, or single-target burst.
+roguelite.battle.ember_ritual.note,祭司會擴張火場；水區提供熄滅與轉位機會，別讓火場連成一片。,The caller expands fire; water offers dousing and repositioning, so do not let fire zones connect.
+roguelite.battle.ember_procession_boss.note,首領掩護火元素儀式；優先打斷火場塑形或把戰士推離火區。,The boss screens an elemental ritual; interrupt fire shaping or push the warden away from fire.
+roguelite.theme.frostbreak_reach.title,霜岩裂境,Frostbreak Reach
+roguelite.theme.frostbreak_reach.desc,冰面與升降岩脈會不斷重寫可走的路線。,Ice fields and rising earth veins keep rewriting the routes you can take.
+roguelite.theme.frostbreak_reach.boss.title,霜岩堡壘,Frostbreak Citadel
+roguelite.theme.frostbreak_reach.boss.desc,守衛以暫時高台保護冰殼；保留地形與位移答案。,Guards raise temporary ridges for ice shells; retain terrain and displacement answers.
+roguelite.battle.frostbreak_shells.note,冰殼元素以冰面限制站位；火與位移可創造安全路線。,Ice shells use ice to constrain positions; fire and displacement create safe routes.
+roguelite.battle.frostbreak_ridgeguard.note,岩脈守衛會暫時抬升地格；不要把隊伍困在高台與冰面之間。,The earthvein guard temporarily raises terrain; do not trap the party between ridges and ice.
+roguelite.battle.frostbreak_citadel.note,首領與岩脈守衛守住高台；可用推離、破線或集中火力破陣。,Boss and earthvein guard hold elevated ground; displace, break lines, or focus fire to crack the formation.
+unit.enemy_mist_wraith.name,迷霧幽魂,Mist Wraith
+unit.enemy_spore_pod.name,孢子囊,Spore Pod
+unit.enemy_spore_shepherd.name,孢群牧者,Spore Shepherd
+unit.enemy_ice_shell.name,冰殼元素,Ice Shell Elemental
+unit.enemy_earthvein_guard.name,岩脈守衛,Earthvein Guard
+skill.enemy_spore_mud.name,孢泥蔓延,Spore Mud
+skill.enemy_spore_mud.desc,在空地擴散短暫泥地。,Spread temporary mud across open ground.
+skill.enemy_mist_phase_step.name,霧步相移,Mist Phase Step
+skill.enemy_mist_phase_step.desc,可跨越至多一格阻擋，但不可無限制穿牆。,Cross at most one blocker; cannot phase through every wall.

@@ -1,7 +1,8 @@
-id,title_key,desc_key,boss_profile_id,boss_title_key,boss_desc_key,soul_job_id
-ashen_siege,roguelite.theme.ashen_siege.title,roguelite.theme.ashen_siege.desc,boss_soul_warrior,roguelite.theme.ashen_siege.boss.title,roguelite.theme.ashen_siege.boss.desc,warrior
-sunken_marsh,roguelite.theme.sunken_marsh.title,roguelite.theme.sunken_marsh.desc,boss_soul_cleric,roguelite.theme.sunken_marsh.boss.title,roguelite.theme.sunken_marsh.boss.desc,cleric
-chain_crucible,roguelite.theme.chain_crucible.title,roguelite.theme.chain_crucible.desc,boss_soul_rogue,roguelite.theme.chain_crucible.boss.title,roguelite.theme.chain_crucible.boss.desc,rogue
-clockwork_choir,roguelite.theme.clockwork_choir.title,roguelite.theme.clockwork_choir.desc,boss_soul_mage,roguelite.theme.clockwork_choir.boss.title,roguelite.theme.clockwork_choir.boss.desc,mage
-ruin_reclaimer,roguelite.theme.ruin_reclaimer.title,roguelite.theme.ruin_reclaimer.desc,boss_gate,roguelite.theme.ruin_reclaimer.boss.title,roguelite.theme.ruin_reclaimer.boss.desc,
-ember_procession,roguelite.theme.ember_procession.title,roguelite.theme.ember_procession.desc,boss_gate,roguelite.theme.ember_procession.boss.title,roguelite.theme.ember_procession.boss.desc,
+id,title_key,desc_key,boss_profile_id,boss_title_key,boss_desc_key,soul_job_id,min_segment,max_segment
+ashen_siege,roguelite.theme.ashen_siege.title,roguelite.theme.ashen_siege.desc,ash_warlord_gate,roguelite.theme.ashen_siege.boss.title,roguelite.theme.ashen_siege.boss.desc,warrior,1,1
+sunken_marsh,roguelite.theme.sunken_marsh.title,roguelite.theme.sunken_marsh.desc,marsh_grave_tide,roguelite.theme.sunken_marsh.boss.title,roguelite.theme.sunken_marsh.boss.desc,cleric,1,2
+chain_crucible,roguelite.theme.chain_crucible.title,roguelite.theme.chain_crucible.desc,chain_king,roguelite.theme.chain_crucible.boss.title,roguelite.theme.chain_crucible.boss.desc,rogue,1,2
+clockwork_choir,roguelite.theme.clockwork_choir.title,roguelite.theme.clockwork_choir.desc,clockwork_core_boss,roguelite.theme.clockwork_choir.boss.title,roguelite.theme.clockwork_choir.boss.desc,mage,2,3
+ruin_reclaimer,roguelite.theme.ruin_reclaimer.title,roguelite.theme.ruin_reclaimer.desc,ruin_reclaimer_boss,roguelite.theme.ruin_reclaimer.boss.title,roguelite.theme.ruin_reclaimer.boss.desc,,2,3
+ember_procession,roguelite.theme.ember_procession.title,roguelite.theme.ember_procession.desc,ember_procession_boss,roguelite.theme.ember_procession.boss.title,roguelite.theme.ember_procession.boss.desc,,3,3
+frostbreak_reach,roguelite.theme.frostbreak_reach.title,roguelite.theme.frostbreak_reach.desc,frostbreak_citadel,roguelite.theme.frostbreak_reach.boss.title,roguelite.theme.frostbreak_reach.boss.desc,,3,3

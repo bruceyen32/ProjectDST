@@ -31,7 +31,7 @@
 
 | 階段 | ID | 技能 | 類型 | 核心效果 |
 |---|---|---|---|---|
-| 起始 | `rogue_tar_flask` | 焦油瓶 | Primer | 對射程 4 的半徑 1 小區域鋪設 2 回合油污，不造成直接傷害。 |
+| 起始 | `rogue_tar_flask` | 焦油瓶 | Primer | 對射程 4 的半徑 1 小區域鋪設 2 回合油污，不造成直接傷害；油污接觸火海時，整片相連油污立即延燒為火海。 |
 | 起始 | `rogue_ambush_stab` | 伏擊刺擊 | Detonator | 相鄰單體高物理傷害；自潛行攻擊時追加背刺傷害。 |
 | 起始 | `rogue_shadow_feint` | 影遁 | Bridge | 進入潛行並短距離撤離；在蒸氣中使用時不消耗下一次攻擊的潛行。 |
 | 中期 | `rogue_veil_reserve` | 潛影蓄力 | Bridge | 潛行、結束本回合並儲存剩餘 AP；下回合最高以 10 AP 開始。 |
@@ -75,5 +75,5 @@
 - 建立共用潛行服務：一般敵方單體技能與普攻不能鎖定潛行目標；範圍、直線及地表傷害仍可命中。主動攻擊命中後解除潛行，蒸氣強化可保留整次多段攻擊後的潛行。
 - 《潛影蓄力》以專屬 `ReserveApModule` 儲存最多 6 AP；下次行動先注入儲存值再正常回復，暫時上限最高 10，爆發回合結束後恢復 6。
 - 焦油瓶、伏擊刺擊、影遁、霧行、獵手印記、無聲割喉、霧中連刺、斷喉處刑與夜幕歸返均已建立模組配方與 `.tres`。
-- 新版十招已加入 loader、canonical tag、本地化、Draft、Debug 與出戰前起始候選；舊版九招改為相容保留並移出正式池。
+- 新版十招已加入 loader、canonical tag、本地化、受控構築候選、Debug 與出戰前起始候選；起始配置改為三招核心選二，其他技能僅由局內節點取得。舊版九招改為相容保留並移出正式池。
 - `ValidateRogueSkillResources.gd`、`ValidateRogueSkillRework.gd`、`ValidateRogueStealthFoundation.gd`、`ValidateRogueReserveAp.gd` 全數通過；Godot 全專案掃描與既有法師 M2／起始／中期／稀有／正式池驗證亦通過。

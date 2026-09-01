@@ -83,6 +83,9 @@ enum TrajectoryType {
 @export var damage_type: DamageType = DamageType.PHYSICAL
 @export var base_damage: int = 30        # 基礎傷害值
 @export var damage_multiplier: float = 1.0  # 乘以施放者的 attack 後取結果
+## Runtime semantic tags used by enemy traits and other cross-system rules.
+## CSV loading merges the existing skill-tag alignment table with damage_type.
+@export var effect_tags: PackedStringArray = PackedStringArray()
 
 # ── 位移效果（對應 GDD 3.2）──────────────────────────────────
 @export_group("Displacement")
