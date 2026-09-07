@@ -34,6 +34,12 @@ func _refresh() -> void:
 	_title_label.text = GameText.text("roguelite.tower.party_status_title", "Expedition Party Status")
 	_close_button.text = GameText.text("roguelite.common.close", "Close")
 	_backpack_title.text = GameText.text("roguelite.tower.relic_backpack", "Relic Backpack")
+	var consumable_rows: Array = _roguelite_run.get_consumable_rows() if _roguelite_run.has_method("get_consumable_rows") else []
+	var consumable_names: PackedStringArray = []
+	for raw_consumable in consumable_rows:
+		if typeof(raw_consumable) == TYPE_DICTIONARY:
+			consumable_names.append(String((raw_consumable as Dictionary).get("title", "")))
+	_status_label.text = GameText.text("roguelite.supply.carried", "Next battle supplies: {items}").format({"items": ", ".join(consumable_names) if not consumable_names.is_empty() else GameText.text("roguelite.supply.none", "None")})
 
 	for child in _party_list.get_children():
 		child.queue_free()
@@ -95,8 +101,9 @@ func _add_party_card(row: Dictionary, backpack_rows: Array) -> void:
 
 	var stats: Dictionary = row.get("stats", {})
 	var stats_label := Label.new()
-	stats_label.text = "HP %d  ATK %d  DEF %d  MOVE %d  SPD %d" % [
+	stats_label.text = "HP %d/%d  ATK %d  DEF %d  MOVE %d  SPD %d" % [
 		int(stats.get("hp", 0)),
+		int(stats.get("max_hp", stats.get("hp", 0))),
 		int(stats.get("atk", 0)),
 		int(stats.get("def", 0)),
 		int(stats.get("move", 0)),
@@ -105,15 +112,7 @@ func _add_party_card(row: Dictionary, backpack_rows: Array) -> void:
 	stats_label.modulate = Color(0.74, 0.84, 0.94, 1.0)
 	card_vbox.add_child(stats_label)
 
-	var skills: Array = row.get("skills", [])
-	var skill_label := Label.new()
-	skill_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	skill_label.text = "%s: %s" % [
-		GameText.text("roguelite.town.skills", "Skills"),
-		", ".join(skills) if not skills.is_empty() else GameText.text("roguelite.town.no_skills", "Basic attack only"),
-	]
-	skill_label.modulate = Color(0.88, 0.9, 0.94, 1.0)
-	card_vbox.add_child(skill_label)
+	_add_ability_details(card_vbox, row)
 
 	var equipped_ids: Array = _roguelite_run.get_unit_relic_ids(unit_id)
 	var equipped_names: PackedStringArray = []
@@ -161,6 +160,61 @@ func _add_party_card(row: Dictionary, backpack_rows: Array) -> void:
 			btn.text = "%s %s" % [GameText.text("roguelite.town.relic_unequip", "Unequip"), _roguelite_run.get_relic_display_name(relic_id)]
 			btn.pressed.connect(_on_unequip_pressed.bind(unit_id, relic_id))
 			unequip_row.add_child(btn)
+
+func _add_ability_details(parent: VBoxContainer, row: Dictionary) -> void:
+	var skills_header := Label.new()
+	skills_header.text = GameText.text("roguelite.town.skills", "Skills")
+	skills_header.add_theme_font_size_override("font_size", 13)
+	skills_header.modulate = Color(0.88, 0.9, 0.94, 1.0)
+	parent.add_child(skills_header)
+
+	var skill_details: Array = row.get("skill_details", [])
+	if skill_details.is_empty():
+		var empty_skills := Label.new()
+		empty_skills.text = GameText.text("roguelite.town.no_skills", "Basic attack only")
+		empty_skills.modulate = Color(0.72, 0.75, 0.8, 1.0)
+		parent.add_child(empty_skills)
+	else:
+		for raw_skill in skill_details:
+			if typeof(raw_skill) != TYPE_DICTIONARY:
+				continue
+			var skill: Dictionary = raw_skill
+			var skill_label := Label.new()
+			skill_label.text = "• " + String(skill.get("name", ""))
+			skill_label.modulate = Color(0.88, 0.9, 0.94, 1.0)
+			parent.add_child(skill_label)
+			for raw_mutation in skill.get("mutations", []):
+				if typeof(raw_mutation) != TYPE_DICTIONARY:
+					continue
+				var mutation: Dictionary = raw_mutation
+				var branch_label := Label.new()
+				branch_label.text = "    ↳ %s — %s" % [String(mutation.get("title", "")), String(mutation.get("description", ""))]
+				branch_label.tooltip_text = String(mutation.get("description", ""))
+				branch_label.modulate = Color(0.73, 0.63, 0.98, 1.0)
+				parent.add_child(branch_label)
+
+	var class_passives: Array = row.get("class_passives", [])
+	var passive_header := Label.new()
+	passive_header.text = "%s (%d/6)" % [GameText.text("roguelite.build.class_passives", "Class Passives"), class_passives.size()]
+	passive_header.add_theme_font_size_override("font_size", 13)
+	passive_header.modulate = Color(0.56, 0.84, 0.96, 1.0)
+	parent.add_child(passive_header)
+	if class_passives.is_empty():
+		var empty_passives := Label.new()
+		empty_passives.text = GameText.text("roguelite.build.class_passives_none", "No class passives yet.")
+		empty_passives.modulate = Color(0.72, 0.75, 0.8, 1.0)
+		parent.add_child(empty_passives)
+	else:
+		for raw_passive in class_passives:
+			if typeof(raw_passive) != TYPE_DICTIONARY:
+				continue
+			var passive: Dictionary = raw_passive
+			var passive_label := Label.new()
+			passive_label.text = "◆ %s — %s" % [String(passive.get("title", "")), String(passive.get("description", ""))]
+			passive_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			passive_label.tooltip_text = String(passive.get("description", ""))
+			passive_label.modulate = Color(0.56, 0.84, 0.96, 1.0)
+			parent.add_child(passive_label)
 
 func _on_equip_pressed(unit_id: String, picker: OptionButton) -> void:
 	if _roguelite_run == null or picker == null or picker.selected <= 0:

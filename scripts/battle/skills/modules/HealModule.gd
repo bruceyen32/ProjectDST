@@ -69,9 +69,21 @@ func execute(context: SkillExecutionContext) -> bool:
 	for target in targets:
 		if target == null or not is_instance_valid(target) or not target.is_alive:
 			continue
+		var target_was_critical: bool = target.data != null and target.current_hp * 100 <= target.data.get_effective_max_hp() * 35
+		var target_was_low: bool = target.data != null and target.current_hp * 2 <= target.data.get_effective_max_hp()
+		var target_was_full: bool = target.data != null and target.current_hp >= target.data.get_effective_max_hp()
 		var final_heal := maxi(1, int(ceil(float(heal_amount) * (1.0 + float(BattlePassiveSystem.get_heal_bonus_percent(context.manager, context.caster)) / 100.0))))
 		target.heal(final_heal)
-		BattlePassiveSystem.apply_tidal_shelter(context.manager, target)
+		BattlePassiveSystem.apply_tidal_shelter(context.manager, target, context.caster)
+		BattlePassiveSystem.on_heal_completed(context.manager, context.caster, target, context.skill, target_was_low)
+		if BattlePassiveSystem.has_class_passive(context.manager, context.caster, "p0_cleric_last_tide"):
+			if target_was_critical or target_was_full:
+				StatusSystem.apply_status_rounds(context.manager._guard_rounds_by_unit, target, 2 if target_was_critical else 1)
+				var tide_text := GameText.text("roguelite.passive.feedback.last_tide_critical", "Last Tide: 2 Guard") if target_was_critical else GameText.text("roguelite.passive.feedback.last_tide_full", "Last Tide: Guard")
+				target.show_status_text(tide_text, Color(0.5, 0.8, 1.0, 1.0))
+		if target_was_full and BattlePassiveSystem.has_class_passive(context.manager, context.caster, "p0_cleric_overflow"):
+			StatusSystem.apply_status_rounds(context.manager._guard_rounds_by_unit, target, 1)
+			target.show_status_text(GameText.text("roguelite.passive.feedback.overflow", "Overflow: Guard"), Color(0.62, 0.87, 1.0, 1.0))
 		affected_cells.append(target.grid_pos)
 
 		# ── 套用 Guard ──────────────────────────────────────

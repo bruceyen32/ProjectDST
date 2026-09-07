@@ -18,7 +18,7 @@ func execute(context: SkillExecutionContext) -> bool:
 		var cell_variant = context.affected_cells[index]
 		var cell: Vector2i = cell_variant
 		var delta := height_delta * (index + 1) if progressive_height else height_delta
-		if await height_module.apply_height_change(context.manager, grid, cell, delta, duration_rounds):
+		if await height_module.apply_height_change(context.manager, grid, cell, delta, duration_rounds, context.caster, context.skill):
 			changed_cells.append(cell)
 	if not changed_cells.is_empty():
 		grid.draw_base_map()

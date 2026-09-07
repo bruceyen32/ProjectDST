@@ -12,7 +12,7 @@ static func get_skill_targetable_cells(manager, caster, skill) -> Array:
 		return []
 	if skill.target_type == SkillData.TargetType.SELF:
 		return [caster.grid_pos]
-	var base_range = manager._get_effective_skill_range(skill)
+	var base_range = manager._get_effective_skill_range(skill, caster)
 	var query_range = base_range
 	if manager._is_ranged_skill(skill):
 		query_range += manager._get_max_downhill_range_bonus(caster.grid_pos)
@@ -70,7 +70,7 @@ static func get_skill_range_preview_cells(manager, caster, skill) -> Array:
 	var g = _grid(manager)
 	if skill.target_type == SkillData.TargetType.SELF:
 		return [caster.grid_pos]
-	var range: int = manager._get_effective_skill_range(skill)
+	var range: int = manager._get_effective_skill_range(skill, caster)
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
 		return g.get_cells_in_range(caster.grid_pos, range, 1)
 	if manager._is_ranged_skill(skill):
@@ -89,7 +89,7 @@ static func has_skill_target_line_of_sight(manager, caster, skill, target_cell: 
 
 static func get_skill_affected_cells(manager, caster, skill, target_cell: Vector2i) -> Array:
 	var area_bonus: int = manager._get_effective_area_bonus(skill)
-	var effective_range: int = manager._get_effective_skill_range(skill)
+	var effective_range: int = manager._get_effective_skill_range(skill, caster)
 	if skill.target_type == SkillData.TargetType.LINE:
 		return get_line_skill_cells(manager, caster.grid_pos, target_cell, effective_range, skill.line_width)
 	if skill.effect_pattern == SkillData.EffectPattern.RIDGE_ARC:

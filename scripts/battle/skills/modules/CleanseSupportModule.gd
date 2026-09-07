@@ -53,6 +53,9 @@ static func get_effective_skill_ap_cost(manager, unit, skill) -> int:
 	if manager == null or unit == null or not is_instance_valid(unit) or base_cost <= 0:
 		return base_cost
 	var discount := int(_discount_state(manager).get(unit.get_instance_id(), 0))
+	if String(skill.skill_name_key) == "skill.rogue_ambush_stab.name" \
+			and int(manager._skill_runtime_context.get("p0_rogue_mist_chain_actor", 0)) == unit.get_instance_id():
+		discount = maxi(discount, 1)
 	if discount <= 0:
 		return base_cost
 	return maxi(1, base_cost - discount)
@@ -61,6 +64,7 @@ static func consume_skill_ap_discount(manager, unit) -> void:
 	if manager == null or unit == null or not is_instance_valid(unit):
 		return
 	_discount_state(manager).erase(unit.get_instance_id())
+	manager._skill_runtime_context.erase("p0_rogue_mist_chain_actor")
 
 static func _cleanse_one_control(manager, unit) -> bool:
 	var unit_id: int = unit.get_instance_id()

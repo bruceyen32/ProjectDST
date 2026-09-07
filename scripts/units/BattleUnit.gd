@@ -257,6 +257,22 @@ func reduce_skill_cooldowns(amount: int) -> int:
 		skill_cooldowns.erase(key)
 	return reduced_count
 
+## Reduces one cooldown by its stable skill-name key.  Roguelite passives use
+## this instead of accidentally refreshing an entire kit.
+func reduce_skill_cooldown_by_key(skill_name_key: String, amount: int) -> bool:
+	var key := skill_name_key.strip_edges()
+	if key == "" or amount <= 0:
+		return false
+	var current_value := int(skill_cooldowns.get(key, 0))
+	if current_value <= 0:
+		return false
+	var next_value := maxi(0, current_value - amount)
+	if next_value <= 0:
+		skill_cooldowns.erase(key)
+	else:
+		skill_cooldowns[key] = next_value
+	return true
+
 func reset_all_skill_cooldowns() -> void:
 	skill_cooldowns.clear()
 

@@ -29,7 +29,7 @@ func execute(context: SkillExecutionContext) -> bool:
 		# The basin is an absolute -1 depression, so flat (height 0) maps
 		# visibly form a pit and already-lowered terrain is never dug deeper.
 		var delta_to_basin: int = basin_height - grid.get_cell_height(cell)
-		if await height_module.apply_height_change(context.manager, grid, cell, delta_to_basin, duration_rounds):
+		if await height_module.apply_height_change(context.manager, grid, cell, delta_to_basin, duration_rounds, context.caster, context.skill):
 			changed_cells.append(cell)
 	if not changed_cells.is_empty():
 		grid.draw_base_map()

@@ -2,6 +2,7 @@ class_name EnemyAIController
 extends Node
 
 const BattleActionServiceScript = preload("res://scripts/battle/ai/BattleActionService.gd")
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
 
 var owner_unit = null
 var profile: EnemyAIProfile = null
@@ -92,7 +93,7 @@ func _prepare_team_plan(context_manager, shared: EnemyAISharedState) -> void:
 		return
 	if shared.blackboard.focus_target_id <= 0:
 		_select_focus_target(context_manager, shared)
-	elif not _is_living_unit_id(context_manager, shared.blackboard.focus_target_id):
+	elif not _is_living_visible_player_id(context_manager, shared.blackboard.focus_target_id):
 		shared.blackboard.focus_target_id = 0
 		_select_focus_target(context_manager, shared)
 	for unit in context_manager.all_units:
@@ -126,7 +127,8 @@ func _upsert_modifier(modifier: EnemyBehaviorModifier) -> void:
 
 func _select_focus_target(context_manager, shared: EnemyAISharedState) -> void:
 	var players: Array = context_manager.all_units.filter(func(unit):
-		return unit != null and is_instance_valid(unit) and unit.is_alive and unit.data != null and int(unit.data.team) == 0
+		return unit != null and is_instance_valid(unit) and unit.is_alive and unit.data != null \
+			and int(unit.data.team) == 0 and not StealthSystem.is_stealthed(context_manager, unit)
 	)
 	players.sort_custom(func(a, b):
 		var a_ratio := float(a.current_hp) / float(maxi(1, a.data.get_effective_max_hp()))
@@ -136,6 +138,13 @@ func _select_focus_target(context_manager, shared: EnemyAISharedState) -> void:
 	if not players.is_empty():
 		shared.blackboard.focus_target_id = players[0].get_instance_id()
 
+func _is_living_visible_player_id(manager, unit_id: int) -> bool:
+	for unit in manager.all_units:
+		if unit != null and is_instance_valid(unit) and unit.is_alive and unit.data != null \
+				and int(unit.data.team) == 0 and unit.get_instance_id() == unit_id \
+				and not StealthSystem.is_stealthed(manager, unit):
+			return true
+	return false
 func _is_living_unit_id(manager, unit_id: int) -> bool:
 	for unit in manager.all_units:
 		if unit != null and is_instance_valid(unit) and unit.is_alive and unit.get_instance_id() == unit_id:

@@ -1,5 +1,220 @@
 ﻿keys,zh_TW,en
 unit.player_warrior.name,戰士,Warrior
+roguelite.offer.prototype_note,原型效果：目前會記錄構築、影響候選與存檔；戰鬥功能將分階段補上。,Prototype effect: tracked in the build offers and saves; combat behavior will be added in later phases.
+roguelite.offer.prototype_tag,原型,Prototype
+roguelite.offer.supplies.title,補給箱,Supply Cache
+roguelite.offer.supplies.desc,獲得 {amount} 補給，可留待商店使用。,Gain {amount} supplies for later use.
+roguelite.offer.tactical.title,戰術操練,Tactical Drill
+roguelite.offer.tactical.desc,{unit} 本局最大生命 +12、防禦 +1。,{unit} gains +12 Max HP and +1 Defense this run.
+roguelite.build.branches,已取得技能分支,Acquired Skill Branches
+roguelite.build.class_passives,職業被動,Class Passives
+roguelite.build.class_passives_none,尚未取得職業被動。,No class passives yet.
+roguelite.offer.source.battle,戰後戰利品,Battle Loot
+roguelite.offer.source.elite,精英戰利品,Elite Loot
+roguelite.offer.source.event,事件報酬,Event Reward
+roguelite.offer.source.supply,補給收穫,Supply Reward
+roguelite.offer.source.boss,Boss 幕間報酬,Boss Intermission Reward
+roguelite.offer.title,第 {act} 幕・{source},Act {act} · {source}
+roguelite.offer.build_summary,隊伍構築（● = 本局技能改造）,Party Build (● = run mutation)
+roguelite.offer.team_passives,隊伍被動,Team Passives
+roguelite.offer.subtitle,從三項戰利品中選一項：投資構築，或為下一段路線保留資源。,Choose one of three rewards: invest in your build or preserve resources for the road ahead.
+roguelite.offer.passive_removed,已移除被動；可再選一項替換。,Passive removed. Choose a new one to replace it.
+roguelite.draft.category.class_passive,職業被動,Class Passive
+roguelite.debug.seed_set,Debug 隨機種子已設為：{seed},Debug seed set: {seed}
+roguelite.debug.invalid_offer_source,未知的 Debug 候選來源。,Unknown debug offer source.
+roguelite.debug.offer_opened,已開啟 Debug 候選。,Debug offer opened.
+roguelite.debug.content_missing,目前候選中沒有此 Debug 內容。,Debug content is not in the current offer.
+roguelite.debug.not_in_battle,立即勝利只能在進行中的戰鬥使用。,Debug victory requires an active battle.
+roguelite.debug.battle_won,戰鬥已以勝利結算。,Battle resolved as victory.
+roguelite.debug.force_victory,[測試] 立即勝利,[Debug] Force Victory
+roguelite.debug.force_defeat,[測試] 立即敗北,[Debug] Force Defeat
+roguelite.draft.passive_remove_hint,點擊移除並空出隊伍被動欄位。,Click to remove and free this team passive slot.
+roguelite.passive.warrior_collision_mark.title,撞擊破綻,Collision Opening
+roguelite.passive.warrior_collision_mark.desc,你撞牆或推落的敵人獲得失衡。,Enemies you collide with or push down become Off Balance.
+roguelite.passive.warrior_momentum.title,衝勢延續,Momentum Carry
+roguelite.passive.warrior_momentum.desc,每回合首次碰撞後，下一次推移距離 +1。,After your first collision each turn, your next displacement gains +1 range.
+roguelite.passive.warrior_descent_lock.title,落差封鎖,Descent Lock
+roguelite.passive.warrior_descent_lock.desc,你將敵人推往較低地格時，使其定身 1 回合。,Enemies you push to lower ground become Rooted for 1 round.
+roguelite.passive.feedback.descent_lock,落差封鎖：定身,Descent Lock: Root
+roguelite.passive.mage_firefoot.title,踏火施法,Firefoot Casting
+roguelite.passive.mage_firefoot.desc,站在火海上施放火焰技能時傷害提高 25%。,Fire skills deal 25% more damage while you stand in fire.
+roguelite.passive.feedback.firefoot,踏火施法 +25%,Firefoot +25%
+roguelite.passive.feedback.collision_opening,撞擊破綻,Collision Opening
+roguelite.passive.feedback.ember_cycle,餘燼循環 -1 冷卻,Ember Cycle -1 CD
+roguelite.passive.feedback.momentum,衝勢延續 +1 推移,Momentum +1 Push
+roguelite.passive.feedback.oilshade,油影遮蔽：潛行,Oilshade: Stealth
+roguelite.passive.feedback.sidecut,側背干擾：失衡,Sidecut: Off Balance
+roguelite.passive.feedback.tideguard,潮汐護持：守護,Tideguard: Guard
+roguelite.passive.feedback.rain_reserve,雨幕儲備：守護,Rain Reserve: Guard
+roguelite.passive.feedback.highground_aim,高地視界 +20%,Highground Aim +20%
+roguelite.passive.feedback.ridge_stagger,岩脊失衡,Ridge Stagger
+roguelite.supply.surge_tonic.title,湧能藥劑,Surge Tonic
+roguelite.supply.surge_tonic.desc,下一場戰鬥開始時，全隊獲得 +1 AP。,Your party starts the next battle with +1 AP.
+roguelite.supply.revive.title,救回倒下同伴,Restore Fallen Ally
+roguelite.supply.revive.desc,使 {unit} 回到隊伍，保留已取得的能力。,Return {unit} to the party with acquired abilities intact.
+roguelite.supply.carried,下一戰補給：{items},Next battle supplies: {items}
+roguelite.supply.none,無,None
+roguelite.debug.content_granted,已給予 Debug 能力。,Debug content granted.
+roguelite.debug.class_passive_full,此角色的被動欄位已滿。,This character's passive slots are full.
+roguelite.event.embers.title,餘燼低語,Whispers in the Embers
+roguelite.event.embers.prompt,餘燼帶來兩種可能：立刻取得戰力，或看清前方道路。,The embers offer either momentum now or knowledge for the road ahead.
+roguelite.event.embers.scavenge.title,封存熱能,Bottle the Heat
+roguelite.event.embers.scavenge.desc,取得一瓶湧能藥劑；下一戰全隊 +1 AP。,Take a Surge Tonic; your party gains +1 AP next battle.
+roguelite.event.embers.scout.title,辨讀煙流,Read the Smoke
+roguelite.event.embers.scout.desc,本幕額外揭露前方 2 層節點詳情。,Reveal route details for 2 additional floors this act.
+roguelite.event.wayfarer.title,旅人遺留,A Wayfarer's Find
+roguelite.event.wayfarer.prompt,在補給與路線情報之間選擇一項實用優勢。,Choose a practical advantage for the road ahead.
+roguelite.event.wayfarer.cache.title,搜尋遺留物,Search the Cache
+roguelite.event.wayfarer.cache.desc,取得額外補給，為後續路線預作準備。,Gain extra supplies for the road ahead.
+roguelite.event.wayfarer.scout.title,標記小徑,Mark the Trail
+roguelite.event.wayfarer.scout.desc,本幕額外揭露前方 1 層節點詳情。,Reveal route details for 1 additional floor this act.
+roguelite.offer.elite_replace_prompt,隊伍被動欄位已滿；先點選目前的隊伍被動移除，再選擇新的替換。,Team passive slots are full. Click a current passive to remove it before choosing a replacement.
+roguelite.space.loadout,隊伍與遺物,Party & Relics
+roguelite.debug.proof_unknown,找不到此構築驗證關卡。,Unknown build proof.
+roguelite.debug.proof_started,已啟動構築驗證關卡。,Build proof started.
+roguelite.debug.proof_note,構築驗證：{proof},Build Proof: {proof}
+roguelite.debug.proof_menu,構築驗證,Build Proof
+roguelite.debug.proof.collision,撞擊與推移,Collision & Push
+roguelite.debug.proof.firefoot,火海施法,Firefoot
+roguelite.debug.proof.oilshade,油影潛行,Oilshade
+roguelite.debug.proof.tideguard,潮汐治療,Tideguard
+roguelite.debug.proof.ridge,岩脊高地,Ridge
+roguelite.supply.treatment.title,野戰治療,Field Treatment
+roguelite.supply.treatment.desc,為每位存活隊員恢復 {amount} HP。,Restore {amount} HP to each living party member.
+roguelite.passive.mage_ember_cycle.title,餘燼循環,Ember Cycle
+roguelite.passive.mage_ember_cycle.desc,火焰技能命中燃燒目標後，該技能冷卻縮短 1 回合。,A Fire skill that hits a Burning target has its cooldown reduced by 1.
+roguelite.passive.mage_firestay.title,炙地餘溫,Lasting Cinders
+roguelite.passive.mage_firestay.desc,每回合第一次以技能建立的火海持續時間 +1 回合。,The first fire surface you create with a skill each round lasts 1 round longer.
+roguelite.passive.feedback.firestay,炙地餘溫：持續 +1,Lasting Cinders: +1 Duration
+roguelite.passive.rogue_afterimage.title,暗影餘像,Shadow Afterimage
+roguelite.passive.rogue_afterimage.desc,以潛行背刺命中後，下一次移動結束時重新進入潛行。,After landing a Backstab from Stealth, re-enter Stealth when your next move ends.
+roguelite.passive.rogue_sidecut.title,側背干擾,Sidecut Disruption
+roguelite.passive.rogue_sidecut.desc,背刺命中時使目標失衡。,Backstab hits make the target Off Balance.
+roguelite.passive.rogue_mist_rest.title,霧中整備,Mist Refit
+roguelite.passive.rogue_mist_rest.desc,在蒸汽中結束行動時縮短下一次背刺冷卻。,Ending your turn in steam shortens your next Backstab cooldown.
+roguelite.passive.cleric_tideguard.title,潮汐護持,Tideguard
+roguelite.passive.cleric_tideguard.desc,你治療祝福水域中的友軍時，使其獲得 1 回合守護。,Your heals grant 1 turn of Guard to allies in Blessed Water.
+roguelite.passive.cleric_current_pull.title,引潮救援,Current Pull
+roguelite.passive.cleric_current_pull.desc,你將友軍位移至祝福水域時，使其獲得 1 格免費移動額度。,When you displace an ally into Blessed Water, grant them one cell of free movement.
+roguelite.passive.cleric_overflow.title,恩典溢流,Grace Overflow
+roguelite.passive.cleric_overflow.desc,過量治療轉為一次小型護盾。,Overhealing becomes a small one-time shield.
+roguelite.passive.shaman_highground_aim.title,高地視界,Highground Sight
+roguelite.passive.shaman_highground_aim.desc,你在高於目標的地格施放遠程技能時傷害提高 20%。,Your ranged skills deal 20% more damage while you stand above the target.
+roguelite.passive.shaman_ridge_stagger.title,岩脊失衡,Ridge Stagger
+roguelite.passive.shaman_ridge_stagger.desc,你將敵人推落時使其獲得失衡。,Enemies you push down become Off Balance.
+roguelite.passive.shaman_pathgift.title,地脈引路,Earthpath Gift
+roguelite.passive.shaman_pathgift.desc,每回合第一名被你抬升的友軍獲得 1 格免費移動額度。,The first ally you raise each turn gains one cell of free movement.
+roguelite.passive.warrior_guarded_charge.title,持盾突入,Guarded Charge
+roguelite.passive.warrior_guarded_charge.desc,處於守護時以破陣肩撞命中敵人，刷新 1 回合守護。,Shoulder Charge hits while Guarded refresh Guard for 1 round.
+roguelite.passive.feedback.guarded_charge,持盾突入：守護,Guarded Charge: Guard
+roguelite.passive.warrior_crackdown.title,破綻壓制,Crackdown
+roguelite.passive.warrior_crackdown.desc,攻擊失衡目標時下一次挑戰怒吼冷卻縮短。,Attacking an Off Balance target shortens your next Challenge Roar cooldown.
+roguelite.passive.warrior_last_line.title,最後防線,Last Line
+roguelite.passive.warrior_last_line.desc,鄰近兩名以上敵人時受到傷害降低 20%；若回合開始仍被包圍，當回合首段移動額外消耗 1 AP。,Take 20% less damage near two or more enemies; if still surrounded at turn start, your first movement segment costs 1 extra AP.
+roguelite.passive.mage_frostkindle.title,霜火交替,Frostkindle
+roguelite.passive.mage_frostkindle.desc,施放冰霜技能後的下一個火焰技能獲得傷害提升。,A Fire skill after Frost gains damage.
+roguelite.passive.mage_conductor_relay.title,導體接力,Conductor Relay
+roguelite.passive.mage_conductor_relay.desc,施放雷電技能後下一個不同元素技能射程提高。,After Lightning a different element gains range.
+roguelite.passive.mage_volatile_vow.title,熔心誓約,Volatile Vow
+roguelite.passive.mage_volatile_vow.desc,生命低於一半時火焰技能傷害提高；高於一半時每回合承受火傷。,Below half health Fire gains damage; above it you take Fire damage each turn.
+roguelite.passive.rogue_oilshade.title,油影遮蔽,Oilshade
+roguelite.passive.rogue_oilshade.desc,站在油污上結束行動時獲得潛行。,Ending your turn on Oil grants Stealth.
+roguelite.passive.rogue_mist_chain.title,霧行連鎖,Mist Chain
+roguelite.passive.rogue_mist_chain.desc,從蒸汽移動至蒸汽後，下一次伏擊刺擊 AP 消耗 -1。,Moving from Steam to Steam reduces the next Ambush Stab AP cost by 1.
+roguelite.passive.feedback.mist_chain,霧行連鎖：伏擊 AP -1,Mist Chain: Ambush -1 AP
+roguelite.passive.feedback.afterimage,暗影餘像：重新潛行,Afterimage: Stealth
+roguelite.passive.feedback.clean_exit,乾淨撤離：免費移動,Clean Exit: Free Move
+roguelite.passive.feedback.current_pull,引潮救援：免費移動,Current Rescue: Free Move
+roguelite.passive.feedback.pathgift,地脈引路：免費移動,Leyline Guide: Free Move
+roguelite.passive.feedback.wind_ladder,風階接力：回復 1 AP,Wind Ladder: +1 AP
+roguelite.passive.feedback.fault_memory,斷層記憶：回復 1 AP,Fault Memory: +1 AP
+roguelite.passive.feedback.last_line,最後防線：傷害 -20%,Last Line: -20% Damage
+roguelite.passive.feedback.last_line_move,最後防線：移動額外 1 AP,Last Line: Movement +1 AP
+roguelite.mutation.feedback.root,分支效果：定身,Mutation: Root
+roguelite.mutation.feedback.off_balance,分支效果：失衡,Mutation: Off Balance
+roguelite.mutation.feedback.cooldown_reset,分支效果：冷卻重置,Mutation: Cooldown Reset
+roguelite.mutation.feedback.guard,分支效果：守護,Mutation: Guard
+roguelite.mutation.feedback.counter,分支效果：反擊,Mutation: Counter
+roguelite.mutation.feedback.free_move,分支效果：免費移動,Mutation: Free Move
+roguelite.mutation.shoulder_long_stride.title,長驅肩撞,Long Stride
+roguelite.mutation.shoulder_long_stride.desc,破陣肩撞射程 +1。,Shoulder Charge range +1.
+roguelite.mutation.shoulder_heavy_impact.title,破甲撞擊,Breaking Impact
+roguelite.mutation.shoulder_heavy_impact.desc,破陣肩撞擊退 +1、傷害 +6，命中時使目標定身 1 回合。,Shoulder Charge gains +1 push and +6 damage and Roots the target for 1 round.
+roguelite.mutation.roar_far_challenge.title,遠距挑戰,Distant Challenge
+roguelite.mutation.roar_far_challenge.desc,挑戰怒吼射程 +2。,Challenge Roar range +2.
+roguelite.mutation.roar_rapid_call.title,連續喝令,Rapid Call
+roguelite.mutation.roar_rapid_call.desc,挑戰怒吼冷卻 -1，施放後自身獲得 1 回合守護。,Challenge Roar cooldown -1 and grants the caster Guard for 1 round.
+roguelite.mutation.stance_ready_guard.title,迅速架勢,Ready Guard
+roguelite.mutation.stance_ready_guard.desc,持盾架勢冷卻 -1。,Shield Stance cooldown -1.
+roguelite.mutation.stance_steady_guard.title,穩固架勢,Steady Guard
+roguelite.mutation.stance_steady_guard.desc,持盾架勢 AP 消耗 -1，施放後獲得 1 回合反擊。,Shield Stance costs 1 less AP and grants Counter for 1 round.
+roguelite.mutation.fireball_scatter.title,散裂火星,Scattered Sparks
+roguelite.mutation.fireball_scatter.desc,火球術範圍 +1，傷害 +8。,Fireball area +1 and damage +8.
+roguelite.mutation.fireball_hot_core.title,高熱彈芯,Superheated Core
+roguelite.mutation.fireball_hot_core.desc,火球術傷害 +6；命中燃燒目標時再提高 30%，但冷卻 +1。,Fireball gains +6 damage and deals 30% more to Burning targets but cooldown +1.
+roguelite.mutation.frost_extended_fan.title,延展霜扇,Extended Frost Fan
+roguelite.mutation.frost_extended_fan.desc,霜晶扇射程 +1、扇形深度 +1。,Frost Fan range +1 and sweep depth +1.
+roguelite.mutation.frost_sharp_crystal.title,碎霜棱角,Jagged Frost
+roguelite.mutation.frost_sharp_crystal.desc,霜晶扇傷害 +6，命中時使目標定身 1 回合。,Frost Fan gains +6 damage and Roots targets for 1 round.
+roguelite.mutation.thunder_focus.title,貫雷聚焦,Thunder Focus
+roguelite.mutation.thunder_focus.desc,導雷槍傷害 +8；命中水域目標時再提高 30%。,Thunder Lance gains +8 damage and deals 30% more to targets in Water.
+roguelite.mutation.thunder_long_conductor.title,長距導體,Long Conductor
+roguelite.mutation.thunder_long_conductor.desc,導雷槍射程 +2，冷卻 +1。,Thunder Lance range +2 and cooldown +1.
+roguelite.mutation.tar_wide_spill.title,擴散焦油,Wide Spill
+roguelite.mutation.tar_wide_spill.desc,焦油瓶範圍 +1。,Tar Flask area +1.
+roguelite.mutation.tar_quick_mix.title,速調配方,Quick Mixture
+roguelite.mutation.tar_quick_mix.desc,焦油瓶冷卻 -1，建立的油污持續時間 +1 回合。,Tar Flask cooldown -1 and Oil duration +1 round.
+roguelite.mutation.ambush_long_lunge.title,延伸伏擊,Long Lunge
+roguelite.mutation.ambush_long_lunge.desc,伏擊刺擊射程 +1、傷害 +8。,Ambush Stab range +1 and damage +8.
+roguelite.mutation.ambush_quiet_kill.title,無聲收割,Quiet Harvest
+roguelite.mutation.ambush_quiet_kill.desc,伏擊刺擊傷害 +6、冷卻 +1；以此技能擊殺時立即重置冷卻。,Ambush Stab gains +6 damage and +1 cooldown but resets cooldown on a kill.
+roguelite.mutation.feint_far_shadow.title,遠影佯動,Distant Feint
+roguelite.mutation.feint_far_shadow.desc,影遁步射程 +1。,Shadow Feint range +1.
+roguelite.mutation.feint_light_step.title,輕步殘影,Lightstep Echo
+roguelite.mutation.feint_light_step.desc,影遁步 AP 消耗 -1，施放後獲得 1 格免費移動額度。,Shadow Feint costs 1 less AP and grants one cell of free movement.
+roguelite.mutation.mend_reaching_grace.title,延展恩典,Reaching Grace
+roguelite.mutation.mend_reaching_grace.desc,聖療術射程 +1。,Holy Mend range +1.
+roguelite.mutation.mend_quick_prayer.title,迅禱,Quick Prayer
+roguelite.mutation.mend_quick_prayer.desc,聖療術冷卻 -1；治療生命不高於一半的友軍時給予 1 回合守護。,Holy Mend cooldown -1 and grants Guard when healing an ally at half health or lower.
+roguelite.mutation.rain_broad_blessing.title,廣域祝雨,Broad Blessing
+roguelite.mutation.rain_broad_blessing.desc,聖雨範圍 +1。,Sanctified Rain area +1.
+roguelite.mutation.rain_efficient_rite.title,節約儀式,Efficient Rite
+roguelite.mutation.rain_efficient_rite.desc,聖雨 AP 消耗 -1，建立的祝福水域持續時間 +1 回合。,Sanctified Rain costs 1 less AP and Blessed Water lasts 1 extra round.
+roguelite.mutation.tithe_long_command.title,遠距誡令,Distant Command
+roguelite.mutation.tithe_long_command.desc,行動什一射程 +1。,Action Tithe range +1.
+roguelite.mutation.tithe_rapid_liturgy.title,迅捷禮讚,Rapid Liturgy
+roguelite.mutation.tithe_rapid_liturgy.desc,行動什一冷卻 -1；若目標生命不高於一半，額外回復 1 AP。,Action Tithe cooldown -1 and restores 1 extra AP to allies at half health or lower.
+roguelite.mutation.shock_broad_fault.title,擴張斷層,Broad Fault
+roguelite.mutation.shock_broad_fault.desc,地脈震射程 +1、範圍 +1。,Earthvein Shock range +1 and area +1.
+roguelite.mutation.shock_deep_fault.title,深層斷層,Deep Fault
+roguelite.mutation.shock_deep_fault.desc,地脈震傷害 +6、冷卻 +1，命中時使目標失衡。,Earthvein Shock gains +6 damage and +1 cooldown and makes targets Off Balance.
+roguelite.mutation.gale_long_current.title,長風脈,Long Current
+roguelite.mutation.gale_long_current.desc,風脈線射程 +2。,Gale Line range +2.
+roguelite.mutation.gale_swift_current.title,迅風脈,Swift Current
+roguelite.mutation.gale_swift_current.desc,風脈線冷卻 -1，命中的敵人獲得失衡。,Gale Line cooldown -1 and makes hit enemies Off Balance.
+roguelite.mutation.lift_distant_pillar.title,遠距地柱,Distant Pillar
+roguelite.mutation.lift_distant_pillar.desc,托舉射程 +1。,Earth Lift range +1.
+roguelite.mutation.lift_efficient_pillar.title,節約托舉,Efficient Lift
+roguelite.mutation.lift_efficient_pillar.desc,托舉 AP 消耗 -1；抬升友軍時使其獲得 1 回合守護。,Earth Lift costs 1 less AP and grants Guard to a raised ally for 1 round.
+roguelite.passive.rogue_clean_exit.title,乾淨撤離,Clean Exit
+roguelite.passive.rogue_clean_exit.desc,以背刺擊殺目標後，獲得 1 格免費移動額度。,Killing with Backstab grants one cell of free movement.
+roguelite.passive.cleric_rain_reserve.title,雨幕儲備,Rain Reserve
+roguelite.passive.cleric_rain_reserve.desc,友軍在祝福水域結束回合時獲得 1 回合守護。,Allies ending a turn in Blessed Water gain 1 turn of Guard.
+roguelite.passive.cleric_mercy_cycle.title,慈悲輪轉,Mercy Cycle
+roguelite.passive.cleric_mercy_cycle.desc,連續治療不同友軍時，第二次治療技能冷卻縮短 1 回合。,Healing different allies in sequence reduces the second healing skill's cooldown by 1.
+roguelite.passive.feedback.mercy_cycle,慈悲輪轉：冷卻 -1,Mercy Cycle: -1 CD
+roguelite.passive.cleric_last_tide.title,逆潮救贖,Last Tide
+roguelite.passive.cleric_last_tide.desc,友軍低生命時受到你的治療會獲得更多效果；滿生命時治療轉為護盾。,Your healing is stronger on low-health allies; at full health it becomes a shield.
+roguelite.passive.feedback.overflow,恩典溢流：守護,Overflow: Guard
+roguelite.passive.feedback.last_tide_critical,逆潮救贖：守護 2 回合,Last Tide: 2 Guard
+roguelite.passive.feedback.last_tide_full,逆潮救贖：守護,Last Tide: Guard
+roguelite.passive.shaman_wind_ladder.title,風階接力,Wind Ladder
+roguelite.passive.shaman_wind_ladder.desc,你抬升友軍時，使其立即回復 1 AP。,When you raise an ally, they immediately recover 1 AP.
+roguelite.passive.shaman_fault_memory.title,斷層記憶,Fault Memory
+roguelite.passive.shaman_fault_memory.desc,每回合第二次改變地形後，自身回復 1 AP。,After your second terrain change each turn, recover 1 AP.
+roguelite.passive.shaman_ridge_harvest.title,岩脊收束,Ridge Harvest
+roguelite.passive.shaman_ridge_harvest.desc,敵人在高低差邊緣受推移時承受額外傷害。,Enemies displaced at a height edge take extra damage.
+roguelite.passive.feedback.ridge_harvest,岩脊收束 +8,Ridge Harvest +8
 unit.player_mage.name,法師,Mage
 unit.player_cleric.name,牧師,Cleric
 unit.player_rogue.name,盜賊,Rogue
@@ -103,7 +318,7 @@ skill.warrior_seismic_guard.desc,進入反擊待機姿態；任何敵人進入�
 skill.warrior_breach_hook.name,破陣拉鉤,Breach Hook
 skill.warrior_breach_hook.desc,向前方最多 3 格射出鉤鍊將目標強制拉至正前方 1 格並打斷敵方陣型,Fire a chain up to 3 tiles to forcibly drag the target to your front and break enemy formation
 skill.mage_fireball.name,火球術,Fireball
-skill.mage_fireball.desc,向目標區域發射火球，對半徑 1 格內敵人造成 35 + 65% 攻擊力火焰傷害並鋪設火海；命中油污會立即引燃整片相連油污,Launch a fireball to deal 35 + 65% attack fire damage in radius 1 and create fire; oil struck ignites its whole connected patch
+skill.mage_fireball.desc,向目標格發射火球，對該格敵人造成 35 + 65% 攻擊力火焰傷害並鋪設火海；命中油污會立即引燃整片相連油污。取得《散裂火星》後才改為半徑 1 格範圍。,Launch a fireball at a target cell to deal 35 + 65% attack fire damage to its enemy and create fire; oil struck ignites its whole connected patch. Scattered Sparks upgrades it to radius 1.
 skill.mage_frost_fan.name,霜晶扇,Frost Fan
 skill.mage_frost_fan.desc,向指定方向的兩排扇形施放冰霜，造成冰傷並鋪設 2 回合冰地；命中水域時局部凍結最多 5 格,Fan frost across two forward rows for ice damage and 2-turn ice; struck water locally freezes up to 5 tiles
 skill.mage_thunder_lance.name,導雷槍,Thunder Lance
@@ -480,6 +695,7 @@ roguelite.draft.locked_button,已選滿,Selected
 roguelite.draft.party_slots_title,隊伍技能槽,Unit Skill Slots
 roguelite.draft.selected_passives,已選擇隊伍被動,Selected Team Passives
 roguelite.draft.passive_none,尚未選擇任何被動技能。,No passive selected yet.
+roguelite.draft.party_unit_summary,HP {hp}/{max_hp}　攻擊 {atk}　防禦 {defense}　移動 {move}　速度 {speed},HP {hp}/{max_hp}  ATK {atk}  DEF {defense}  MOVE {move}  SPD {speed}
 roguelite.draft.slot.short,槽位,Slot
 roguelite.draft.slot.empty,空槽,Empty
 roguelite.draft.empty,目前沒有待選的 Draft。,No draft choices are waiting.
@@ -723,21 +939,27 @@ roguelite.tower.intel_types,敵人類型：%s,Enemy types: %s
 roguelite.tower.intel_threat,威脅輪廓：%s,Threat: %s
 roguelite.tower.intel_surface,地表徵兆：%s,Terrain sign: %s
 roguelite.battle.ash_line_breakers.note,雜兵會為衝鋒戰士開路；油地讓碰撞與火焰風險更高。,Minions open lanes for a charging warrior; oil makes collisions and fire risk sharper.
+roguelite.battle.ash_scorch_screen.note,擲投手從後排製造危險格；先拆射線或逼近其位置。,A thrower creates danger cells from the back line; break its sightline or force it out.
 roguelite.battle.ash_execution_cell.note,裂谷擲投手會先建立處決窗口；可用控制、救援或移位拆解。,The rift thrower creates an execution window first; control, rescue, or movement can break it.
 roguelite.battle.ash_warlord_gate.note,首領由雜兵護衛；先處理壓迫路線，避免隊伍被分割。,The boss is screened by minions; clear the pressure lane before the party is split.
 roguelite.battle.chain_hold.note,盾衛固定正面，野豬從側翼衝撞；不要在狹口耗盡位移。,Shield guard holds the front while boar charges the flank; do not spend all movement in the choke.
+roguelite.battle.chain_stampede.note,雙野豬會爭奪衝撞線；利用障礙與彼此的路線讓它們失位。,Two boars compete for charge lanes; use obstacles and their routes to throw them off position.
 roguelite.battle.chain_hunter.note,推擲與衝撞會圍繞邊緣展開；保留一種脫離手段。,Throws and charges play around edges; keep one escape option.
 roguelite.battle.chain_king.note,守衛與野豬掩護首領推進；集中火力前先打開隊形。,Guards and boars screen the boss advance; open the formation before focusing fire.
 roguelite.battle.marsh_waterline.note,幼獸沿水網重組，獵手專找高機動目標；切斷水域或搶先清群皆有效。,Whelps regroup through water while the hunter pursues mobility; cut water routes or clear the swarm early.
+roguelite.battle.marsh_hunter_pack.note,獵手會壓迫孤立隊員，孢囊則要求你決定何時集中處理。,Hunters pressure isolated allies while a spore pod asks when to commit focus fire.
 roguelite.battle.marsh_spore_nest.note,水網提供重定位，泥地讓孢群續航；火、位移與集火都有價值。,Water enables repositioning and mud sustains spores; fire, displacement, and focus fire all matter.
 roguelite.battle.marsh_grave_tide.note,首領護著水網與孢子據點；搶佔泥水交界可壓低其續航。,The boss guards water lanes and spores; contesting mud-water borders reduces their sustain.
 roguelite.battle.ruin_restless.note,不死群會用數量施壓，幽魂可越過一道障礙；神聖或魔法能讓它顯形。,Undead pressure by numbers while the spirit crosses one obstacle; holy or magic damage reveals it.
+roguelite.battle.ruin_gravewatch.note,司祭維持亡者節奏，孢囊佔住空間；先決定要拆支援還是清出通路。,A priest sustains the dead while a pod claims space; choose whether to break support or clear a route first.
 roguelite.battle.ruin_choir.note,先處理司祭可關閉復甦循環；也可搶占倒下者的原格。,Kill the priest to end revival loops, or occupy the fallen unit's original cell.
 roguelite.battle.ruin_reclaimer_boss.note,首領掩護司祭與幽魂；保留神聖、魔法或集火的其中一條答案。,The boss screens priest and spirit; retain holy, magic, or focus-fire as one answer.
 roguelite.battle.clockwork_sightline.note,哨兵依賴高地射線；蒸汽、遮線與側翼位移都能反制。,The sentry relies on elevated sightlines; steam, cover, and flanking movement counter it.
+roguelite.battle.clockwork_breakline.note,哨兵與共鳴核心互相掩護；水域既是機會也是導電風險。,The sentry and resonance core screen each other; water is both an opportunity and a conductive risk.
 roguelite.battle.clockwork_overload.note,共鳴核心會利用水域節奏；雷擊可讓機械過載，但並非唯一解法。,The resonance core exploits water timing; lightning overloads machines, but is not the only answer.
 roguelite.battle.clockwork_core_boss.note,核心與哨兵構成遠程壓力；拆核心、遮線或快速擊殺皆可破局。,Core and sentry create ranged pressure; break the core, block sightlines, or kill quickly.
 roguelite.battle.ember_sparkpack.note,火苗適合被範圍清除，熔火戰士則需要水、控制或單點爆發。,Cinder motes reward area clear, while the warden needs water, control, or single-target burst.
+roguelite.battle.ember_cinderwall.note,呼火者會延伸火場，熔火戰士守住前線；不要讓隊伍同時困在火區。,The caller extends fire while the warden holds the front; do not let the party become trapped in the same fire zone.
 roguelite.battle.ember_ritual.note,祭司會擴張火場；水區提供熄滅與轉位機會，別讓火場連成一片。,The caller expands fire; water offers dousing and repositioning, so do not let fire zones connect.
 roguelite.battle.ember_procession_boss.note,首領掩護火元素儀式；優先打斷火場塑形或把戰士推離火區。,The boss screens an elemental ritual; interrupt fire shaping or push the warden away from fire.
 roguelite.theme.frostbreak_reach.title,霜岩裂境,Frostbreak Reach
@@ -745,6 +967,7 @@ roguelite.theme.frostbreak_reach.desc,冰面與升降岩脈會不斷重寫可走
 roguelite.theme.frostbreak_reach.boss.title,霜岩堡壘,Frostbreak Citadel
 roguelite.theme.frostbreak_reach.boss.desc,守衛以暫時高台保護冰殼；保留地形與位移答案。,Guards raise temporary ridges for ice shells; retain terrain and displacement answers.
 roguelite.battle.frostbreak_shells.note,冰殼元素以冰面限制站位；火與位移可創造安全路線。,Ice shells use ice to constrain positions; fire and displacement create safe routes.
+roguelite.battle.frostbreak_stragglers.note,盾衛與岩脈守衛把冰面切成窄道；提早保留跨越與推離手段。,A shield guard and earthvein guard split the ice into narrow lanes; preserve crossing and displacement tools early.
 roguelite.battle.frostbreak_ridgeguard.note,岩脈守衛會暫時抬升地格；不要把隊伍困在高台與冰面之間。,The earthvein guard temporarily raises terrain; do not trap the party between ridges and ice.
 roguelite.battle.frostbreak_citadel.note,首領與岩脈守衛守住高台；可用推離、破線或集中火力破陣。,Boss and earthvein guard hold elevated ground; displace, break lines, or focus fire to crack the formation.
 unit.enemy_mist_wraith.name,迷霧幽魂,Mist Wraith

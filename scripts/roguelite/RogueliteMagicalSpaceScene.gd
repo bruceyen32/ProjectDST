@@ -20,6 +20,8 @@ const NPC_CATALOG_PATH := "res://resources/world/npcs/roguelite_magical_space_np
 const LEVEL_CONFIG_PATH := "res://resources/levels/magical_space_level_16x16.tres"
 const ROGUELITE_TOWER_SCENE := "res://scenes/roguelite/RogueliteTowerScene.tscn"
 const MAIN_MENU_SCENE := "res://scenes/ui/MainMenuScene.tscn"
+const BATTLE_SCENE := "res://scenes/battle/AreaNodeEncounterBattleScene.tscn"
+const ROGUELITE_PARTY_STATUS_OVERLAY_SCENE := preload("res://scenes/roguelite/RoguelitePartyStatusOverlay.tscn")
 
 var _unit_data_by_id: Dictionary = {}
 var _level_config: LevelConfigData
@@ -34,6 +36,8 @@ var _ui_canvas: CanvasLayer = null
 var _hint_label: Label = null
 var _depart_button: Button = null
 var _menu_button: Button = null
+var _loadout_button: Button = null
+var _proof_menu: MenuButton = null
 var _npc_panel: PanelContainer = null
 var _npc_title_label: Label = null
 var _npc_desc_label: Label = null
@@ -210,6 +214,20 @@ func _build_ui() -> void:
 	_depart_button.text = GameText.text("roguelite.space.depart", "Depart for Tower")
 	_depart_button.pressed.connect(_on_depart_pressed)
 	header.add_child(_depart_button)
+
+	_loadout_button = Button.new()
+	_loadout_button.text = GameText.text("roguelite.space.loadout", "Party & Relics")
+	_loadout_button.pressed.connect(_on_open_party_loadout_pressed)
+	header.add_child(_loadout_button)
+	if OS.is_debug_build():
+		_proof_menu = MenuButton.new()
+		_proof_menu.text = GameText.text("roguelite.debug.proof_menu", "Build Proof")
+		var proof_popup := _proof_menu.get_popup()
+		for proof_id in ["collision", "firefoot", "oilshade", "tideguard", "ridge"]:
+			proof_popup.add_item(GameText.text("roguelite.debug.proof.%s" % proof_id, proof_id.capitalize()))
+			proof_popup.set_item_metadata(proof_popup.item_count - 1, proof_id)
+		proof_popup.id_pressed.connect(_on_proof_selected.bind(proof_popup))
+		header.add_child(_proof_menu)
 	
 	_menu_button = Button.new()
 	_menu_button.text = GameText.text("roguelite.common.return_menu", "Return to Menu")
@@ -320,6 +338,28 @@ func _refresh_ui() -> void:
 	_refresh_party_composition()
 	_refresh_starting_skill_picker(party_rows)
 	_depart_button.disabled = not _roguelite_run.can_depart_town()
+	if _loadout_button != null:
+		_loadout_button.disabled = not _roguelite_run.is_run_active()
+
+func _on_open_party_loadout_pressed() -> void:
+	if RogueliteRun == null:
+		return
+	var overlay = ROGUELITE_PARTY_STATUS_OVERLAY_SCENE.instantiate()
+	add_child(overlay)
+	overlay.open_with_run(RogueliteRun)
+	overlay.closed.connect(_refresh_ui)
+
+func _on_proof_selected(index: int, popup: PopupMenu) -> void:
+	if RogueliteRun == null:
+		return
+	var proof_id := String(popup.get_item_metadata(index)).strip_edges().to_lower()
+	var result: Dictionary = RogueliteRun.debug_start_proof(proof_id)
+	if not bool(result.get("ok", false)):
+		_hint_label.text = String(result.get("message", ""))
+		return
+	var error := get_tree().change_scene_to_file(String(result.get("scene", BATTLE_SCENE)))
+	if error != OK:
+		push_error("Failed to start build proof %s (error %d)" % [proof_id, error])
 
 func _refresh_party_composition() -> void:
 	if _party_composition_rows == null or RogueliteRun == null:
@@ -412,28 +452,44 @@ func _refresh_starting_skill_picker(party_rows: Array) -> void:
 		hero_label.custom_minimum_size = Vector2(135, 0)
 		hero_label.text = "%s (%s)" % [String(row.get("name", unit_id)), String(row.get("class_name", ""))]
 		selector_row.add_child(hero_label)
-		var picker := OptionButton.new()
-		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		picker.add_item(GameText.text("roguelite.space.starting_skills.placeholder", "Select a skill"))
-		var selected_skill_id := ""
+		var first_picker := OptionButton.new()
+		var second_picker := OptionButton.new()
+		first_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		second_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		first_picker.add_item("核心 1")
+		second_picker.add_item("核心 2")
+		var selected_skill_ids: Array[String] = []
 		var slots: Array[String] = RogueliteRun.get_party_skill_slots(unit_id)
-		if not slots.is_empty():
-			selected_skill_id = String(slots[0])
+		if slots.size() >= 2:
+			selected_skill_ids = [String(slots[0]), String(slots[1])]
 		for skill_id in RogueliteRun.get_starting_skill_candidates(unit_id):
 			var skill = SkillDataCsvLoader.load_skill(skill_id)
 			var display_name: String = skill.get_display_name() if skill != null else skill_id
-			picker.add_item(display_name)
-			picker.set_item_metadata(picker.item_count - 1, skill_id)
-			if skill_id == selected_skill_id:
-				picker.select(picker.item_count - 1)
-		picker.item_selected.connect(_on_starting_skill_selected.bind(unit_id, picker))
-		selector_row.add_child(picker)
+			var selected_first := String(selected_skill_ids[0]) if selected_skill_ids.size() >= 2 else ""
+			var selected_second := String(selected_skill_ids[1]) if selected_skill_ids.size() >= 2 else ""
+			# Each selector keeps its own active choice visible, but hides the other
+			# selected core so the same skill cannot be selected twice in the 3-choose-2 setup.
+			if skill_id != selected_second or skill_id == selected_first:
+				first_picker.add_item(display_name)
+				first_picker.set_item_metadata(first_picker.item_count - 1, skill_id)
+				if skill_id == selected_first:
+					first_picker.select(first_picker.item_count - 1)
+			if skill_id != selected_first or skill_id == selected_second:
+				second_picker.add_item(display_name)
+				second_picker.set_item_metadata(second_picker.item_count - 1, skill_id)
+				if skill_id == selected_second:
+					second_picker.select(second_picker.item_count - 1)
+		first_picker.item_selected.connect(_on_starting_skill_pair_selected.bind(unit_id, first_picker, second_picker))
+		second_picker.item_selected.connect(_on_starting_skill_pair_selected.bind(unit_id, first_picker, second_picker))
+		selector_row.add_child(first_picker)
+		selector_row.add_child(second_picker)
 
-func _on_starting_skill_selected(_index: int, unit_id: String, picker: OptionButton) -> void:
-	if picker.selected <= 0:
+func _on_starting_skill_pair_selected(_index: int, unit_id: String, first_picker: OptionButton, second_picker: OptionButton) -> void:
+	if first_picker.selected <= 0 or second_picker.selected <= 0:
 		return
-	var skill_id := String(picker.get_item_metadata(picker.selected)).strip_edges().to_lower()
-	var result: Dictionary = RogueliteRun.set_starting_skill(unit_id, skill_id)
+	var first_skill_id := String(first_picker.get_item_metadata(first_picker.selected)).strip_edges().to_lower()
+	var second_skill_id := String(second_picker.get_item_metadata(second_picker.selected)).strip_edges().to_lower()
+	var result: Dictionary = RogueliteRun.set_starting_skill_pair(unit_id, first_skill_id, second_skill_id)
 	_hint_label.text = String(result.get("message", ""))
 	_refresh_ui()
 

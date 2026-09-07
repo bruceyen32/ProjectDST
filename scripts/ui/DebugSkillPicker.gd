@@ -50,6 +50,11 @@ var _btn_reset: Button
 var _btn_close: Button
 var _skill_tooltip_panel: PanelContainer
 var _skill_tooltip_label: RichTextLabel
+var _mutation_picker: OptionButton
+var _passive_picker: OptionButton
+var _btn_grant_mutation: Button
+var _btn_grant_passive: Button
+var _build_detail_label: Label
 
 # ── 狀態 ──────────────────────────────────────────────────────
 var _target_unit = null           # 目前注入目標單位
@@ -82,6 +87,7 @@ func open(unit, on_skills_changed: Callable, target_unit_provider: Callable = Ca
 	_replace_mode    = false
 	_refresh_target_units(unit)
 	_update_status_label()
+	_refresh_build_debug_options()
 	show()
 	_select_tab(_current_tab if _current_tab != "" else SKILL_POOL.keys()[0])
 
@@ -161,8 +167,10 @@ func _build_ui() -> void:
 
 	# 技能清單（可滾動）
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 300)
+	# 不讓清單吃掉所有垂直空間，確保下方的分支／被動測試固定可見。
+	scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# 構築測試區必須在常見 720p 視窗中保留可見空間；技能列表改由自身捲動。
+	scroll.custom_minimum_size = Vector2(0, 150)
 	vbox.add_child(scroll)
 
 	_skill_grid = GridContainer.new()
@@ -203,6 +211,49 @@ func _build_ui() -> void:
 	_btn_reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_reset.pressed.connect(_on_reset_pressed)
 	action_row2.add_child(_btn_reset)
+
+	# Roguelite 構築測試：直接注入核心分支與職業被動，省去反覆爬塔抽牌。
+	var build_sep := HSeparator.new()
+	vbox.add_child(build_sep)
+	var build_label := Label.new()
+	build_label.text = "[DEBUG] Roguelite 構築測試（略過幕次限制）"
+	build_label.add_theme_font_size_override("font_size", 12)
+	build_label.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
+	vbox.add_child(build_label)
+
+	var mutation_row := HBoxContainer.new()
+	mutation_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(mutation_row)
+	_mutation_picker = OptionButton.new()
+	_mutation_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mutation_picker.tooltip_text = "核心技能分支：選取後立即套用到目前戰鬥。"
+	_mutation_picker.item_selected.connect(_on_build_option_selected.bind(_mutation_picker, "分支"))
+	mutation_row.add_child(_mutation_picker)
+	_btn_grant_mutation = Button.new()
+	_btn_grant_mutation.text = "授予分支"
+	_btn_grant_mutation.pressed.connect(_on_grant_mutation_pressed)
+	mutation_row.add_child(_btn_grant_mutation)
+
+	var passive_row := HBoxContainer.new()
+	passive_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(passive_row)
+	_passive_picker = OptionButton.new()
+	_passive_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_passive_picker.tooltip_text = "職業被動：選取後立即由戰鬥被動系統讀取。"
+	_passive_picker.item_selected.connect(_on_build_option_selected.bind(_passive_picker, "被動"))
+	passive_row.add_child(_passive_picker)
+	_btn_grant_passive = Button.new()
+	_btn_grant_passive.text = "授予被動"
+	_btn_grant_passive.pressed.connect(_on_grant_passive_pressed)
+	passive_row.add_child(_btn_grant_passive)
+
+	_build_detail_label = Label.new()
+	_build_detail_label.text = "選取分支或被動以查看效果說明。"
+	_build_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_detail_label.custom_minimum_size = Vector2(0, 42)
+	_build_detail_label.add_theme_font_size_override("font_size", 11)
+	_build_detail_label.add_theme_color_override("font_color", Color(0.86, 0.9, 0.98))
+	vbox.add_child(_build_detail_label)
 
 	# 狀態列
 	_status_label = Label.new()
@@ -321,6 +372,7 @@ func _on_target_selected(index: int) -> void:
 		_target_unit = _target_units[index]
 	_update_action_buttons()
 	_update_status_label()
+	_refresh_build_debug_options()
 
 func _on_inject_pressed(replace_all: bool) -> void:
 	if _selected_skill_id == "" or _target_unit == null:
@@ -380,6 +432,58 @@ func _on_reset_pressed() -> void:
 	_set_status("↩ 已還原 %s 職業初始技能（%d 個）" % [cid, data.skills.size()], Color(0.6, 1.0, 0.6))
 	if _on_skills_changed.is_valid():
 		_on_skills_changed.call(_target_unit)
+	_refresh_build_debug_options()
+
+func _on_grant_mutation_pressed() -> void:
+	var run := _get_roguelite_run()
+	var unit_id := _get_target_unit_id()
+	if run == null or unit_id == "" or _mutation_picker == null or _mutation_picker.selected < 0:
+		return
+	var row: Variant = _mutation_picker.get_item_metadata(_mutation_picker.selected)
+	if typeof(row) != TYPE_DICTIONARY:
+		return
+	var mutation: Dictionary = row
+	if bool(mutation.get("owned", false)):
+		_set_status("⚠ 該分支已持有", Color(1.0, 0.9, 0.4))
+		return
+	var result: Dictionary = run.debug_grant_skill_mutation(unit_id, String(mutation.get("skill_id", "")), String(mutation.get("id", "")))
+	if not bool(result.get("ok", false)):
+		_set_status("❌ %s" % String(result.get("message", "無法授予分支")), Color(1.0, 0.4, 0.4))
+		return
+	_apply_debug_mutated_skill(run, unit_id, String(mutation.get("skill_id", "")))
+	_set_status("✅ 分支已套用 → %s" % String(mutation.get("title", "")), Color(0.6, 1.0, 0.6))
+	_refresh_build_debug_options()
+	if _on_skills_changed.is_valid():
+		_on_skills_changed.call(_target_unit)
+
+func _on_grant_passive_pressed() -> void:
+	var run := _get_roguelite_run()
+	var unit_id := _get_target_unit_id()
+	if run == null or unit_id == "" or _passive_picker == null or _passive_picker.selected < 0:
+		return
+	var row: Variant = _passive_picker.get_item_metadata(_passive_picker.selected)
+	if typeof(row) != TYPE_DICTIONARY:
+		return
+	var passive: Dictionary = row
+	if bool(passive.get("owned", false)):
+		_set_status("⚠ 該職業被動已持有", Color(1.0, 0.9, 0.4))
+		return
+	var result: Dictionary = run.debug_grant_class_passive(unit_id, String(passive.get("id", "")))
+	if bool(result.get("ok", false)):
+		_set_status("✅ 職業被動已授予 → %s" % String(passive.get("title", "")), Color(0.6, 1.0, 0.6))
+		_refresh_build_debug_options()
+	else:
+		_set_status("❌ %s" % String(result.get("message", "無法授予被動")), Color(1.0, 0.4, 0.4))
+
+func _on_build_option_selected(index: int, picker: OptionButton, category: String) -> void:
+	if picker == null or index < 0:
+		return
+	var row: Variant = picker.get_item_metadata(index)
+	if typeof(row) == TYPE_DICTIONARY:
+		var detail := "%s｜%s\n%s" % [category, String((row as Dictionary).get("title", "")), String((row as Dictionary).get("description", ""))]
+		if _build_detail_label != null:
+			_build_detail_label.text = detail
+		_set_status("已選取%s：%s" % [category, String((row as Dictionary).get("title", ""))], Color(0.76, 0.84, 0.96))
 
 # ── 私有輔助 ──────────────────────────────────────────────────
 
@@ -401,6 +505,10 @@ func _update_action_buttons() -> void:
 	_btn_add.disabled     = not (has_target and has_skill)
 	_btn_replace.disabled = not (has_target and has_skill)
 	_btn_reset.disabled   = not has_target
+	if _btn_grant_mutation != null:
+		_btn_grant_mutation.disabled = not has_target or _mutation_picker == null or _mutation_picker.disabled or _mutation_picker.item_count == 0
+	if _btn_grant_passive != null:
+		_btn_grant_passive.disabled = not has_target or _passive_picker == null or _passive_picker.disabled or _passive_picker.item_count == 0
 
 func _refresh_target_units(preferred_unit) -> void:
 	_target_units.clear()
@@ -442,6 +550,115 @@ func _refresh_target_units(preferred_unit) -> void:
 		_target_picker.disabled = _target_units.is_empty()
 
 	_target_unit = _target_units[selected_index] if selected_index >= 0 else null
+	_refresh_build_debug_options()
+
+func _get_roguelite_run() -> Node:
+	var run := get_node_or_null("/root/RogueliteRun")
+	if run != null and run.has_method("debug_get_core_mutation_rows"):
+		return run
+	return null
+
+func _get_target_unit_id() -> String:
+	if _target_unit == null or not is_instance_valid(_target_unit) or _target_unit.data == null:
+		return ""
+	var unit_id := String(_target_unit.get_meta("unit_id", "")).strip_edges().to_lower()
+	if unit_id == "":
+		unit_id = String(_target_unit.data.get("unit_id")).strip_edges().to_lower()
+	return unit_id
+
+func _refresh_build_debug_options() -> void:
+	if _mutation_picker == null or _passive_picker == null:
+		return
+	_mutation_picker.clear()
+	_passive_picker.clear()
+	var run := _get_roguelite_run()
+	var unit_id := _get_target_unit_id()
+	if run == null or unit_id == "":
+		_mutation_picker.add_item("需選取 Roguelite 隊伍角色")
+		_passive_picker.add_item("需選取 Roguelite 隊伍角色")
+		_mutation_picker.disabled = true
+		_passive_picker.disabled = true
+		if _build_detail_label != null:
+			_build_detail_label.text = "此測試入口只支援 Roguelite 隊伍角色。請在戰場選取隊員後重新開啟 F2。"
+		_update_action_buttons()
+		return
+	if run.has_method("debug_sync_build_test_unit"):
+		var core_skill_ids: Array[String] = []
+		if _target_unit != null and is_instance_valid(_target_unit) and _target_unit.data != null:
+			for skill in _target_unit.data.skills:
+				if not (skill is SkillData):
+					continue
+				var skill_id := _skill_id_from_data(skill)
+				if skill_id != "":
+					core_skill_ids.append(skill_id)
+		run.debug_sync_build_test_unit(unit_id, core_skill_ids)
+	var mutations: Variant = run.debug_get_core_mutation_rows(unit_id)
+	if mutations is Array:
+		for raw_row in mutations:
+			if typeof(raw_row) != TYPE_DICTIONARY:
+				continue
+			var row: Dictionary = raw_row
+			var prefix := "✓ " if bool(row.get("owned", false)) else ""
+			_mutation_picker.add_item("%s%s · %s" % [prefix, String(row.get("skill_name", "")), String(row.get("title", ""))])
+			_mutation_picker.set_item_metadata(_mutation_picker.item_count - 1, row)
+	if _mutation_picker.item_count == 0:
+		_mutation_picker.add_item("此角色沒有可測試的核心分支")
+		_mutation_picker.disabled = true
+	else:
+		_mutation_picker.disabled = false
+	var passives: Variant = run.debug_get_class_passive_catalog_rows(unit_id)
+	if passives is Array:
+		for raw_row in passives:
+			if typeof(raw_row) != TYPE_DICTIONARY:
+				continue
+			var row: Dictionary = raw_row
+			var prefix := "✓ " if bool(row.get("owned", false)) else ""
+			_passive_picker.add_item("%s%s" % [prefix, String(row.get("title", ""))])
+			_passive_picker.set_item_metadata(_passive_picker.item_count - 1, row)
+	if _passive_picker.item_count == 0:
+		_passive_picker.add_item("此角色沒有可測試的職業被動")
+		_passive_picker.disabled = true
+	else:
+		_passive_picker.disabled = false
+	if _build_detail_label != null:
+		var selected_row: Variant = _mutation_picker.get_item_metadata(_mutation_picker.selected)
+		if typeof(selected_row) == TYPE_DICTIONARY:
+			var mutation: Dictionary = selected_row
+			_build_detail_label.text = "分支｜%s\n%s" % [String(mutation.get("title", "")), String(mutation.get("description", ""))]
+		else:
+			_build_detail_label.text = "此角色目前沒有可測試的核心分支；可改用下方職業被動。"
+	_update_action_buttons()
+
+func _apply_debug_mutated_skill(run: Node, unit_id: String, skill_id: String) -> void:
+	if _target_unit == null or not is_instance_valid(_target_unit) or _target_unit.data == null:
+		return
+	# Prioritize mutating the exact resource currently used by BattleUI and any
+	# in-progress targeting state.  This keeps preview and execution in sync.
+	for existing in _target_unit.data.skills:
+		if existing is SkillData and _skill_id_from_data(existing) == skill_id.strip_edges().to_lower():
+			if run.has_method("debug_apply_mutations_to_runtime_skill"):
+				run.debug_apply_mutations_to_runtime_skill(unit_id, skill_id, existing)
+			return
+	var replacement = run.debug_build_skill_for_unit(unit_id, skill_id)
+	if replacement == null:
+		return
+	var name_key := "skill.%s.name" % skill_id.strip_edges().to_lower()
+	for i in range(_target_unit.data.skills.size()):
+		var existing = _target_unit.data.skills[i]
+		if existing is SkillData and String(existing.skill_name_key).strip_edges().to_lower() == name_key:
+			_target_unit.data.skills[i] = replacement
+			return
+
+func _skill_id_from_data(skill: SkillData) -> String:
+	if skill == null:
+		return ""
+	var name_key := String(skill.skill_name_key).strip_edges().to_lower()
+	if name_key.begins_with("skill.") and name_key.ends_with(".name"):
+		return name_key.trim_prefix("skill.").trim_suffix(".name")
+	var description_key := String(skill.description_key).strip_edges().to_lower()
+	if description_key.begins_with("skill.") and description_key.ends_with(".desc"):
+		return description_key.trim_prefix("skill.").trim_suffix(".desc")
+	return ""
 
 func _set_status(msg: String, col: Color) -> void:
 	_status_label.text = msg

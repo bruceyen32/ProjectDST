@@ -28,7 +28,7 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_panel"]
-bg_color = Color(0.16, 0.19, 0.25, 0.9)
+bg_color = Color(0.12, 0.15, 0.2, 0.75)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -50,7 +50,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.22, 0.25, 0.31, 1)
+color = Color(0.1, 0.12, 0.17, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -59,9 +59,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 12
+theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
+theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 12
 
 [node name="RootVBox" type="VBoxContainer" parent="Margin"]
@@ -71,7 +71,7 @@ theme_override_constants/separation = 8
 [node name="TitleLabel" type="Label" parent="Margin/RootVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0.98, 0.99, 1, 1)
 text = "Post-floor Draft"
 
@@ -79,89 +79,114 @@ text = "Post-floor Draft"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
 text = "Pick one direction."
 
-[node name="ChoiceScroll" type="ScrollContainer" parent="Margin/RootVBox"]
+[node name="MainRow" type="VBoxContainer" parent="Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="RewardSection" type="PanelContainer" parent="Margin/RootVBox/MainRow"]
+custom_minimum_size = Vector2(0, 288)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_root_panel")
 
-[node name="ChoiceRow" type="HBoxContainer" parent="Margin/RootVBox/ChoiceScroll"]
-unique_name_in_owner = true
+[node name="RewardMargin" type="MarginContainer" parent="Margin/RootVBox/MainRow/RewardSection"]
 layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="ChoiceScroll" type="ScrollContainer" parent="Margin/RootVBox/MainRow/RewardSection/RewardMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 8
-
-[node name="PartySection" type="PanelContainer" parent="Margin/RootVBox"]
-layout_mode = 2
-size_flags_vertical = 1
-theme_override_styles/panel = SubResource("StyleBoxFlat_section_panel")
-
-[node name="PartyMargin" type="MarginContainer" parent="Margin/RootVBox/PartySection"]
-layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
-
-[node name="PartyVBox" type="VBoxContainer" parent="Margin/RootVBox/PartySection/PartyMargin"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="PartyTitleLabel" type="Label" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
-text = "Unit Skill Slots"
-
-[node name="PartySkillScroll" type="ScrollContainer" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox"]
-layout_mode = 2
-horizontal_scroll_mode = 0
 vertical_scroll_mode = 0
+horizontal_scroll_mode = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_scroll_panel")
 
-[node name="PartySkillRow" type="HBoxContainer" parent="Margin/RootVBox/PartySection/PartyMargin/PartyVBox/PartySkillScroll"]
+[node name="ChoiceRow" type="HBoxContainer" parent="Margin/RootVBox/MainRow/RewardSection/RewardMargin/ChoiceScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+alignment = 1
+theme_override_constants/separation = 18
 
-[node name="PassiveSection" type="PanelContainer" parent="Margin/RootVBox"]
-unique_name_in_owner = true
+[node name="BuildSection" type="PanelContainer" parent="Margin/RootVBox/MainRow"]
+custom_minimum_size = Vector2(0, 368)
 layout_mode = 2
-size_flags_vertical = 1
-script = ExtResource("2_script")
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_section_panel")
 
-[node name="PassiveMargin" type="MarginContainer" parent="Margin/RootVBox/PassiveSection"]
+[node name="BuildMargin" type="MarginContainer" parent="Margin/RootVBox/MainRow/BuildSection"]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
-[node name="PassiveVBox" type="VBoxContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin"]
+[node name="BuildVBox" type="VBoxContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 6
 
-[node name="PassiveTitleLabel" type="Label" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox"]
+[node name="PartyTitleLabel" type="Label" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+text = "Unit Skill Slots"
+
+[node name="PartySkillScroll" type="MarginContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_right = 2
+
+[node name="PartySkillRow" type="HBoxContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox/PartySkillScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="PassiveSection" type="PanelContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 108)
+layout_mode = 2
+script = ExtResource("2_script")
+theme_override_styles/panel = SubResource("StyleBoxFlat_root_panel")
+
+[node name="PassiveMargin" type="MarginContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox/PassiveSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 6
+
+[node name="PassiveVBox" type="VBoxContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox/PassiveSection/PassiveMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PassiveTitleLabel" type="Label" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox/PassiveSection/PassiveMargin/PassiveVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
 text = "Selected Team Passives"
 
-[node name="PassiveScroll" type="ScrollContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox"]
+[node name="PassiveScroll" type="ScrollContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox/PassiveSection/PassiveMargin/PassiveVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-custom_minimum_size = Vector2(0, 80)
 horizontal_scroll_mode = 0
-vertical_scroll_mode = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_scroll_panel")
 
-[node name="PassiveList" type="HFlowContainer" parent="Margin/RootVBox/PassiveSection/PassiveMargin/PassiveVBox/PassiveScroll"]
+[node name="PassiveList" type="HFlowContainer" parent="Margin/RootVBox/MainRow/BuildSection/BuildMargin/BuildVBox/PassiveSection/PassiveMargin/PassiveVBox/PassiveScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -176,20 +201,27 @@ theme_override_constants/separation = 10
 
 [node name="ReselectButton" type="Button" parent="Margin/RootVBox/ActionRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 36)
 layout_mode = 2
 disabled = true
+theme_override_font_sizes/font_size = 14
 text = "Reselect"
 
 [node name="ConfirmButton" type="Button" parent="Margin/RootVBox/ActionRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 36)
 layout_mode = 2
 disabled = true
+theme_override_font_sizes/font_size = 14
 text = "Confirm"
 
 [node name="StatusLabel" type="Label" parent="Margin/RootVBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 autowrap_mode = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
 text = ""
 
@@ -200,10 +232,10 @@ alignment = 2
 
 [node name="AbandonButton" type="Button" parent="Margin/RootVBox/SecondaryActionRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 28)
 layout_mode = 2
-custom_minimum_size = Vector2(80, 22)
-theme_override_font_sizes/font_size = 11
-modulate = Color(1, 1, 1, 0.72)
+theme_override_font_sizes/font_size = 12
+modulate = Color(1, 1, 1, 0.82)
 text = "Abandon"
 
 [node name="OverwriteDialog" type="ConfirmationDialog" parent="."]

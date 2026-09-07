@@ -12,6 +12,8 @@ var _quest_defaults: Dictionary = {}
 var _party_unit_ids: PackedStringArray = PackedStringArray(["player_warrior", "player_mage", "player_cleric", "player_rogue"])
 var _cursor_mode: String = "move"
 var _cursor_textures: Dictionary = {}
+var _build_feedback_log: Array[Dictionary] = []
+var _last_battle_party_hp: Dictionary = {}
 
 # ── 戰鬥流程 ──────────────────────────────────────────────────
 @warning_ignore("unused_signal")
@@ -38,6 +40,8 @@ signal unit_died(unit: Node)
 signal unit_hp_changed(unit: Node, old_hp: int, new_hp: int)
 @warning_ignore("unused_signal")
 signal unit_ap_changed(unit: Node, old_ap: int, new_ap: int)
+@warning_ignore("unused_signal")
+signal build_feedback(event: Dictionary)
 
 # ── UI 互動 ───────────────────────────────────────────────────
 @warning_ignore("unused_signal")
@@ -91,6 +95,28 @@ func set_cursor_mode(mode: String) -> void:
 
 func get_cursor_mode() -> String:
 	return _cursor_mode
+
+func clear_build_feedback_log() -> void:
+	_build_feedback_log.clear()
+
+func emit_build_feedback(event: Dictionary) -> void:
+	var row := event.duplicate(true)
+	_build_feedback_log.append(row)
+	while _build_feedback_log.size() > 80:
+		_build_feedback_log.pop_front()
+	build_feedback.emit(row)
+
+func get_build_feedback_log() -> Array[Dictionary]:
+	return _build_feedback_log.duplicate(true)
+
+func set_last_battle_party_hp(values: Dictionary) -> void:
+	_last_battle_party_hp = values.duplicate(true)
+
+func get_last_battle_party_hp() -> Dictionary:
+	return _last_battle_party_hp.duplicate(true)
+
+func clear_last_battle_party_hp() -> void:
+	_last_battle_party_hp.clear()
 
 func _build_cursor_textures() -> void:
 	_cursor_textures.clear()

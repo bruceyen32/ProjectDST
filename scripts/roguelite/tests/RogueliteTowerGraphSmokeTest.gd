@@ -62,6 +62,23 @@ func _check_graph(raw_nodes: Array, iteration: int) -> void:
 			_failures.append("run %d has a forward route dead end" % iteration)
 			return
 
+	if last_floor != 16:
+		_failures.append("run %d has %d floors; expected 16" % [iteration, last_floor])
+		return
+	for floor in range(1, 16):
+		for raw_node in nodes_by_id.values():
+			var floor_node: Dictionary = raw_node
+			if int(floor_node.get("floor", 0)) != floor:
+				continue
+			if String(floor_node.get("type", "")) not in ["battle", "elite", "event", "supply"]:
+				_failures.append("run %d floor %d has an unsupported pre-boss node type" % [iteration, floor])
+				return
+	for raw_node in nodes_by_id.values():
+		var final_node: Dictionary = raw_node
+		if int(final_node.get("floor", 0)) == 16 and String(final_node.get("type", "")) != "boss":
+			_failures.append("run %d final floor is not a boss" % iteration)
+			return
+
 func _finish() -> void:
 	if _failures.is_empty():
 		print("[RogueliteTowerGraphSmokeTest] PASS: 100 generated towers are connected with no forward dead ends")

@@ -423,7 +423,7 @@ func _ensure_debug_force_result_buttons() -> void:
 		return
 
 	_btn_debug_force_victory = Button.new()
-	_btn_debug_force_victory.text = "[測試] 立即勝利"
+	_btn_debug_force_victory.text = GameText.text("roguelite.debug.force_victory", "[Debug] Force Victory")
 	_btn_debug_force_victory.custom_minimum_size = Vector2(120, 34)
 	_btn_debug_force_victory.anchor_left = 1.0
 	_btn_debug_force_victory.anchor_top = 0.0
@@ -438,7 +438,7 @@ func _ensure_debug_force_result_buttons() -> void:
 	main_hud.add_child(_btn_debug_force_victory)
 
 	_btn_debug_force_defeat = Button.new()
-	_btn_debug_force_defeat.text = "[測試] 立即敗北"
+	_btn_debug_force_defeat.text = GameText.text("roguelite.debug.force_defeat", "[Debug] Force Defeat")
 	_btn_debug_force_defeat.custom_minimum_size = Vector2(120, 34)
 	_btn_debug_force_defeat.anchor_left = 1.0
 	_btn_debug_force_defeat.anchor_top = 0.0

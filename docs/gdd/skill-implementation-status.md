@@ -18,7 +18,7 @@
 
 ## 當前狀態總覽
 
-最後更新：2026-08-20（牧師新版九招已接入模組管線；時序祝禱退出正式池並僅保留相容）
+最後更新：2026-09-06（P2 五職職業被動與 15 招起始核心的兩段改造均已接入 runtime）
 
 ### 概覽
 
@@ -27,18 +27,21 @@
 | **玩家技能** | 68 | 38 | 20 | 1 | 0 | 9 |
 | **敵方技能** | 10 | 0 | 0 | 0 | 10 | 0 |
 
+> 舊版相容資源不逐項列在本文件；它們不屬於設計或正式技能池，僅保留於 runtime 資源與存檔相容層。
+
+### Roguelite P2 構築層
+
+- 五職各 6 張職業被動，共 30 張，現在全部標示為 `functional`；角色被動仍只讀取自身事件，隊伍被動維持精英節點的共享規則。
+- 15 招起始核心技能各有 2 個可共存改造。第一改自 Act 1 出現，第二改自 Act 2 出現；至少一改會改變狀態、條件增傷、冷卻、移動、地表持續或支援邏輯，而非只有靜態數值。
+- 回歸閘門為 `RogueliteBuildPrototypeSmokeTest`、`RogueliteP2RuntimeRulesSmokeTest` 與 `RogueliteP2ThreeActBuildSmokeTest`；後者固定 seed 跑三種 48 節點構築路線。
+
 ---
 
 ## 已遷移至模組管線（COMPLETE modular）
 
 | 技能 ID | 使用模組 | 遷移日期 |
 |---------|---------|---------|
-| `warrior_push` | DamageModule (damage + knockback) | 2026-07-31 |
 | `cleric_holy_mend` | HealModule（單體治療 + death_ward） | 2026-08-20 |
-| `mage_steam_veil` | SurfacePaintModule (steam surface, 2 rounds) | 2026-07-31 |
-| `warrior_wall_raise` | SpawnWallModule (hp=2, duration=3) | 2026-07-31 |
-| `mage_ice_bridge` | SurfacePaintModule (ice, line) | 2026-07-31 |
-| `mage_phase_mortar` | DamageModule + ApplyStatusModule (armor_break=2) | 2026-07-31 |
 | `cleric_ap_tithe` | ApCooldownModule (ADD_AP=1, single ally) | 2026-07-31 |
 | `cleric_consecrated_lane` | SurfacePaintModule（2 回合 holy 直線、隊伍歸屬） | 2026-08-20 |
 | `cleric_sanctify_rain` | HealModule + BlessedWaterModule（群療、2 回合祝福水域） | 2026-08-20 |
@@ -74,18 +77,11 @@
 | `warrior_guard_oath` | COMPLETE (legacy) | 已驗收；待一次性護衛模組化 | 模組化遷移 |
 | `warrior_line_counter` | COMPLETE (legacy) | 已驗收；待移動事件反應模組化 | 模組化遷移 |
 | `warrior_indomitable_counterattack` | COMPLETE | — | — |
-| `warrior_push` | RETIRED (compat) | 保留作敵方推擊測試與舊內容相容；不再出現在玩家池 | — |
 | `warrior_sweep` | COMPLETE (legacy) | 已驗收；待失衡條件與 AP 修正模組化 | 模組化遷移 |
 | `warrior_formation_execution` | COMPLETE (legacy) | 已驗收；待失衡條件與消耗模組化 | 模組化遷移 |
 | `warrior_cliff_crash` | COMPLETE (legacy) | 已驗收；待跳下事件被動模組化 | 模組化遷移 |
 | `warrior_cliff_execution` | COMPLETE (legacy) | 已驗收；待高差條件與跳斬模組化 | 模組化遷移 |
 | `warrior_anchor_roar` | COMPLETE (legacy) | 已驗收；待範圍錨定與事件期限模組化 | 模組化遷移 |
-| `warrior_iron_pin` | RETIRED (compat) | 不再出現在玩家池 | — |
-| `warrior_shield_step` | RETIRED (compat) | 不再出現在玩家池 | — |
-| `warrior_wall_raise` | RETIRED (compat) | 不再出現在玩家池 | — |
-| `warrior_wall_sentence` | RETIRED (compat) | 不再出現在玩家池 | — |
-| `warrior_seismic_guard` | RETIRED (compat) | 不再出現在玩家池 | — |
-| `warrior_breach_hook` | RETIRED (compat) | 不再出現在玩家池 | — |
 
 ### 🔥 Mage（法師）
 
@@ -101,11 +97,6 @@
 | `mage_molten_core_bombardment` | COMPLETE | 單體高火傷；僅主擊擊殺時在目標格半徑 2 鋪火海，並接共用油火反應 | 法師 M5 |
 | `mage_ice_coffin` | COMPLETE | 指定冰地敵人，套用凍結兩次完整行動；不含未定案的碎裂或解除規則 | 法師 M5 |
 | `mage_thunder_prison_pressure` | COMPLETE | 範圍敵人依施放瞬間地表套用下一次 AP 上限 -1／-2／-3；普通水域先 -1 再轉感電 | 法師 M5 |
-| `mage_steam_veil` | RETIRED (compat) | 蒸汽改由水火反應產生；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
-| `mage_ice_bridge` | RETIRED (compat) | 新版冰不造路；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
-| `mage_delayed_detonation` | RETIRED (compat) | 新版法師不採延遲引爆；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
-| `mage_tempest_drop` | RETIRED (compat) | 由雷獄降壓取代高階雷系定位；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
-| `mage_phase_mortar` | RETIRED (compat) | 不在新版 10 招法師正式池；舊資源僅供相容，待正式池／Debug 清理 | 法師核心迭代 |
 
 ### 🌿 Shaman（薩滿）
 

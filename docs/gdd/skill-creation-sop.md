@@ -29,7 +29,7 @@ flowchart TD
 
 | 欄位 | 說明 | 範例 |
 |------|------|------|
-| `id` | 唯一識別名（`{class}_{name}`） | `warrior_push` |
+| `id` | 唯一識別名（`{class}_{name}`） | `warrior_shoulder_charge` |
 | `ap_cost` | AP 消耗 | `2` |
 | `cooldown_turns` | 冷卻回合數 | `2` |
 | `range` | 施放距離（曼哈頓） | `1` |

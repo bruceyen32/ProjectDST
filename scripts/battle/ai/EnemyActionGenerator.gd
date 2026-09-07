@@ -44,8 +44,11 @@ static func _generate_basic_attacks(context: EnemyAIContext, out: Array[EnemyAct
 static func _generate_skills(context: EnemyAIContext, out: Array[EnemyActionPlan]) -> void:
 	var actor = context.actor
 	var forced_target = context.get_taunt_target()
+	var has_visible_player := not context.get_player_units().is_empty()
 	for skill in actor.data.get_effective_skills():
 		if skill == null or bool(skill.is_passive) or SkillExecutor.is_two_phase_skill(skill):
+			continue
+		if not has_visible_player and skill.damage_type != SkillData.DamageType.HEAL:
 			continue
 		var cells := BattleActionServiceScript.get_skill_target_cells(context.manager, actor, skill)
 		cells.sort_custom(func(a, b):
@@ -58,6 +61,10 @@ static func _generate_skills(context: EnemyAIContext, out: Array[EnemyActionPlan
 				break
 			var cell: Vector2i = cell_variant
 			var target = context.get_grid().get_unit_on_cell(cell)
+			# Area skills may still catch a hidden unit incidentally, but the AI
+			# must not deliberately center an action on its exact hidden cell.
+			if target != null and context.is_visible_hostile(target) == false and target.data != null and int(target.data.team) != int(actor.data.team):
+				continue
 			if forced_target != null and skill.target_type == SkillData.TargetType.SINGLE_ENEMY and target != forced_target:
 				continue
 			var action := EnemyActionPlan.new()

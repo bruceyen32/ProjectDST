@@ -1,6 +1,6 @@
 # 16. Roguelite Tower Theme Implementation Plan
 
-This chapter defines the migration plan from the current fixed 10-floor node map to a short, theme-arc based dynamic tower run.
+This chapter defines the migration plan from the former fixed 10-floor node map to a 16-layer, theme-arc based dynamic tower run: 15 mixed pre-boss nodes followed by one final Boss.
 
 ## 16.1 Current State Confirmation
 

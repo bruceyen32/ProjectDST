@@ -5,6 +5,8 @@
 class_name ApCooldownModule
 extends SkillEffectModule
 
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
+
 enum Operation {
 	ADD_AP = 0,           # 增加 AP
 	SUBTRACT_AP = 1,      # 減少 AP
@@ -116,7 +118,11 @@ func _apply_to_target(context: SkillExecutionContext, target) -> void:
 			var effective_max_ap := int(target.data.max_ap)
 			if context.manager.has_method("get_effective_max_ap"):
 				effective_max_ap = int(context.manager.get_effective_max_ap(target))
-			target.current_ap = clampi(old_ap + amount, 0, effective_max_ap)
+			var effective_amount := amount
+			if BattlePassiveSystem.skill_has_mutation(context.skill, "tithe_rapid_liturgy") \
+					and target.current_hp * 2 <= target.data.get_effective_max_hp():
+				effective_amount += 1
+			target.current_ap = clampi(old_ap + effective_amount, 0, effective_max_ap)
 			if target.current_ap != old_ap and context.manager.has_method("emit_signal"):
 				context.manager.EventBus.unit_ap_changed.emit(target, old_ap, target.current_ap)
 

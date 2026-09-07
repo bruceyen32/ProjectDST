@@ -1,9 +1,9 @@
 {
   "segment_count": 3,
-  "segment_size_min": 3,
-  "segment_size_max": 4,
-  "total_nodes_min": 10,
-  "total_nodes_max": 12,
+  "segment_size_min": 5,
+  "segment_size_max": 6,
+  "total_nodes_min": 16,
+  "total_nodes_max": 16,
   "lane_min": 2,
   "lane_max": 3,
   "split_chance_percent": 88,

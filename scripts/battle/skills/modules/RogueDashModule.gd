@@ -83,7 +83,13 @@ func _is_valid_destination(context: SkillExecutionContext, cell: Vector2i) -> bo
 	var steam_empowered := mode == Mode.MIST_STEP \
 		and (RogueState.is_steam_cell(context.manager, context.caster.grid_pos) \
 		or RogueState.is_steam_cell(context.manager, cell))
-	var allowed := steam_range if steam_empowered else normal_range
+	# normal_range 是資源的基準規格；核心改造與其他 runtime modifier
+	# 寫在 SkillData.range。若只讀固定 normal_range，預覽會顯示升級
+	# 的紫色格圈，但實際衝刺仍會被基礎 2 格擋下。
+	var runtime_normal_range := BattlePassiveSystem.get_effective_skill_range(context.manager, context.skill, context.caster)
+	var range_delta := runtime_normal_range - normal_range
+	var allowed := (steam_range + range_delta) if steam_empowered else runtime_normal_range
+	allowed = maxi(0, allowed)
 	if _distance(grid, context.caster.grid_pos, cell) > maxi(0, allowed):
 		return false
 	var path: Array = grid.find_path(context.caster.grid_pos, cell, context.caster, true)

@@ -28,6 +28,7 @@ static func apply_combat_damage(manager, attacker, target, raw_damage: int, defe
 
 	var final_damage: int = maxi(0, raw_damage)
 	BattlePassiveSystem.before_skill_damage(manager, attacker)
+	final_damage = BattlePassiveSystem.apply_incoming_damage_modifiers(manager, final_target, final_damage)
 	final_damage = FirstHitWardModule.consume_damage_reduction(manager, final_target, attacker, final_damage)
 	if StatusSystem.get_status_rounds(manager._guard_rounds_by_unit, final_target) > 0:
 		final_damage = maxi(0, int(ceil(float(final_damage) * 0.7)))

@@ -7,6 +7,7 @@ class_name SurfacePaintModule
 extends SkillEffectModule
 
 const SurfaceSystem = preload("res://scripts/battle/SurfaceSystem.gd")
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 
 # ── 基本設定 ──────────────────────────────────────────────────
 ## 要施加的地表 ID（如 "fire"、"water"、"steam"、"oil"、"ice"、"holy"）
@@ -51,7 +52,7 @@ func execute(context: SkillExecutionContext) -> bool:
 		if no_surface_only and grid.get_cell_surface_id(cell) != "none":
 			continue
 
-		_set_surface_on_cell(grid, cell)
+		_set_surface_on_cell(grid, cell, context.skill)
 
 		# ── 處理歸屬標記 ────────────────────────────────
 		var actual_owner: int = owner_team
@@ -75,9 +76,12 @@ func execute(context: SkillExecutionContext) -> bool:
 	return false
 
 
-func _set_surface_on_cell(grid, cell: Vector2i) -> void:
-	if duration_rounds > 0:
-		grid.set_cell_surface(cell, surface_id, true, duration_rounds)
+func _set_surface_on_cell(grid, cell: Vector2i, skill = null) -> void:
+	var effective_duration := duration_rounds
+	if surface_id == "oil" and BattlePassiveSystem.skill_has_mutation(skill, "tar_quick_mix"):
+		effective_duration += 1
+	if effective_duration > 0:
+		grid.set_cell_surface(cell, surface_id, true, effective_duration)
 	else:
 		grid.set_cell_surface(cell, surface_id)
 

@@ -31,6 +31,13 @@ func _run() -> void:
 	_check_surface_contract(run, "clockwork_overload", "water", 6)
 	_check_surface_contract(run, "ember_sparkpack", "fire", 9)
 	_check_surface_contract(run, "frostbreak_shells", "ice", 9)
+	for theme_id in ["ashen_siege", "sunken_marsh", "chain_crucible", "clockwork_choir", "ruin_reclaimer", "ember_procession", "frostbreak_reach"]:
+		var first_profile: String = run._pick_profile_for_theme(theme_id, "battle", 13)
+		var second_profile: String = run._pick_profile_for_theme(theme_id, "battle", 14)
+		var third_profile: String = run._pick_profile_for_theme(theme_id, "battle", 15)
+		assert(first_profile != "" and second_profile != "", "theme has normal encounter coverage: %s" % theme_id)
+		assert(first_profile != second_profile, "theme alternates normal encounter compositions: %s" % theme_id)
+		assert(not [first_profile, second_profile].has(third_profile), "theme has three distinct normal encounter compositions: %s" % theme_id)
 	print("[RogueliteEnemyCompositionSmokeTest] PASS")
 	quit(0)
 

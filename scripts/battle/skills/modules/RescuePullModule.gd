@@ -4,6 +4,7 @@ class_name RescuePullModule
 extends SkillEffectModule
 
 const SurfaceSystem = preload("res://scripts/battle/SurfaceSystem.gd")
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 
 @export_range(0.0, 1.0, 0.05) var target_max_hp_ratio: float = 0.0
 @export var prefer_blessed_water: bool = true
@@ -39,6 +40,7 @@ func execute(context: SkillExecutionContext) -> bool:
 		return false
 	var grid = context.get_grid()
 	var origin: Vector2i = target.grid_pos
+	var origin_height := int(grid.get_cell_height(origin))
 	if destination != origin:
 		grid.set_unit_on_cell(origin, null)
 		grid.set_unit_on_cell(destination, target)
@@ -46,6 +48,7 @@ func execute(context: SkillExecutionContext) -> bool:
 		if block_origin_rounds > 0:
 			grid.set_temporary_block(origin, block_origin_rounds)
 		await context.manager._apply_surface_on_enter_effects(target, false)
+		BattlePassiveSystem.on_knockback_resolved(context.manager, target, context.caster, origin_height, int(grid.get_cell_height(destination)))
 	context.emit_skill_used([origin, destination])
 	return false
 

@@ -2,6 +2,8 @@
 class_name TerrainHeightModule
 extends SkillEffectModule
 
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
+
 @export var height_delta: int = 1
 @export var duration_rounds: int = 0 # 0 = permanent
 
@@ -11,12 +13,12 @@ func execute(context: SkillExecutionContext) -> bool:
 	var grid = context.get_grid()
 	if grid == null:
 		return false
-	if await apply_height_change(context.manager, grid, context.target_cell, height_delta, duration_rounds):
+	if await apply_height_change(context.manager, grid, context.target_cell, height_delta, duration_rounds, context.caster, context.skill):
 		grid.draw_base_map()
 		context.emit_skill_used([context.target_cell])
 	return false
 
-func apply_height_change(manager, grid, cell: Vector2i, delta: int, temporary_rounds: int) -> bool:
+func apply_height_change(manager, grid, cell: Vector2i, delta: int, temporary_rounds: int, source_unit = null, skill = null) -> bool:
 	if grid == null or not grid.is_valid_cell(cell):
 		return false
 	var old_height: int = grid.get_cell_height(cell)
@@ -27,6 +29,7 @@ func apply_height_change(manager, grid, cell: Vector2i, delta: int, temporary_ro
 		_register_temporary_height(manager, cell, old_height, temporary_rounds)
 	grid.set_cell_height(cell, new_height)
 	await _sync_unit_height(grid, cell)
+	BattlePassiveSystem.on_terrain_height_changed(manager, source_unit, cell, old_height, new_height, skill)
 	return true
 
 func advance_round(manager) -> void:

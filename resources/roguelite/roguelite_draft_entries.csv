@@ -49,3 +49,13 @@ skill_cleric_vow_of_intercept,skill,skill.cleric_vow_of_intercept.name,skill.cle
 skill_cleric_last_light,skill,skill.cleric_last_light.name,skill.cleric_last_light.desc,grant_skill,,cleric,cleric_last_light,,,,
 skill_cleric_order_reset,skill,skill.cleric_order_reset.name,skill.cleric_order_reset.desc,grant_skill,,cleric,cleric_order_reset,,,,
 skill_cleric_tidal_benediction,skill,skill.cleric_tidal_benediction.name,skill.cleric_tidal_benediction.desc,grant_skill,,cleric,cleric_tidal_benediction,,,,
+# ── SHAMAN skills ─────────────────────────────────────────────────────────
+skill_shaman_earthvein_shock,skill,skill.shaman_earthvein_shock.name,skill.shaman_earthvein_shock.desc,grant_skill,,shaman,shaman_earthvein_shock,,,,
+skill_shaman_gale_line,skill,skill.shaman_gale_line.name,skill.shaman_gale_line.desc,grant_skill,,shaman,shaman_gale_line,,,,
+skill_shaman_earth_lift,skill,skill.shaman_earth_lift.name,skill.shaman_earth_lift.desc,grant_skill,,shaman,shaman_earth_lift,,,,
+skill_shaman_rock_stairs,skill,skill.shaman_rock_stairs.name,skill.shaman_rock_stairs.desc,grant_skill,,shaman,shaman_rock_stairs,,,,
+skill_shaman_rock_ridge,skill,skill.shaman_rock_ridge.name,skill.shaman_rock_ridge.desc,grant_skill,,shaman,shaman_rock_ridge,,,,
+skill_shaman_sinkhole_basin,skill,skill.shaman_sinkhole_basin.name,skill.shaman_sinkhole_basin.desc,grant_skill,,shaman,shaman_sinkhole_basin,,,,
+skill_shaman_worldwind,skill,skill.shaman_worldwind.name,skill.shaman_worldwind.desc,grant_skill,,shaman,shaman_worldwind,,,,
+skill_shaman_volcanic_eruption,skill,skill.shaman_volcanic_eruption.name,skill.shaman_volcanic_eruption.desc,grant_skill,,shaman,shaman_volcanic_eruption,,,,
+skill_shaman_earthquake,skill,skill.shaman_earthquake.name,skill.shaman_earthquake.desc,grant_skill,,shaman,shaman_earthquake,,,,

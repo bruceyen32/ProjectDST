@@ -19,6 +19,10 @@ const TOWN_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.tscn"
 const TOWER_SCENE := "res://scenes/roguelite/RogueliteTowerScene.tscn"
 const DRAFT_SCENE := "res://scenes/roguelite/RogueliteDraftScene.tscn"
 const BATTLE_SCENE := "res://scenes/battle/AreaNodeEncounterBattleScene.tscn"
+const RUN_CHECKPOINT_PATH := "user://roguelite_run_checkpoint.json"
+const PERSISTENT_STATE_PATH := "user://roguelite_persistent_state.json"
+const RUN_CHECKPOINT_SCHEMA_VERSION := 2
+const MAX_RUN_ACTS := 3
 const FIXED_HERO_PARTY: Array[String] = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]
 const FIXED_HERO_CLASS_POOL: Array[String] = ["warrior", "mage", "cleric", "rogue"]
 const HERO_UNIT_ID_BY_CLASS := {
@@ -29,14 +33,95 @@ const HERO_UNIT_ID_BY_CLASS := {
 	"shaman": "player_shaman",
 }
 const MIN_DRAFT_CLASS_VARIETY := 3
-const DRAFT_SKILL_SLOT_COUNT := 3
+const DRAFT_SKILL_SLOT_COUNT := 4
+const CORE_MUTATION_SLOT_COUNT := 2
 const TEAM_PASSIVE_SLOT_COUNT := 4
+const CLASS_PASSIVE_SLOT_COUNT := 6
+const TEAM_RELIC_LIMIT := 5
 const STARTING_SKILL_CANDIDATES := {
 	"warrior": ["warrior_shoulder_charge", "warrior_challenge_roar", "warrior_shield_stance"],
 	"mage": ["mage_fireball", "mage_frost_fan", "mage_thunder_lance"],
 	"rogue": ["rogue_tar_flask", "rogue_ambush_stab", "rogue_shadow_feint"],
 	"cleric": ["cleric_holy_mend", "cleric_sanctify_rain", "cleric_ap_tithe"],
 	"shaman": ["shaman_earthvein_shock", "shaman_gale_line", "shaman_earth_lift"],
+}
+const DEFAULT_STARTING_SKILL_PAIRS := {
+	"warrior": ["warrior_shoulder_charge", "warrior_shield_stance"],
+	"mage": ["mage_fireball", "mage_frost_fan"],
+	"rogue": ["rogue_tar_flask", "rogue_ambush_stab"],
+	"cleric": ["cleric_holy_mend", "cleric_sanctify_rain"],
+	"shaman": ["shaman_earth_lift", "shaman_gale_line"],
+}
+## 第一個可玩垂直切片：每個戰士／法師核心技能有兩個可疊加的分支改造。
+## 效果直接修改本局複製出的 SkillData，讓升級能立刻在下一場戰鬥驗證。
+const CORE_MUTATIONS := {
+	"warrior_shoulder_charge": [
+		{"id": "shoulder_long_stride", "title": "長驅肩撞", "desc": "破陣肩撞射程 +1。", "range": 1},
+		{"id": "shoulder_heavy_impact", "title": "破甲撞擊", "desc": "破陣肩撞擊退 +1、傷害 +6，命中時使目標定身 1 回合。", "knockback": 1, "damage": 6},
+	],
+	"warrior_challenge_roar": [
+		{"id": "roar_far_challenge", "title": "遠距挑戰", "desc": "挑戰怒吼射程 +2。", "range": 2},
+		{"id": "roar_rapid_call", "title": "連續喝令", "desc": "挑戰怒吼冷卻 -1，施放後自身獲得 1 回合守護。", "cooldown": -1},
+	],
+	"warrior_shield_stance": [
+		{"id": "stance_ready_guard", "title": "迅速架勢", "desc": "持盾架勢冷卻 -1。", "cooldown": -1},
+		{"id": "stance_steady_guard", "title": "穩固架勢", "desc": "持盾架勢 AP 消耗 -1，施放後獲得 1 回合反擊。", "ap": -1},
+	],
+	"mage_fireball": [
+		{"id": "fireball_scatter", "title": "散裂火星", "desc": "火球術範圍 +1，傷害 +8。", "area": 1, "damage": 8},
+		{"id": "fireball_hot_core", "title": "高熱彈芯", "desc": "火球術傷害 +6；命中燃燒目標時再提高 30%，但冷卻 +1。", "damage": 6, "cooldown": 1},
+	],
+	"mage_frost_fan": [
+		{"id": "frost_extended_fan", "title": "延展霜扇", "desc": "霜晶扇射程 +1、扇形深度 +1。", "range": 1, "sweep_depth": 1},
+		{"id": "frost_sharp_crystal", "title": "碎霜棱角", "desc": "霜晶扇傷害 +6，命中時使目標定身 1 回合。", "damage": 6},
+	],
+	"mage_thunder_lance": [
+		{"id": "thunder_focus", "title": "貫雷聚焦", "desc": "導雷槍傷害 +8；命中水域目標時再提高 30%。", "damage": 8},
+		{"id": "thunder_long_conductor", "title": "長距導體", "desc": "導雷槍射程 +2，冷卻 +1。", "range": 2, "cooldown": 1},
+	],
+	"rogue_tar_flask": [
+		{"id": "tar_wide_spill", "title": "擴散焦油", "desc": "焦油瓶範圍 +1。", "area": 1},
+		{"id": "tar_quick_mix", "title": "速調配方", "desc": "焦油瓶冷卻 -1，建立的油污持續時間 +1 回合。", "cooldown": -1},
+	],
+	"rogue_ambush_stab": [
+		{"id": "ambush_long_lunge", "title": "延伸伏擊", "desc": "伏擊刺擊射程 +1、傷害 +8。", "range": 1, "damage": 8},
+		{"id": "ambush_quiet_kill", "title": "無聲收割", "desc": "伏擊刺擊傷害 +6、冷卻 +1；以此技能擊殺時立即重置冷卻。", "damage": 6, "cooldown": 1},
+	],
+	"rogue_shadow_feint": [
+		{"id": "feint_far_shadow", "title": "遠影佯動", "desc": "影遁步射程 +1。", "range": 1},
+		{"id": "feint_light_step", "title": "輕步殘影", "desc": "影遁步 AP 消耗 -1，施放後獲得 1 格免費移動額度。", "ap": -1},
+	],
+	"cleric_holy_mend": [
+		{"id": "mend_reaching_grace", "title": "延展恩典", "desc": "聖療術射程 +1。", "range": 1},
+		{"id": "mend_quick_prayer", "title": "迅禱", "desc": "聖療術冷卻 -1；治療生命不高於一半的友軍時給予 1 回合守護。", "cooldown": -1},
+	],
+	"cleric_sanctify_rain": [
+		{"id": "rain_broad_blessing", "title": "廣域祝雨", "desc": "聖雨範圍 +1。", "area": 1},
+		{"id": "rain_efficient_rite", "title": "節約儀式", "desc": "聖雨 AP 消耗 -1，建立的祝福水域持續時間 +1 回合。", "ap": -1},
+	],
+	"cleric_ap_tithe": [
+		{"id": "tithe_long_command", "title": "遠距誡令", "desc": "行動什一射程 +1。", "range": 1},
+		{"id": "tithe_rapid_liturgy", "title": "迅捷禮讚", "desc": "行動什一冷卻 -1；若目標生命不高於一半，額外回復 1 AP。", "cooldown": -1},
+	],
+	"shaman_earthvein_shock": [
+		{"id": "shock_broad_fault", "title": "擴張斷層", "desc": "地脈震射程 +1、範圍 +1。", "range": 1, "area": 1},
+		{"id": "shock_deep_fault", "title": "深層斷層", "desc": "地脈震傷害 +6、冷卻 +1，命中時使目標失衡。", "damage": 6, "cooldown": 1},
+	],
+	"shaman_gale_line": [
+		{"id": "gale_long_current", "title": "長風脈", "desc": "風脈線射程 +2。", "range": 2},
+		{"id": "gale_swift_current", "title": "迅風脈", "desc": "風脈線冷卻 -1，命中的敵人獲得失衡。", "cooldown": -1},
+	],
+	"shaman_earth_lift": [
+		{"id": "lift_distant_pillar", "title": "遠距地柱", "desc": "托舉射程 +1。", "range": 1},
+		{"id": "lift_efficient_pillar", "title": "節約托舉", "desc": "托舉 AP 消耗 -1；抬升友軍時使其獲得 1 回合守護。", "ap": -1},
+	],
+}
+const OFFER_SOURCE_WEIGHTS := {
+	"battle": {"mutation": 35, "passive": 22, "active": 16, "relic": 8, "supplies": 12, "tactical": 7},
+	"elite": {"mutation": 36, "passive": 28, "active": 18, "relic": 12, "supplies": 3, "tactical": 3},
+	"event": {"mutation": 16, "passive": 16, "active": 10, "relic": 8, "supplies": 32, "tactical": 18},
+	"supply": {"mutation": 6, "passive": 10, "active": 6, "relic": 4, "supplies": 50, "tactical": 24},
+	"boss": {"mutation": 28, "passive": 30, "active": 20, "relic": 16, "supplies": 3, "tactical": 3},
 }
 ## 依 14 號技能池設計：起始技能在首層後可出現；中期、稀有與後期
 ## 技能分別從第 3、5、7 層起進入五選二池。
@@ -70,6 +155,12 @@ const DRAFT_SKILL_MIN_FLOOR := {
 	"cleric_last_light": 5,
 	"cleric_order_reset": 5,
 	"cleric_tidal_benediction": 5,
+	"shaman_rock_stairs": 3,
+	"shaman_rock_ridge": 3,
+	"shaman_sinkhole_basin": 3,
+	"shaman_worldwind": 5,
+	"shaman_volcanic_eruption": 7,
+	"shaman_earthquake": 7,
 }
 const PASSIVE_RELEVANCE_TAGS := {
 	"passive_shove_stagger": ["[displace]"], "passive_shockwave": ["[collision]"], "passive_shove_extension": ["[displace]"],
@@ -102,12 +193,15 @@ var _recent_summary: Dictionary = {}
 var _persistent_state := {
 	"pending_hero_class_reroll": false,
 	"unlocked_hero_class_ids": ["warrior", "mage", "cleric", "rogue"],
+	"starting_skill_pairs_by_class": {},
+	"owned_relic_ids": [],
 }
 var _run_state := _make_empty_run_state()
 var _battle_dead_unit_ids: Array[String] = []
 
 func _ready() -> void:
 	_rng.randomize()
+	_load_persistent_state()
 	_load_mode_data()
 	call_deferred("_connect_event_bus")
 
@@ -125,16 +219,19 @@ func ensure_town_session() -> void:
 
 func start_new_run() -> void:
 	_load_mode_data()
+	clear_run_checkpoint()
 	_run_state = _make_empty_run_state()
 	_run_state["active"] = true
 	_run_state["stage"] = "town"
+	_run_state["act_index"] = 1
 	_run_state["max_party_size"] = FIXED_HERO_PARTY.size()
 	_run_state["supplies"] = int(_mode_data.get("starting_supplies", 40))
 	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
 	_run_state["party_unit_states"] = {}
 	_run_state["draft_choices"] = []
 	_run_state["draft_picks_remaining"] = 0
-	_run_state["relic_backpack"] = []
+	_run_state["relic_backpack"] = _normalize_string_array(_persistent_state.get("owned_relic_ids", []))
+	_run_state["consumable_ids"] = []
 	_run_state["selected_node_id"] = ""
 	_run_state["current_node_id"] = ""
 	_run_state["casualty_records"] = []
@@ -153,6 +250,7 @@ func start_new_run() -> void:
 	if bool(_persistent_state.get("pending_hero_class_reroll", false)):
 		_apply_pending_hero_class_reroll(normalized_party)
 		_persistent_state["pending_hero_class_reroll"] = false
+	_apply_saved_starting_skill_pairs()
 	_refresh_recruit_candidates()
 	_build_run_nodes()
 	_rebuild_accessible_nodes()
@@ -160,6 +258,104 @@ func start_new_run() -> void:
 func start_next_run() -> void:
 	_recent_summary.clear()
 	start_new_run()
+
+func has_run_checkpoint() -> bool:
+	return FileAccess.file_exists(RUN_CHECKPOINT_PATH)
+
+func save_run_checkpoint() -> Dictionary:
+	if not is_run_active() or String(_run_state.get("stage", "")) in ["battle", "ended"]:
+		return {"ok": false, "message": "A run can only be saved after a completed node."}
+	var payload := {
+		"schema_version": RUN_CHECKPOINT_SCHEMA_VERSION,
+		"saved_at_unix": Time.get_unix_time_from_system(),
+		"run_state": _run_state.duplicate(true),
+	}
+	var file := FileAccess.open(RUN_CHECKPOINT_PATH, FileAccess.WRITE)
+	if file == null:
+		return {"ok": false, "message": "Unable to write the run checkpoint."}
+	file.store_string(JSON.stringify(payload))
+	_run_state["checkpoint_meta"] = {"saved_at_unix": payload["saved_at_unix"]}
+	return {"ok": true, "message": "Run checkpoint saved."}
+
+func load_run_checkpoint() -> Dictionary:
+	var file := FileAccess.open(RUN_CHECKPOINT_PATH, FileAccess.READ)
+	if file == null:
+		return {"ok": false, "message": "No run checkpoint was found."}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {"ok": false, "message": "Run checkpoint is invalid."}
+	var payload: Dictionary = parsed
+	var schema_version := int(payload.get("schema_version", 0))
+	if schema_version < 1 or schema_version > RUN_CHECKPOINT_SCHEMA_VERSION or typeof(payload.get("run_state", {})) != TYPE_DICTIONARY:
+		return {"ok": false, "message": "Run checkpoint uses an unsupported version."}
+	var saved_state := _migrate_run_state(payload.get("run_state", {}) as Dictionary)
+	if not bool(saved_state.get("active", false)) or String(saved_state.get("stage", "")) in ["battle", "ended"]:
+		return {"ok": false, "message": "Run checkpoint is not at a safe resume point."}
+	_run_state = saved_state
+	_runtime_unit_catalog.clear()
+	_rebuild_accessible_nodes()
+	return {"ok": true, "message": "Run checkpoint loaded."}
+
+func clear_run_checkpoint() -> void:
+	if FileAccess.file_exists(RUN_CHECKPOINT_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_CHECKPOINT_PATH))
+
+func _load_persistent_state() -> void:
+	if not FileAccess.file_exists(PERSISTENT_STATE_PATH):
+		return
+	var file := FileAccess.open(PERSISTENT_STATE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var saved: Dictionary = parsed
+	if typeof(saved.get("starting_skill_pairs_by_class", {})) == TYPE_DICTIONARY:
+		_persistent_state["starting_skill_pairs_by_class"] = (saved.get("starting_skill_pairs_by_class", {}) as Dictionary).duplicate(true)
+	if typeof(saved.get("unlocked_hero_class_ids", [])) == TYPE_ARRAY:
+		_persistent_state["unlocked_hero_class_ids"] = _normalize_string_array(saved.get("unlocked_hero_class_ids", []))
+	if typeof(saved.get("owned_relic_ids", [])) == TYPE_ARRAY:
+		_persistent_state["owned_relic_ids"] = _normalize_string_array(saved.get("owned_relic_ids", []))
+
+func _save_persistent_state() -> void:
+	var payload := {
+		"starting_skill_pairs_by_class": (_persistent_state.get("starting_skill_pairs_by_class", {}) as Dictionary).duplicate(true),
+		"unlocked_hero_class_ids": _normalize_string_array(_persistent_state.get("unlocked_hero_class_ids", [])),
+		"owned_relic_ids": _normalize_string_array(_persistent_state.get("owned_relic_ids", [])),
+	}
+	var file := FileAccess.open(PERSISTENT_STATE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(payload))
+
+func _apply_saved_starting_skill_pairs() -> void:
+	if _unit_catalog.is_empty():
+		_unit_catalog = UnitDataCsvLoader.load_units(UNIT_DATA_CSV)
+	var saved_pairs: Dictionary = _persistent_state.get("starting_skill_pairs_by_class", {})
+	var changed := false
+	for unit_id in get_party_unit_ids():
+		var unit_data = _resolve_unit_data_for_party(unit_id)
+		if unit_data == null:
+			continue
+		var class_id := String(unit_data.class_id).strip_edges().to_lower()
+		var candidates := get_starting_skill_candidates(unit_id)
+		var pair := _normalize_string_array(saved_pairs.get(class_id, DEFAULT_STARTING_SKILL_PAIRS.get(class_id, [])))
+		if pair.size() != 2 or pair[0] == pair[1] or not candidates.has(pair[0]) or not candidates.has(pair[1]):
+			pair = _normalize_string_array(DEFAULT_STARTING_SKILL_PAIRS.get(class_id, []))
+		if pair.size() != 2:
+			pair = candidates.slice(0, mini(2, candidates.size()))
+		if pair.size() != 2:
+			continue
+		var state := _get_party_unit_state(unit_id)
+		state["bonus_skill_ids"] = [pair[0], pair[1], "", ""]
+		state["skill_mutation_ids"] = {}
+		(_run_state["party_unit_states"] as Dictionary)[unit_id] = state
+		_runtime_unit_catalog.erase(unit_id)
+		if not saved_pairs.has(class_id):
+			saved_pairs[class_id] = pair
+			changed = true
+	_persistent_state["starting_skill_pairs_by_class"] = saved_pairs
+	if changed:
+		_save_persistent_state()
 
 func is_run_active() -> bool:
 	return bool(_run_state.get("active", false))
@@ -213,6 +409,7 @@ func unlock_hero_class_for_testing(class_id: String) -> Dictionary:
 	if not unlocked.has(normalized):
 		unlocked.append(normalized)
 		_persistent_state["unlocked_hero_class_ids"] = unlocked
+		_save_persistent_state()
 	return {"ok": true, "message": "%s unlocked." % _class_name_for_unit(normalized)}
 
 func set_party_member_class(slot_index: int, class_id: String) -> Dictionary:
@@ -246,6 +443,7 @@ func set_party_member_class(slot_index: int, class_id: String) -> Dictionary:
 	_runtime_unit_catalog.erase(next_unit_id)
 	if EventBus != null and EventBus.has_method("set_party_unit_ids"):
 		EventBus.set_party_unit_ids(normalized_party)
+	_apply_saved_starting_skill_pairs()
 	return {"ok": true, "message": "%s joined the party." % _class_name_for_unit(normalized_class)}
 
 func get_party_unit_data() -> Dictionary:
@@ -279,7 +477,7 @@ func can_depart_town() -> bool:
 func is_starting_skill_selection_complete() -> bool:
 	for unit_id in get_party_unit_ids():
 		var slots := get_party_skill_slots(unit_id)
-		if slots.is_empty() or String(slots[0]).strip_edges().is_empty():
+		if slots.size() < 2 or String(slots[0]).strip_edges().is_empty() or String(slots[1]).strip_edges().is_empty():
 			return false
 	return true
 
@@ -295,6 +493,17 @@ func get_relic_backpack_rows() -> Array[Dictionary]:
 			"passive_skill_ids": _normalize_string_array(relic.get("passive_skill_ids", [])),
 			"active_skill_ids": _normalize_string_array(relic.get("active_skill_ids", [])),
 		})
+	return rows
+
+func get_consumable_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for consumable_id in _normalize_string_array(_run_state.get("consumable_ids", [])):
+		if consumable_id == "surge_tonic":
+			rows.append({
+				"id": consumable_id,
+				"title": GameText.text("roguelite.supply.surge_tonic.title", "Surge Tonic"),
+				"description": GameText.text("roguelite.supply.surge_tonic.desc", "Your party starts the next battle with +1 AP."),
+			})
 	return rows
 
 func get_unit_relic_ids(unit_id: String) -> Array[String]:
@@ -377,23 +586,35 @@ func get_party_summary_rows() -> Array[Dictionary]:
 		if not party_data.has(unit_id):
 			continue
 		var unit_data = party_data[unit_id]
+		var state := _get_party_unit_state(unit_id)
 		var skill_names: PackedStringArray = []
+		var skill_details: Array[Dictionary] = []
 		for skill in unit_data.get_effective_skills():
 			if skill == null:
 				continue
-			skill_names.append(String(skill.get_display_name()))
+			var skill_id := _skill_id_from_skill_data(skill)
+			var skill_name := String(skill.get_display_name())
+			skill_names.append(skill_name)
+			skill_details.append({
+				"id": skill_id,
+				"name": skill_name,
+				"mutations": _get_skill_mutation_rows(skill_id, state),
+			})
 		rows.append({
 			"unit_id": unit_id,
 			"name": unit_data.get_display_name(),
 			"class_name": _class_name_for_unit(unit_data.class_id),
 			"stats": {
-				"hp": int(unit_data.get_effective_max_hp()),
+				"hp": _get_party_unit_current_hp(unit_id),
+				"max_hp": int(unit_data.get_effective_max_hp()),
 				"atk": int(unit_data.get_effective_attack()),
 				"def": int(unit_data.get_effective_defense()),
 				"move": int(unit_data.get_effective_move_range()),
 				"spd": int(unit_data.get_effective_speed()),
 			},
 			"skills": skill_names,
+			"skill_details": skill_details,
+			"class_passives": _get_class_passive_rows_for_unit(unit_id, state),
 		})
 	return rows
 
@@ -502,6 +723,273 @@ func enter_selected_node() -> Dictionary:
 		return {"ok": false, "message": GameText.text("roguelite.tower.node_locked", "This route is not available yet.")}
 	return _enter_node(selected_id)
 
+func debug_set_seed(seed: int) -> Dictionary:
+	_rng.seed = seed
+	_run_state["debug_seed"] = seed
+	return {"ok": true, "message": GameText.text("roguelite.debug.seed_set", "Debug seed set: {seed}").format({"seed": seed})}
+
+func debug_open_offer(source: String = "battle") -> Dictionary:
+	var normalized := source.strip_edges().to_lower()
+	if not OFFER_SOURCE_WEIGHTS.has(normalized):
+		return {"ok": false, "message": GameText.text("roguelite.debug.invalid_offer_source", "Unknown offer source.")}
+	if normalized == "event":
+		_generate_special_event_choices({"id": "event_embers"})
+	else:
+		_generate_draft_choices(normalized)
+	_run_state["stage"] = "draft"
+	return {"ok": true, "message": GameText.text("roguelite.debug.offer_opened", "Debug offer opened.")}
+
+func debug_grant_content(choice_id: String) -> Dictionary:
+	var normalized := choice_id.strip_edges()
+	for choice in get_draft_choices():
+		if String(choice.get("id", "")) != normalized:
+			continue
+		return apply_draft_choice(normalized)
+	return {"ok": false, "message": GameText.text("roguelite.debug.content_missing", "Debug content is not in the current offer.")}
+
+func debug_grant_class_passive(unit_id: String, passive_id: String) -> Dictionary:
+	var unit := unit_id.strip_edges().to_lower()
+	var passive := passive_id.strip_edges().to_lower()
+	if not get_party_unit_ids().has(unit) or _get_passive_definition(passive).is_empty():
+		return {"ok": false, "message": GameText.text("roguelite.debug.content_missing", "Debug content is not available.")}
+	var state := _get_party_unit_state(unit)
+	var owned := _normalize_string_array(state.get("class_passive_ids", []))
+	if owned.has(passive):
+		return {"ok": true, "message": GameText.text("roguelite.debug.content_granted", "Debug content granted.")}
+	if owned.size() >= CLASS_PASSIVE_SLOT_COUNT:
+		return {"ok": false, "message": GameText.text("roguelite.debug.class_passive_full", "Class passive slots are full.")}
+	owned.append(passive)
+	state["class_passive_ids"] = owned
+	(_run_state["party_unit_states"] as Dictionary)[unit] = state
+	return {"ok": true, "message": GameText.text("roguelite.debug.content_granted", "Debug content granted.")}
+
+## F2 may be opened from a standalone test level rather than a tower battle.
+## Mirror the selected battle unit's core skills into a debug-only party state so
+## mutation and class-passive APIs still exercise the shipping runtime path.
+func debug_sync_build_test_unit(unit_id: String, core_skill_ids: Array[String]) -> bool:
+	var unit := unit_id.strip_edges().to_lower()
+	if unit == "" or _resolve_unit_data_for_party(unit) == null:
+		return false
+	var party_ids := get_party_unit_ids()
+	if not party_ids.has(unit):
+		party_ids.append(unit)
+		if EventBus != null and EventBus.has_method("set_party_unit_ids"):
+			EventBus.set_party_unit_ids(party_ids)
+	var state := _get_party_unit_state(unit)
+	var slots := _normalized_bonus_skill_slots(state.get("bonus_skill_ids", []))
+	for raw_skill_id in core_skill_ids:
+		var skill_id := raw_skill_id.strip_edges().to_lower()
+		if not CORE_MUTATIONS.has(skill_id) or slots.has(skill_id):
+			continue
+		var empty_index := slots.find("")
+		if empty_index < 0:
+			break
+		slots[empty_index] = skill_id
+	state["bonus_skill_ids"] = slots
+	var states: Dictionary = _run_state.get("party_unit_states", {})
+	states[unit] = state
+	_run_state["party_unit_states"] = states
+	return true
+
+## F2 battle debug support.  These APIs deliberately bypass Act gating, but retain
+## normal ownership and slot limits so the resulting test state matches a run.
+func debug_get_core_mutation_rows(unit_id: String) -> Array[Dictionary]:
+	var unit := unit_id.strip_edges().to_lower()
+	var rows: Array[Dictionary] = []
+	if not get_party_unit_ids().has(unit):
+		return rows
+	var state := _get_party_unit_state(unit)
+	var mutations_by_skill: Dictionary = state.get("skill_mutation_ids", {})
+	for skill_id in get_party_skill_slots(unit):
+		var sid := skill_id.strip_edges().to_lower()
+		if not CORE_MUTATIONS.has(sid):
+			continue
+		var owned := _normalize_string_array(mutations_by_skill.get(sid, []))
+		for raw_mutation in CORE_MUTATIONS[sid]:
+			if typeof(raw_mutation) != TYPE_DICTIONARY:
+				continue
+			var mutation: Dictionary = raw_mutation
+			var mutation_id := String(mutation.get("id", "")).strip_edges().to_lower()
+			if mutation_id == "":
+				continue
+			rows.append({
+				"id": mutation_id,
+				"skill_id": sid,
+				"skill_name": _skill_display_name(sid),
+				"title": GameText.text("roguelite.mutation.%s.title" % mutation_id, String(mutation.get("title", mutation_id))),
+				"description": GameText.text("roguelite.mutation.%s.desc" % mutation_id, String(mutation.get("desc", ""))),
+				"owned": owned.has(mutation_id),
+			})
+	return rows
+
+func debug_get_class_passive_catalog_rows(unit_id: String) -> Array[Dictionary]:
+	var unit := unit_id.strip_edges().to_lower()
+	var rows: Array[Dictionary] = []
+	if not get_party_unit_ids().has(unit):
+		return rows
+	var party_data := get_party_unit_data()
+	if not party_data.has(unit):
+		return rows
+	var class_id := String(party_data[unit].get("class_id")).strip_edges().to_lower()
+	var owned := get_class_passive_ids_for_unit(unit)
+	var catalog: Dictionary = _mode_data.get("passive_catalog", {})
+	for raw_id in catalog.keys():
+		var passive_id := String(raw_id).strip_edges().to_lower()
+		var passive: Dictionary = catalog[raw_id]
+		if String(passive.get("class_id", "")).strip_edges().to_lower() != class_id:
+			continue
+		rows.append({
+			"id": passive_id,
+			"title": GameText.text(String(passive.get("title_key", "")), String(passive.get("title", passive_id))),
+			"description": GameText.text(String(passive.get("desc_key", "")), String(passive.get("description", ""))),
+			"owned": owned.has(passive_id),
+		})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.get("id", "")) < String(b.get("id", "")))
+	return rows
+
+func debug_grant_skill_mutation(unit_id: String, skill_id: String, mutation_id: String) -> Dictionary:
+	var unit := unit_id.strip_edges().to_lower()
+	var sid := skill_id.strip_edges().to_lower()
+	var mid := mutation_id.strip_edges().to_lower()
+	if not get_party_unit_ids().has(unit) or not CORE_MUTATIONS.has(sid) or not get_party_skill_slots(unit).has(sid):
+		return {"ok": false, "message": GameText.text("roguelite.debug.content_missing", "Debug content is not available.")}
+	var is_valid_mutation := false
+	for raw_mutation in CORE_MUTATIONS[sid]:
+		if typeof(raw_mutation) == TYPE_DICTIONARY and String((raw_mutation as Dictionary).get("id", "")).strip_edges().to_lower() == mid:
+			is_valid_mutation = true
+			break
+	if not is_valid_mutation:
+		return {"ok": false, "message": GameText.text("roguelite.debug.content_missing", "Debug content is not available.")}
+	var state := _get_party_unit_state(unit)
+	var mutations_by_skill: Dictionary = state.get("skill_mutation_ids", {}).duplicate(true)
+	var owned := _normalize_string_array(mutations_by_skill.get(sid, []))
+	if owned.has(mid):
+		return {"ok": true, "message": GameText.text("roguelite.debug.content_granted", "Debug content granted.")}
+	if owned.size() >= CORE_MUTATION_SLOT_COUNT:
+		return {"ok": false, "message": GameText.text("roguelite.debug.content_missing", "Core mutation slots are full.")}
+	owned.append(mid)
+	mutations_by_skill[sid] = owned
+	state["skill_mutation_ids"] = mutations_by_skill
+	(_run_state["party_unit_states"] as Dictionary)[unit] = state
+	_runtime_unit_catalog.erase(unit)
+	return {"ok": true, "message": GameText.text("roguelite.debug.content_granted", "Debug content granted.")}
+
+func debug_build_skill_for_unit(unit_id: String, skill_id: String):
+	var unit := unit_id.strip_edges().to_lower()
+	var sid := skill_id.strip_edges().to_lower()
+	if not get_party_unit_ids().has(unit):
+		return null
+	var skill = SkillDataCsvLoader.load_skill(sid)
+	if skill != null:
+		_apply_skill_mutations(skill, sid, _get_party_unit_state(unit))
+	return skill
+
+## Apply the rebuilt values to the exact SkillData instance held by an active
+## battle unit.  Replacing an array entry alone is insufficient when UI or a
+## pending targeting interaction still retains the original resource reference.
+func debug_apply_mutations_to_runtime_skill(unit_id: String, skill_id: String, runtime_skill) -> bool:
+	if runtime_skill == null:
+		return false
+	var rebuilt = debug_build_skill_for_unit(unit_id, skill_id)
+	if rebuilt == null:
+		return false
+	runtime_skill.range = rebuilt.range
+	runtime_skill.area_radius = rebuilt.area_radius
+	runtime_skill.base_damage = rebuilt.base_damage
+	runtime_skill.knockback_force = rebuilt.knockback_force
+	runtime_skill.cooldown_turns = rebuilt.cooldown_turns
+	runtime_skill.ap_cost = rebuilt.ap_cost
+	runtime_skill.front_sweep_depth = rebuilt.front_sweep_depth
+	runtime_skill.set_meta("roguelite_mutation_ids", rebuilt.get_meta("roguelite_mutation_ids", []))
+	return true
+
+func debug_get_build_snapshot() -> Dictionary:
+	var units: Array[Dictionary] = []
+	for unit_id in get_party_unit_ids():
+		var state := _get_party_unit_state(unit_id)
+		units.append({
+			"unit_id": unit_id,
+			"skills": get_party_skill_slots(unit_id),
+			"class_passive_ids": _normalize_string_array(state.get("class_passive_ids", [])),
+			"skill_mutation_ids": (state.get("skill_mutation_ids", {}) as Dictionary).duplicate(true),
+		})
+	return {"act_index": int(_run_state.get("act_index", 1)), "units": units, "team_relic_ids": _normalize_string_array(_run_state.get("relic_backpack", [])), "consumable_ids": _normalize_string_array(_run_state.get("consumable_ids", [])), "supplies": int(_run_state.get("supplies", 0))}
+
+func debug_show_trigger_log() -> Array[Dictionary]:
+	if EventBus != null and EventBus.has_method("get_build_feedback_log"):
+		return EventBus.get_build_feedback_log()
+	return []
+
+func debug_win_battle() -> Dictionary:
+	if String(_run_state.get("stage", "")) != "battle":
+		return {"ok": false, "message": GameText.text("roguelite.debug.not_in_battle", "Debug victory requires an active battle.")}
+	_resolve_battle_result("player")
+	return {"ok": true, "message": GameText.text("roguelite.debug.battle_won", "Battle resolved as victory.")}
+
+## Fixed micro encounters for checking a build without relying on a random
+## tower map.  They deliberately reuse the normal runtime payload path.
+func debug_start_proof(proof_id: String) -> Dictionary:
+	var proof := proof_id.strip_edges().to_lower()
+	var proof_data := _get_build_proof_data(proof)
+	if proof_data.is_empty():
+		return {"ok": false, "message": GameText.text("roguelite.debug.proof_unknown", "Unknown build proof.")}
+	if not is_run_active():
+		start_new_run()
+	for grant in proof_data.get("class_passives", []):
+		if typeof(grant) != TYPE_DICTIONARY:
+			continue
+		debug_grant_class_passive(String((grant as Dictionary).get("unit_id", "")), String((grant as Dictionary).get("passive_id", "")))
+	var payload := _build_build_proof_payload(proof, proof_data)
+	_run_state["stage"] = "battle"
+	_run_state["current_node_id"] = "debug_proof_%s" % proof
+	_run_state["debug_proof_id"] = proof
+	_battle_dead_unit_ids.clear()
+	if EventBus != null and EventBus.has_method("set_pending_combat_init_payload"):
+		EventBus.set_pending_combat_init_payload(payload)
+	return {"ok": true, "scene": BATTLE_SCENE, "message": GameText.text("roguelite.debug.proof_started", "Build proof started.")}
+
+func _get_build_proof_data(proof_id: String) -> Dictionary:
+	var definitions := {
+		"collision": {"class_passives": [{"unit_id": "player_warrior", "passive_id": "p0_warrior_collision_mark"}, {"unit_id": "player_warrior", "passive_id": "p0_warrior_momentum"}], "surfaces": []},
+		"firefoot": {"class_passives": [{"unit_id": "player_mage", "passive_id": "p0_mage_firefoot"}, {"unit_id": "player_mage", "passive_id": "p0_mage_ember_cycle"}], "surfaces": [{"cell": [0, 2], "surface_id": "fire", "duration_rounds": -1}]},
+		"oilshade": {"class_passives": [{"unit_id": "player_rogue", "passive_id": "p0_rogue_oilshade"}, {"unit_id": "player_rogue", "passive_id": "p0_rogue_sidecut"}], "surfaces": [{"cell": [1, 2], "surface_id": "oil", "duration_rounds": -1}]},
+		"tideguard": {"class_passives": [{"unit_id": "player_cleric", "passive_id": "p0_cleric_tideguard"}, {"unit_id": "player_cleric", "passive_id": "p0_cleric_rain_reserve"}], "surfaces": [{"cell": [0, 2], "surface_id": "water", "duration_rounds": -1}]},
+		"ridge": {"class_passives": [{"unit_id": "player_shaman", "passive_id": "p0_shaman_highground_aim"}, {"unit_id": "player_shaman", "passive_id": "p0_shaman_ridge_stagger"}], "surfaces": []},
+	}
+	if definitions.has(proof_id):
+		return (definitions[proof_id] as Dictionary).duplicate(true)
+	return {}
+
+func _build_build_proof_payload(proof_id: String, proof_data: Dictionary) -> Dictionary:
+	var player_ids := get_party_unit_ids()
+	var spawn_cells := [[-1, 2], [0, 2], [1, 2], [0, 3]]
+	var player_spawns: Array[Dictionary] = []
+	for index in range(mini(player_ids.size(), spawn_cells.size())):
+		player_spawns.append({"unit_id": player_ids[index], "cell": spawn_cells[index]})
+	var tiles: Array[Dictionary] = []
+	if proof_id == "collision":
+		tiles.append({"cell": [0, -2], "height": 0, "surface_id": "none", "terrain_variant": "plains", "tile_type": "obstacle"})
+	if proof_id == "ridge":
+		tiles.append({"cell": [0, 2], "height": 2, "surface_id": "none", "terrain_variant": "plains", "tile_type": "normal"})
+		tiles.append({"cell": [0, -1], "height": 0, "surface_id": "none", "terrain_variant": "plains", "tile_type": "normal"})
+	return {
+		"hex_mode": true,
+		"map_radius": 4,
+		"area_tile_cache": tiles,
+		"player_spawn_cache": player_spawns,
+		"enemy_spawn_cache": [{"unit_id": "enemy_warrior", "cell": [0, -1]}, {"unit_id": "enemy_archer_fast", "cell": [1, -1]}],
+		"player_unit_ids": player_ids,
+		"player_unit_states": (_run_state.get("party_unit_states", {}) as Dictionary).duplicate(true),
+		"runtime_unit_data": _collect_runtime_party_payload(),
+		"preplaced_surfaces": (proof_data.get("surfaces", []) as Array).duplicate(true),
+		"battle_return_scene": TOWER_SCENE,
+		"battle_return_button": GameText.text("roguelite.battle.return_draft", "Review Draft"),
+		"battle_defeat_return_scene": TOWN_SCENE,
+		"battle_defeat_button": GameText.text("roguelite.battle.return_town", "Return to Town"),
+		"debug_force_result_buttons": true,
+		"note": GameText.text("roguelite.debug.proof_note", "Build Proof: {proof}").format({"proof": proof_id}),
+	}
+
 func has_pending_draft() -> bool:
 	return String(_run_state.get("stage", "")) == "draft" and not (_run_state.get("draft_choices", []) as Array).is_empty()
 
@@ -520,8 +1008,10 @@ func finalize_draft_after_confirm() -> Dictionary:
 		return {"ok": false, "message": GameText.text("roguelite.draft.not_in_stage", "Draft stage is not active.")}
 	_run_state["draft_choices"] = []
 	_run_state["draft_picks_remaining"] = 0
+	_run_state["pending_offer_context"] = {}
 	_run_state["stage"] = "tower"
 	_run_state["selected_node_id"] = ""
+	save_run_checkpoint()
 	return {"ok": true}
 
 func get_draft_picks_remaining() -> int:
@@ -536,18 +1026,30 @@ func get_draft_choices() -> Array[Dictionary]:
 		var effect: Dictionary = choice.get("effect", {})
 		var effect_type := String(effect.get("type", ""))
 		var skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
+		var target_unit_id := _resolve_effect_target_unit(effect)
+		var target_class_id := String(effect.get("target_class_id", "")).strip_edges().to_lower()
+		if target_class_id == "" and target_unit_id != "":
+			var target_data: Variant = get_party_unit_data().get(target_unit_id)
+			if target_data != null:
+				target_class_id = String(target_data.class_id).strip_edges().to_lower()
 		var description := GameText.text(String(choice.get("desc_key", "")), String(choice.get("desc_fallback", "")))
+		if typeof(choice.get("desc_format", {})) == TYPE_DICTIONARY:
+			description = description.format(choice.get("desc_format", {}) as Dictionary)
+		var prototype_note_key := String(choice.get("prototype_note_key", ""))
+		if String(choice.get("effect_status", "functional")) == "prototype" and prototype_note_key != "":
+			description = "%s\n\n%s" % [description, GameText.text(prototype_note_key, "Prototype effect: build tracking only.")]
 		rows.append({
 			"id": String(choice.get("id", "")),
 			"title": GameText.text(String(choice.get("title_key", "")), String(choice.get("title_fallback", String(choice.get("id", ""))))),
 			"description": description,
 			"category": String(choice.get("category", "growth")),
 			"effect_type": effect_type,
-			"target_unit_id": _resolve_effect_target_unit(effect),
-			"target_class_id": String(effect.get("target_class_id", "")).strip_edges().to_lower(),
+			"target_unit_id": target_unit_id,
+			"target_class_id": target_class_id,
 			"skill_id": skill_id,
 			"skill_tags": SkillDataCsvLoader.get_skill_tags(skill_id) if skill_id != "" else [],
 			"requires_skill_slot": _effect_requires_skill_slot_assignment(effect),
+			"effect_status": String(choice.get("effect_status", "functional")),
 		})
 	return rows
 
@@ -563,8 +1065,65 @@ func get_selected_passive_rows() -> Array[Dictionary]:
 		})
 	return rows
 
+func get_selected_class_passive_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var party_data := get_party_unit_data()
+	for unit_id in get_party_unit_ids():
+		var state := _get_party_unit_state(unit_id)
+		for passive_id in _normalize_string_array(state.get("class_passive_ids", [])):
+			var data := _get_passive_definition(passive_id)
+			var unit_name := unit_id
+			if party_data.has(unit_id):
+				unit_name = party_data[unit_id].get_display_name()
+			rows.append({
+				"id": passive_id,
+				"title": "%s · %s" % [unit_name, GameText.text(String(data.get("title_key", "")), String(data.get("title", passive_id)))],
+				"description": GameText.text(String(data.get("desc_key", "")), String(data.get("description", ""))),
+				"tags": String(data.get("tags", "")),
+				"removable": false,
+			})
+	return rows
+
+func _get_class_passive_rows_for_unit(unit_id: String, state: Dictionary = {}) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var source_state := state if not state.is_empty() else _get_party_unit_state(unit_id)
+	for passive_id in _normalize_string_array(source_state.get("class_passive_ids", [])):
+		var data := _get_passive_definition(passive_id)
+		rows.append({
+			"id": passive_id,
+			"title": GameText.text(String(data.get("title_key", "")), String(data.get("title", passive_id))),
+			"description": GameText.text(String(data.get("desc_key", "")), String(data.get("description", ""))),
+		})
+	return rows
+
+func _get_skill_mutation_rows(skill_id: String, state: Dictionary) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var sid := skill_id.strip_edges().to_lower()
+	if sid == "" or not CORE_MUTATIONS.has(sid):
+		return rows
+	var mutations_by_skill: Dictionary = state.get("skill_mutation_ids", {})
+	for mutation_id in _normalize_string_array(mutations_by_skill.get(sid, [])):
+		for raw_mutation in CORE_MUTATIONS[sid]:
+			if typeof(raw_mutation) != TYPE_DICTIONARY:
+				continue
+			var mutation: Dictionary = raw_mutation
+			if String(mutation.get("id", "")) != mutation_id:
+				continue
+			rows.append({
+				"id": mutation_id,
+				"title": GameText.text("roguelite.mutation.%s.title" % mutation_id, String(mutation.get("title", mutation_id))),
+				"description": GameText.text("roguelite.mutation.%s.desc" % mutation_id, String(mutation.get("desc", ""))),
+			})
+			break
+	return rows
+
 func get_selected_passive_ids() -> Array[String]:
 	return _normalize_string_array(_run_state.get("team_passive_ids", []))
+
+## Class passives remain attached to their owner; battle code must not read
+## them from the shared team-passive list.
+func get_class_passive_ids_for_unit(unit_id: String) -> Array[String]:
+	return _normalize_string_array(_get_party_unit_state(unit_id).get("class_passive_ids", []))
 
 func get_team_passive_slot_count() -> int:
 	return TEAM_PASSIVE_SLOT_COUNT
@@ -589,19 +1148,22 @@ func get_draft_party_skill_rows() -> Array[Dictionary]:
 			continue
 		var state := _get_party_unit_state(unit_id)
 		var slots := _normalized_bonus_skill_slots(state.get("bonus_skill_ids", []))
+		var mutations_by_skill: Dictionary = state.get("skill_mutation_ids", {})
 		var slot_rows: Array[Dictionary] = []
 		for i in range(DRAFT_SKILL_SLOT_COUNT):
 			var sid := slots[i]
 			slot_rows.append({
 				"slot_index": i,
 				"skill_id": sid,
-				"skill_name": _skill_display_name(sid),
+				"skill_name": _skill_display_name(sid) + ("  ●".repeat(_normalize_string_array(mutations_by_skill.get(sid, [])).size()) if sid != "" else ""),
 				"class_id": _get_skill_class_id(sid),
+				"mutation_rows": _get_skill_mutation_rows(sid, state),
 			})
 		rows.append({
 			"unit_id": unit_id,
-			"name": party_data[unit_id].get_display_name(),
+			"name": "%s  P %d/%d" % [party_data[unit_id].get_display_name(), _normalize_string_array(state.get("class_passive_ids", [])).size(), CLASS_PASSIVE_SLOT_COUNT],
 			"skill_slots": slot_rows,
+			"class_passives": _get_class_passive_rows_for_unit(unit_id, state),
 		})
 	return rows
 
@@ -623,7 +1185,7 @@ func apply_draft_choice(choice_id: String) -> Dictionary:
 			}
 		var effect: Dictionary = choice.get("effect", {})
 		if String(effect.get("type", "")) == "grant_passive" and get_selected_passive_ids().size() >= TEAM_PASSIVE_SLOT_COUNT:
-			return {"ok": false, "message": "Team passive slots are full. Click an equipped passive to replace it."}
+			return {"ok": false, "message": GameText.text("roguelite.offer.elite_replace_prompt", "Team passive slots are full. Click an equipped passive to remove it before choosing a replacement.")}
 		_apply_draft_effect(choice)
 		return _consume_applied_draft_choice(i)
 	return {"ok": false, "message": GameText.text("roguelite.draft.invalid", "Draft option is no longer available.")}
@@ -696,6 +1258,12 @@ func _consume_applied_draft_choice(choice_index: int) -> Dictionary:
 	var choices: Array = _run_state.get("draft_choices", [])
 	if choice_index < 0 or choice_index >= choices.size():
 		return {"ok": false, "message": GameText.text("roguelite.draft.invalid", "Draft option is no longer available.")}
+	var applied_choice: Dictionary = choices[choice_index] as Dictionary
+	var history: Array = _run_state.get("offer_history", [])
+	history.append(String(applied_choice.get("category", "tactical")))
+	while history.size() > 6:
+		history.pop_front()
+	_run_state["offer_history"] = history
 	choices.remove_at(choice_index)
 	_run_state["draft_choices"] = choices
 	var remaining := int(_run_state.get("draft_picks_remaining", 1)) - 1
@@ -739,13 +1307,14 @@ func _resolve_battle_result(winner: String) -> void:
 	var current_node := _find_node(current_node_id)
 	var casualty_records: Array = _run_state.get("casualty_records", [])
 	for unit_id in _battle_dead_unit_ids:
-		_record_casualty(unit_id, int(current_node.get("floor", 0)))
+		_record_casualty(unit_id, int(current_node.get("floor", 0)), _get_party_unit_state(unit_id))
 		_return_unit_relics_to_backpack(unit_id)
 		if EventBus != null and EventBus.has_method("remove_party_unit_id"):
 			EventBus.remove_party_unit_id(unit_id)
 		(_run_state["party_unit_states"] as Dictionary).erase(unit_id)
 	_battle_dead_unit_ids.clear()
 	_run_state["casualty_records"] = casualty_records
+	_persist_surviving_party_hp()
 
 	if winner != "player":
 		_finish_run(false)
@@ -754,14 +1323,40 @@ func _resolve_battle_result(winner: String) -> void:
 	_apply_node_rewards(current_node)
 	_mark_node_completed(current_node_id)
 	if String(current_node.get("type", "")) == "boss":
-		var boss_next := _to_string_array(current_node.get("next", []))
-		if boss_next.is_empty():
-			# 最終BOSS：結束本輪
-			_finish_run(true)
+		if _advance_after_act_boss():
+			_generate_draft_choices("boss")
+			_run_state["stage"] = "draft"
 			return
-		# 中間BOSS：繼續進入抽選階段
-	_generate_draft_choices()
+		_finish_run(true)
+		return
+	_generate_draft_choices(_offer_source_for_node(current_node))
 	_run_state["stage"] = "draft"
+
+func _advance_after_act_boss() -> bool:
+	var completed_act := int(_run_state.get("act_index", 1))
+	if completed_act >= MAX_RUN_ACTS:
+		return false
+	var summaries: Array = _run_state.get("act_summaries", [])
+	summaries.append({
+		"act_index": completed_act,
+		"cleared_floors": int(_run_state.get("cleared_floors", 0)),
+		"supplies": int(_run_state.get("supplies", 0)),
+	})
+	_run_state["act_summaries"] = summaries
+	_run_state["act_index"] = completed_act + 1
+	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
+	_run_state["accessible_node_ids"] = []
+	_run_state["selected_node_id"] = ""
+	_run_state["current_node_id"] = ""
+	_run_state["cleared_floors"] = 0
+	_run_state["map_intel_bonus"] = 0
+	_build_run_nodes()
+	_rebuild_accessible_nodes()
+	return true
+
+func _offer_source_for_node(node: Dictionary) -> String:
+	var node_type := String(node.get("type", "battle")).strip_edges().to_lower()
+	return node_type if OFFER_SOURCE_WEIGHTS.has(node_type) else "battle"
 
 func _enter_node(node_id: String) -> Dictionary:
 	var node := _find_node(node_id)
@@ -781,7 +1376,10 @@ func _enter_node(node_id: String) -> Dictionary:
 		_:
 			_apply_node_rewards(node)
 			_mark_node_completed(node_id)
-			_generate_draft_choices()
+			if node_type == "event":
+				_generate_special_event_choices(node)
+			else:
+				_generate_draft_choices(_offer_source_for_node(node))
 			_run_state["stage"] = "draft"
 			return {"ok": true, "scene": DRAFT_SCENE}
 
@@ -790,8 +1388,7 @@ func _build_battle_payload(node: Dictionary) -> Dictionary:
 	var return_scene := DRAFT_SCENE
 	var return_button := GameText.text("roguelite.battle.return_draft", "Review Draft")
 	if String(node.get("type", "battle")) == "boss":
-		var boss_next := _to_string_array(node.get("next", []))
-		if boss_next.is_empty():
+		if int(_run_state.get("act_index", 1)) >= MAX_RUN_ACTS:
 			# 最終BOSS：戰勝後返回城鎮
 			return_scene = TOWN_SCENE
 			return_button = GameText.text("roguelite.battle.return_town", "Return to Town")
@@ -808,6 +1405,9 @@ func _build_battle_payload(node: Dictionary) -> Dictionary:
 		"debug_force_result_buttons": OS.is_debug_build(),
 		"note": GameText.text(String(profile.get("note_key", "")), ""),
 	}
+	if EventBus != null and EventBus.has_method("clear_last_battle_party_hp"):
+		EventBus.clear_last_battle_party_hp()
+	payload["player_ap_bonus"] = _consume_battle_consumables()
 	var random_map_payload := _build_random_map_payload(node, profile)
 	for key in random_map_payload.keys():
 		payload[key] = random_map_payload[key]
@@ -1030,50 +1630,489 @@ func _build_battle_profile_for_node(node: Dictionary) -> Dictionary:
 		"enemy_unit_ids": ["enemy_warrior", "enemy_archer_fast", "enemy_archer_scout"],
 	}
 
-func _generate_draft_choices() -> void:
-	var pool: Array[Dictionary] = []
-	var unselected_starting_entries := _build_unselected_starting_skill_draft_entries()
-	var unselected_starting_skill_ids: Dictionary = {}
-	for entry in unselected_starting_entries:
-		var effect: Dictionary = entry.get("effect", {})
-		unselected_starting_skill_ids[String(effect.get("skill_id", "")).strip_edges().to_lower()] = true
+func _generate_draft_choices(source: String = "battle") -> void:
+	var normalized_source := source.strip_edges().to_lower()
+	if not OFFER_SOURCE_WEIGHTS.has(normalized_source):
+		normalized_source = "battle"
+	var context := _build_offer_context(normalized_source)
+	# Each node has a distinct reward purpose.  Relics are deliberately absent
+	# from ordinary post-battle rolls and only come from act bosses.
+	if normalized_source == "elite":
+		_set_draft_choices(context, _take_distinct_entries(_build_passive_draft_entries(), 3))
+		return
+	if normalized_source == "supply":
+		_set_draft_choices(context, _build_supply_node_entries(context))
+		return
+	if normalized_source == "boss":
+		_set_draft_choices(context, _take_distinct_entries(_build_available_relic_entries(), 3))
+		return
+	var mutation_pool := _build_available_mutation_entries()
+	var class_passive_pool := _build_available_class_passive_entries(context)
+	var active_skill_pool := _build_available_active_skill_entries()
+	var relic_pool: Array[Dictionary] = []
+	var picks: Array[Dictionary] = []
+	var used_mutation_ids: Dictionary = {}
+	var used_passive_ids: Dictionary = {}
+	var used_active_skill_ids: Dictionary = {}
+	var used_relic_ids: Dictionary = {}
+	for _roll_index in range(3):
+		var kind := _roll_offer_kind(context, not mutation_pool.is_empty(), not class_passive_pool.is_empty(), not active_skill_pool.is_empty(), not relic_pool.is_empty())
+		var choice: Dictionary = {}
+		match kind:
+			"mutation":
+				choice = _take_random_mutation_offer(mutation_pool, used_mutation_ids)
+			"passive":
+				choice = _take_random_mutation_offer(class_passive_pool, used_passive_ids)
+			"active":
+				choice = _take_random_mutation_offer(active_skill_pool, used_active_skill_ids)
+			"relic":
+				choice = _take_random_mutation_offer(relic_pool, used_relic_ids)
+			"supplies":
+				choice = _make_supply_reward_entry(_supply_amount_for_offer(context))
+			_:
+				choice = _make_stat_reward_entry()
+		if choice.is_empty():
+			choice = _make_supply_reward_entry(_supply_amount_for_offer(context))
+		picks.append(choice)
+	_ensure_build_choice_density(picks, mutation_pool, class_passive_pool, active_skill_pool, relic_pool)
+	_ensure_act_curve_choice(picks, mutation_pool, class_passive_pool, active_skill_pool, context)
+	context["choice_count"] = picks.size()
+	_run_state["pending_offer_context"] = context
+	_run_state["draft_choices"] = picks
+	_run_state["draft_picks_remaining"] = 1
+
+func _generate_special_event_choices(node: Dictionary) -> void:
+	var event_id := String(node.get("id", "")).strip_edges().to_lower()
+	var context := _build_offer_context("event")
+	context["event_id"] = event_id
+	var picks: Array[Dictionary] = []
+	match event_id:
+		"event_embers", "f2_ember_path":
+			context["event_kind"] = "embers"
+			picks = [
+				{
+					"id": "event_embers_scavenge_%d" % _rng.randi(),
+					"category": "event",
+					"title_key": "roguelite.event.embers.scavenge.title",
+					"desc_key": "roguelite.event.embers.scavenge.desc",
+					"title_fallback": "Bottle the Heat",
+					"desc_fallback": "Take a Surge Tonic for the next battle.",
+					"effect": {"type": "grant_consumable", "consumable_id": "surge_tonic"},
+				},
+				{
+					"id": "event_embers_scout_%d" % _rng.randi(),
+					"category": "event",
+					"title_key": "roguelite.event.embers.scout.title",
+					"desc_key": "roguelite.event.embers.scout.desc",
+					"title_fallback": "Read the Smoke",
+					"desc_fallback": "Reveal two additional floors of route details this act.",
+					"effect": {"type": "grant_map_intel", "amount": 2},
+				},
+			]
+		_:
+			# Events deliberately stay outside the generic reward deck.  Until a
+			# node receives its own EventDefinition, this fallback is still a
+			# small, explicit route decision rather than a disguised skill draft.
+			context["event_kind"] = "wayfarer"
+			picks = [
+				{
+					"id": "event_wayfarer_cache_%d" % _rng.randi(),
+					"category": "event",
+					"title_key": "roguelite.event.wayfarer.cache.title",
+					"desc_key": "roguelite.event.wayfarer.cache.desc",
+					"title_fallback": "Search the Cache",
+					"desc_fallback": "Gain supplies for the road ahead.",
+					"effect": {"type": "supplies", "amount": _supply_amount_for_offer(context) + 15},
+				},
+				{
+					"id": "event_wayfarer_scout_%d" % _rng.randi(),
+					"category": "event",
+					"title_key": "roguelite.event.wayfarer.scout.title",
+					"desc_key": "roguelite.event.wayfarer.scout.desc",
+					"title_fallback": "Mark the Trail",
+					"desc_fallback": "Reveal one additional floor of route details this act.",
+					"effect": {"type": "grant_map_intel", "amount": 1},
+				},
+			]
+	context["choice_count"] = picks.size()
+	_run_state["pending_offer_context"] = context
+	_run_state["draft_choices"] = picks
+	_run_state["draft_picks_remaining"] = 1
+
+func _set_draft_choices(context: Dictionary, entries: Array[Dictionary]) -> void:
+	var picks: Array[Dictionary] = entries.duplicate(true)
+	while picks.size() < 3:
+		picks.append(_make_supply_reward_entry(_supply_amount_for_offer(context)))
+	context["choice_count"] = picks.size()
+	_run_state["pending_offer_context"] = context
+	_run_state["draft_choices"] = picks
+	_run_state["draft_picks_remaining"] = 1
+
+func _take_distinct_entries(pool: Array[Dictionary], amount: int) -> Array[Dictionary]:
+	var remaining: Array[Dictionary] = pool.duplicate(true)
+	var picks: Array[Dictionary] = []
+	while not remaining.is_empty() and picks.size() < amount:
+		var index := _rng.randi_range(0, remaining.size() - 1)
+		picks.append((remaining[index] as Dictionary).duplicate(true))
+		remaining.remove_at(index)
+	return picks
+
+func _build_supply_node_entries(context: Dictionary) -> Array[Dictionary]:
+	var amount := _supply_amount_for_offer(context)
+	var entries: Array[Dictionary] = [
+		_make_heal_party_reward_entry(30) if _party_has_missing_hp() else _make_supply_reward_entry(amount + 10),
+		_make_consumable_reward_entry("surge_tonic"),
+	]
+	var revive_entry := _make_revive_reward_entry()
+	entries.append(revive_entry if not revive_entry.is_empty() else _make_stat_reward_entry())
+	return entries
+
+func _build_offer_context(source: String) -> Dictionary:
+	return {
+		"source": source,
+		"act_index": int(_run_state.get("act_index", 1)),
+		"floor": _get_current_draft_floor(),
+		"choice_count": 0,
+	}
+
+func get_pending_offer_context() -> Dictionary:
+	return (_run_state.get("pending_offer_context", {}) as Dictionary).duplicate(true)
+
+func _roll_offer_kind(context: Dictionary, mutation_available: bool, passive_available: bool, active_available: bool, relic_available: bool) -> String:
+	var source := String(context.get("source", "battle"))
+	var weights: Dictionary = (OFFER_SOURCE_WEIGHTS.get(source, OFFER_SOURCE_WEIGHTS["battle"]) as Dictionary).duplicate(true)
+	match int(context.get("act_index", 1)):
+		1:
+			weights["mutation"] = int(weights.get("mutation", 0)) + 8
+			weights["active"] = int(weights.get("active", 0)) + 10
+			weights["passive"] = maxi(0, int(weights.get("passive", 0)) - 6)
+		2:
+			weights["mutation"] = int(weights.get("mutation", 0)) + 4
+			weights["passive"] = int(weights.get("passive", 0)) + 8
+		_:
+			weights["mutation"] = int(weights.get("mutation", 0)) + 10
+			weights["passive"] = int(weights.get("passive", 0)) + 8
+			weights["active"] = int(weights.get("active", 0)) + 6
+			weights["supplies"] = maxi(0, int(weights.get("supplies", 0)) - 6)
+	var history: Array = _run_state.get("offer_history", [])
+	var recent_mutations := 0
+	for raw_kind in history.slice(maxi(0, history.size() - 3)):
+		if String(raw_kind) == "mutation":
+			recent_mutations += 1
+	if recent_mutations >= 2:
+		weights["mutation"] = maxi(5, int(weights.get("mutation", 0)) - 22)
+		weights["supplies"] = int(weights.get("supplies", 0)) + 11
+		weights["tactical"] = int(weights.get("tactical", 0)) + 11
+	elif recent_mutations == 0 and mutation_available:
+		weights["mutation"] = int(weights.get("mutation", 0)) + 16
+	if int(context.get("act_index", 1)) >= 3:
+		weights["mutation"] = int(weights.get("mutation", 0)) + 8
+	if not mutation_available:
+		weights["mutation"] = 0
+	if not passive_available:
+		weights["passive"] = 0
+	if not active_available:
+		weights["active"] = 0
+	if not relic_available:
+		weights["relic"] = 0
+	var total := int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)) + int(weights.get("supplies", 0)) + int(weights.get("tactical", 0))
+	if total <= 0:
+		return "supplies"
+	var roll := _rng.randi_range(1, total)
+	if roll <= int(weights.get("mutation", 0)):
+		return "mutation"
+	if roll <= int(weights.get("mutation", 0)) + int(weights.get("passive", 0)):
+		return "passive"
+	if roll <= int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)):
+		return "active"
+	if roll <= int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)):
+		return "relic"
+	if roll <= int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)) + int(weights.get("supplies", 0)):
+		return "supplies"
+	return "tactical"
+
+func _take_random_mutation_offer(pool: Array[Dictionary], used_ids: Dictionary) -> Dictionary:
+	var eligible: Array[Dictionary] = []
+	for entry in pool:
+		var id := String(entry.get("id", ""))
+		if id != "" and not used_ids.has(id):
+			eligible.append(entry)
+	if eligible.is_empty():
+		return {}
+	var choice: Dictionary = (eligible[_rng.randi_range(0, eligible.size() - 1)] as Dictionary).duplicate(true)
+	used_ids[String(choice.get("id", ""))] = true
+	return choice
+
+func _ensure_build_choice_density(picks: Array[Dictionary], mutation_pool: Array[Dictionary], class_passive_pool: Array[Dictionary], active_skill_pool: Array[Dictionary], relic_pool: Array[Dictionary]) -> void:
+	var build_count := 0
+	var used_ids: Dictionary = {}
+	for raw_pick in picks:
+		if typeof(raw_pick) != TYPE_DICTIONARY:
+			continue
+		var pick: Dictionary = raw_pick
+		used_ids[String(pick.get("id", ""))] = true
+		if _is_build_choice(pick):
+			build_count += 1
+	if build_count >= 2:
+		return
+	var build_pool: Array[Dictionary] = []
+	build_pool.append_array(mutation_pool)
+	build_pool.append_array(class_passive_pool)
+	build_pool.append_array(active_skill_pool)
+	build_pool.append_array(relic_pool)
+	for index in range(picks.size()):
+		if build_count >= 2:
+			break
+		var current: Dictionary = picks[index]
+		if _is_build_choice(current):
+			continue
+		var replacement := _take_random_mutation_offer(build_pool, used_ids)
+		if replacement.is_empty():
+			break
+		picks[index] = replacement
+		build_count += 1
+
+func _ensure_act_curve_choice(picks: Array[Dictionary], mutation_pool: Array[Dictionary], class_passive_pool: Array[Dictionary], active_skill_pool: Array[Dictionary], context: Dictionary) -> void:
+	var act_index := clampi(int(context.get("act_index", 1)), 1, MAX_RUN_ACTS)
+	if act_index <= 1:
+		return
+	for choice in picks:
+		if int((choice as Dictionary).get("min_act", 1)) == act_index:
+			return
+	var tier_pool: Array[Dictionary] = []
+	for pool in [mutation_pool, class_passive_pool, active_skill_pool]:
+		for raw_entry in pool:
+			var entry: Dictionary = raw_entry
+			if int(entry.get("min_act", 1)) == act_index:
+				tier_pool.append(entry)
+	if tier_pool.is_empty() or picks.is_empty():
+		return
+	var used_ids: Dictionary = {}
+	for choice in picks:
+		used_ids[String((choice as Dictionary).get("id", ""))] = true
+	var replacement := _take_random_mutation_offer(tier_pool, used_ids)
+	if not replacement.is_empty():
+		picks[picks.size() - 1] = replacement
+
+func _is_build_choice(choice: Dictionary) -> bool:
+	return String(choice.get("category", "")) in ["mutation", "class_passive", "skill", "relic"]
+
+func _supply_amount_for_offer(context: Dictionary) -> int:
+	return 14 + int(context.get("act_index", 1)) * 6 + int(int(context.get("floor", 1)) / 4)
+
+func _build_available_mutation_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var act_index := int(_run_state.get("act_index", 1))
+	for unit_id in get_party_unit_ids():
+		var state := _get_party_unit_state(unit_id)
+		var mutations_by_skill: Dictionary = state.get("skill_mutation_ids", {})
+		for skill_id in get_party_skill_slots(unit_id):
+			var sid := String(skill_id).strip_edges().to_lower()
+			if not CORE_MUTATIONS.has(sid):
+				continue
+			var owned: Array[String] = _normalize_string_array(mutations_by_skill.get(sid, []))
+			if owned.size() >= CORE_MUTATION_SLOT_COUNT:
+				continue
+			for mutation_index in range((CORE_MUTATIONS[sid] as Array).size()):
+				var raw_mutation: Variant = (CORE_MUTATIONS[sid] as Array)[mutation_index]
+				var mutation: Dictionary = raw_mutation
+				var mutation_id := String(mutation.get("id", ""))
+				var min_act := mutation_index + 1
+				if mutation_id == "" or owned.has(mutation_id) or act_index < min_act:
+					continue
+				entries.append({
+					"id": "mutation_%s_%s" % [unit_id, mutation_id],
+					"category": "mutation",
+					"title_fallback": "%s・%s" % [_skill_display_name(sid), GameText.text("roguelite.mutation.%s.title" % mutation_id, String(mutation.get("title", mutation_id)))],
+					"desc_fallback": GameText.text("roguelite.mutation.%s.desc" % mutation_id, String(mutation.get("desc", ""))),
+					"min_act": min_act,
+					"effect": {"type": "skill_mutation", "target_unit_ids": [unit_id], "skill_id": sid, "mutation_id": mutation_id},
+				})
+	return entries
+
+func _build_available_class_passive_entries(context: Dictionary) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var catalog: Dictionary = _mode_data.get("passive_catalog", {})
+	var act_index := int(context.get("act_index", 1))
+	for unit_id in get_party_unit_ids():
+		var unit_data = get_party_unit_data().get(unit_id)
+		if unit_data == null:
+			continue
+		var class_id := String(unit_data.class_id).strip_edges().to_lower()
+		var state := _get_party_unit_state(unit_id)
+		var owned := _normalize_string_array(state.get("class_passive_ids", []))
+		if owned.size() >= CLASS_PASSIVE_SLOT_COUNT:
+			continue
+		for raw_passive in catalog.values():
+			if typeof(raw_passive) != TYPE_DICTIONARY:
+				continue
+			var passive: Dictionary = raw_passive
+			var passive_id := String(passive.get("id", "")).strip_edges().to_lower()
+			if passive_id == "" or owned.has(passive_id):
+				continue
+			if String(passive.get("class_id", "")).strip_edges().to_lower() != class_id:
+				continue
+			if act_index < int(passive.get("min_act", 1)):
+				continue
+			entries.append({
+				"id": "class_passive_%s_%s" % [unit_id, passive_id],
+				"category": "class_passive",
+				"title_key": String(passive.get("title_key", "")),
+				"desc_key": String(passive.get("desc_key", "")),
+				"prototype_note_key": String(passive.get("prototype_note_key", "")),
+				"effect_status": String(passive.get("effect_status", "prototype")),
+				"min_act": int(passive.get("min_act", 1)),
+				"effect": {"type": "grant_class_passive", "target_unit_ids": [unit_id], "passive_id": passive_id},
+			})
+	return entries
+
+func _build_available_active_skill_entries() -> Array[Dictionary]:
+	var entries := _build_unselected_starting_skill_draft_entries()
 	for raw_entry in _mode_data.get("draft_entries", []):
 		if typeof(raw_entry) != TYPE_DICTIONARY:
 			continue
-		var entry: Dictionary = (raw_entry as Dictionary).duplicate(true)
+		var entry: Dictionary = raw_entry
 		var effect: Dictionary = entry.get("effect", {})
-		var skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
-		# 起始候選由目前隊伍狀態動態建立，避免既有 CSV 條目重複加權。
-		if String(effect.get("type", "")) == "grant_skill" and unselected_starting_skill_ids.has(skill_id):
+		if String(effect.get("type", "")) not in ["grant_skill", "upgrade_skill"]:
 			continue
-		pool.append(entry)
-	for entry in unselected_starting_entries:
-		pool.append(entry)
-	for passive_entry in _build_passive_draft_entries():
-		pool.append(passive_entry)
+		if _entry_is_available_at_current_floor(entry) and _entry_is_eligible(entry):
+			var copy := entry.duplicate(true)
+			copy["min_act"] = _get_skill_min_act(String(effect.get("skill_id", "")), copy)
+			entries.append(copy)
+	return entries
 
-	var eligible: Array[Dictionary] = []
-	for entry in pool:
-		var category := String(entry.get("category", "")).strip_edges().to_lower()
-		if category == "growth" or category == "relic":
+func _build_available_relic_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for raw_entry in _mode_data.get("draft_entries", []):
+		if typeof(raw_entry) != TYPE_DICTIONARY:
 			continue
-		var effect_type := String((entry.get("effect", {}) as Dictionary).get("type", "")).strip_edges().to_lower()
-		if effect_type not in ["grant_skill", "upgrade_skill", "grant_passive"]:
+		var entry: Dictionary = raw_entry
+		if String(entry.get("category", "")) != "relic":
 			continue
-		if not _entry_is_available_at_current_floor(entry):
-			continue
-		if not _entry_is_eligible(entry):
-			continue
-		eligible.append(entry)
+		if _entry_is_eligible(entry):
+			entries.append(entry.duplicate(true))
+	return entries
 
-	var picks: Array[Dictionary] = []
-	while picks.size() < 5 and not eligible.is_empty():
-		var idx := _rng.randi_range(0, eligible.size() - 1)
-		picks.append((eligible[idx] as Dictionary).duplicate(true))
-		eligible.remove_at(idx)
+func _make_supply_reward_entry(amount: int) -> Dictionary:
+	return {
+		"id": "battle_supplies_%d" % _rng.randi(),
+		"category": "supplies",
+		"title_key": "roguelite.offer.supplies.title",
+		"desc_key": "roguelite.offer.supplies.desc",
+		"title_fallback": "Supply Cache",
+		"desc_fallback": "Gain %d supplies for later use." % amount,
+		"desc_format": {"amount": amount},
+		"effect": {"type": "supplies", "amount": amount},
+	}
 
-	_run_state["draft_choices"] = picks
-	_run_state["draft_picks_remaining"] = mini(2, picks.size())
+func _make_consumable_reward_entry(consumable_id: String) -> Dictionary:
+	var normalized := consumable_id.strip_edges().to_lower()
+	if normalized == "surge_tonic":
+		return {
+			"id": "supply_surge_tonic_%d" % _rng.randi(),
+			"category": "consumable",
+			"title_key": "roguelite.supply.surge_tonic.title",
+			"desc_key": "roguelite.supply.surge_tonic.desc",
+			"title_fallback": "Surge Tonic",
+			"desc_fallback": "Your party starts the next battle with +1 AP.",
+			"effect": {"type": "grant_consumable", "consumable_id": normalized},
+		}
+	return {}
+
+func _make_heal_party_reward_entry(amount: int) -> Dictionary:
+	return {
+		"id": "supply_heal_party_%d" % _rng.randi(),
+		"category": "recovery",
+		"title_key": "roguelite.supply.treatment.title",
+		"desc_key": "roguelite.supply.treatment.desc",
+		"title_fallback": "Field Treatment",
+		"desc_fallback": "Restore %d HP to each living party member." % amount,
+		"desc_format": {"amount": amount},
+		"effect": {"type": "heal_party", "amount": amount},
+	}
+
+func _make_revive_reward_entry() -> Dictionary:
+	var casualties: Array = _run_state.get("casualty_records", [])
+	if casualties.is_empty():
+		return {}
+	var latest: Variant = casualties.back()
+	if typeof(latest) != TYPE_DICTIONARY:
+		return {}
+	var unit_id := String((latest as Dictionary).get("unit_id", "")).strip_edges().to_lower()
+	if unit_id == "":
+		return {}
+	return {
+		"id": "supply_revive_%s_%d" % [unit_id, _rng.randi()],
+		"category": "recovery",
+		"title_key": "roguelite.supply.revive.title",
+		"desc_key": "roguelite.supply.revive.desc",
+		"title_fallback": "Restore Fallen Ally",
+		"desc_fallback": "Return %s to the party." % _unit_display_name(unit_id),
+		"desc_format": {"unit": _unit_display_name(unit_id)},
+		"effect": {"type": "revive_casualty", "unit_id": unit_id},
+	}
+
+func _make_stat_reward_entry() -> Dictionary:
+	var party_ids := get_party_unit_ids()
+	var target_unit_id := String(party_ids[_rng.randi_range(0, party_ids.size() - 1)]) if not party_ids.is_empty() else ""
+	return {
+		"id": "battle_drill_%d" % _rng.randi(),
+		"category": "tactical",
+		"title_key": "roguelite.offer.tactical.title",
+		"desc_key": "roguelite.offer.tactical.desc",
+		"title_fallback": "Tactical Drill",
+		"desc_fallback": "%s gains +12 Max HP and +1 Defense this run." % _unit_display_name(target_unit_id),
+		"desc_format": {"unit": _unit_display_name(target_unit_id)},
+		"effect": {"type": "stat_bonus", "target_unit_ids": [target_unit_id], "stats": {"max_hp": 12, "defense": 1}},
+	}
+
+func _unit_display_name(unit_id: String) -> String:
+	var party_data := get_party_unit_data()
+	if party_data.has(unit_id):
+		return String(party_data[unit_id].get_display_name())
+	return unit_id
+
+func _get_party_unit_max_hp(unit_id: String) -> int:
+	var party_data := get_party_unit_data()
+	if party_data.has(unit_id) and party_data[unit_id] != null:
+		return int(party_data[unit_id].get_effective_max_hp())
+	var fallback_data = _resolve_unit_data_for_party(unit_id)
+	if fallback_data != null:
+		return int(fallback_data.get_effective_max_hp())
+	return 1
+
+func _get_party_unit_current_hp(unit_id: String) -> int:
+	var state := _get_party_unit_state(unit_id)
+	var maximum := _get_party_unit_max_hp(unit_id)
+	return clampi(int(state.get("current_hp", maximum)), 0, maximum)
+
+func _party_has_missing_hp() -> bool:
+	for unit_id in get_party_unit_ids():
+		if _get_party_unit_current_hp(unit_id) < _get_party_unit_max_hp(unit_id):
+			return true
+	return false
+
+func _heal_party_between_battles(amount: int) -> void:
+	if amount <= 0:
+		return
+	for unit_id in get_party_unit_ids():
+		var state := _get_party_unit_state(unit_id)
+		var maximum := _get_party_unit_max_hp(unit_id)
+		var current := _get_party_unit_current_hp(unit_id)
+		state["current_hp"] = mini(maximum, current + amount)
+		(_run_state["party_unit_states"] as Dictionary)[unit_id] = state
+
+func _persist_surviving_party_hp() -> void:
+	if EventBus == null or not EventBus.has_method("get_last_battle_party_hp"):
+		return
+	var hp_by_unit: Dictionary = EventBus.get_last_battle_party_hp()
+	for raw_unit_id in hp_by_unit.keys():
+		var unit_id := String(raw_unit_id).strip_edges().to_lower()
+		if not get_party_unit_ids().has(unit_id):
+			continue
+		var state := _get_party_unit_state(unit_id)
+		state["current_hp"] = clampi(int(hp_by_unit[raw_unit_id]), 1, _get_party_unit_max_hp(unit_id))
+		(_run_state["party_unit_states"] as Dictionary)[unit_id] = state
 
 func _build_unselected_starting_skill_draft_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
@@ -1093,6 +2132,7 @@ func _build_unselected_starting_skill_draft_entries() -> Array[Dictionary]:
 				"desc_key": String(skill.description_key),
 				"title_fallback": String(skill.get_display_name()),
 				"desc_fallback": String(skill.get_display_description()),
+				"min_act": 1,
 				"effect": {
 					"type": "grant_skill",
 					"target_unit_ids": [unit_id],
@@ -1107,7 +2147,18 @@ func _entry_is_available_at_current_floor(entry: Dictionary) -> bool:
 		return true
 	var skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
 	var required_floor := int(entry.get("min_floor", DRAFT_SKILL_MIN_FLOOR.get(skill_id, 1)))
-	return _get_current_draft_floor() >= required_floor
+	return _get_current_draft_floor() >= required_floor \
+		and int(_run_state.get("act_index", 1)) >= _get_skill_min_act(skill_id, entry)
+
+func _get_skill_min_act(skill_id: String, entry: Dictionary = {}) -> int:
+	if entry.has("min_act"):
+		return clampi(int(entry.get("min_act", 1)), 1, MAX_RUN_ACTS)
+	var required_floor := int(entry.get("min_floor", DRAFT_SKILL_MIN_FLOOR.get(skill_id.strip_edges().to_lower(), 1)))
+	if required_floor >= 7:
+		return 3
+	if required_floor >= 5:
+		return 2
+	return 1
 
 func _get_current_draft_floor() -> int:
 	var current_node_id := String(_run_state.get("current_node_id", "")).strip_edges()
@@ -1230,12 +2281,42 @@ func _entry_is_eligible(entry: Dictionary) -> bool:
 		var relic_id := String(effect.get("relic_id", "")).strip_edges().to_lower()
 		if relic_id == "" or _get_relic_definition(relic_id).is_empty():
 			return false
-		return not _has_relic_in_party_or_backpack(relic_id)
+		return not _normalize_string_array(_persistent_state.get("owned_relic_ids", [])).has(relic_id)
 	if effect_type == "grant_passive":
 		var passive_id := String(effect.get("passive_id", "")).strip_edges().to_lower()
 		if passive_id == "" or _get_passive_definition(passive_id).is_empty():
 			return false
 		return not _normalize_string_array(_run_state.get("team_passive_ids", [])).has(passive_id)
+	if effect_type == "grant_class_passive":
+		var class_passive_id := String(effect.get("passive_id", "")).strip_edges().to_lower()
+		var class_passive_unit := _resolve_effect_target_unit(effect)
+		if class_passive_id == "" or class_passive_unit == "" or _get_passive_definition(class_passive_id).is_empty():
+			return false
+		var class_passive_state := _get_party_unit_state(class_passive_unit)
+		var class_passives := _normalize_string_array(class_passive_state.get("class_passive_ids", []))
+		return class_passives.size() < CLASS_PASSIVE_SLOT_COUNT and not class_passives.has(class_passive_id)
+	if effect_type == "skill_mutation":
+		var mutation_skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
+		var mutation_id := String(effect.get("mutation_id", "")).strip_edges().to_lower()
+		var mutation_target := _resolve_effect_target_unit(effect)
+		if mutation_skill_id == "" or mutation_id == "" or mutation_target == "" or not CORE_MUTATIONS.has(mutation_skill_id):
+			return false
+		var mutation_state := _get_party_unit_state(mutation_target)
+		var mutations_by_skill: Dictionary = mutation_state.get("skill_mutation_ids", {})
+		var owned_mutations := _normalize_string_array(mutations_by_skill.get(mutation_skill_id, []))
+		return get_party_skill_slots(mutation_target).has(mutation_skill_id) and owned_mutations.size() < CORE_MUTATION_SLOT_COUNT and not owned_mutations.has(mutation_id)
+	if effect_type == "grant_consumable":
+		return String(effect.get("consumable_id", "")).strip_edges() != ""
+	if effect_type == "revive_casualty":
+		var revive_unit_id := String(effect.get("unit_id", "")).strip_edges().to_lower()
+		for raw_record in _run_state.get("casualty_records", []):
+			if typeof(raw_record) == TYPE_DICTIONARY and String((raw_record as Dictionary).get("unit_id", "")).strip_edges().to_lower() == revive_unit_id:
+				return true
+		return false
+	if effect_type == "grant_map_intel":
+		return int(effect.get("amount", 0)) > 0
+	if effect_type == "heal_party":
+		return _party_has_missing_hp() and int(effect.get("amount", 0)) > 0
 	return _resolve_effect_target_unit(effect) != "" or effect_type in ["grant_relic", "supplies"]
 
 func _apply_draft_effect(choice: Dictionary) -> void:
@@ -1277,9 +2358,28 @@ func _apply_draft_effect(choice: Dictionary) -> void:
 						skills[empty_idx] = new_skill_id
 				state["bonus_skill_ids"] = skills
 				(_run_state["party_unit_states"] as Dictionary)[skill_target] = state
+		"skill_mutation":
+			var mutation_target := _resolve_effect_target_unit(effect)
+			var mutation_skill_id := String(effect.get("skill_id", "")).strip_edges().to_lower()
+			var mutation_id := String(effect.get("mutation_id", "")).strip_edges().to_lower()
+			if mutation_target != "" and mutation_skill_id != "" and mutation_id != "":
+				var mutation_state := _get_party_unit_state(mutation_target)
+				var mutations_by_skill: Dictionary = mutation_state.get("skill_mutation_ids", {}).duplicate(true)
+				var owned_mutations := _normalize_string_array(mutations_by_skill.get(mutation_skill_id, []))
+				if owned_mutations.size() < CORE_MUTATION_SLOT_COUNT and not owned_mutations.has(mutation_id):
+					owned_mutations.append(mutation_id)
+					mutations_by_skill[mutation_skill_id] = owned_mutations
+					mutation_state["skill_mutation_ids"] = mutations_by_skill
+					(_run_state["party_unit_states"] as Dictionary)[mutation_target] = mutation_state
+					_runtime_unit_catalog.erase(mutation_target)
 		"grant_relic":
 			var relic_id := String(effect.get("relic_id", "")).strip_edges().to_lower()
 			_add_relic_to_backpack(relic_id)
+			var owned_relics := _normalize_string_array(_persistent_state.get("owned_relic_ids", []))
+			if relic_id != "" and not owned_relics.has(relic_id):
+				owned_relics.append(relic_id)
+				_persistent_state["owned_relic_ids"] = owned_relics
+				_save_persistent_state()
 		"grant_passive":
 			var passive_id := String(effect.get("passive_id", "")).strip_edges().to_lower()
 			if passive_id != "":
@@ -1287,8 +2387,30 @@ func _apply_draft_effect(choice: Dictionary) -> void:
 				if not team_passives.has(passive_id):
 					team_passives.append(passive_id)
 					_run_state["team_passive_ids"] = team_passives
+		"grant_class_passive":
+			var class_passive_target := _resolve_effect_target_unit(effect)
+			var class_passive_id := String(effect.get("passive_id", "")).strip_edges().to_lower()
+			if class_passive_target != "" and class_passive_id != "":
+				var class_passive_state := _get_party_unit_state(class_passive_target)
+				var class_passives := _normalize_string_array(class_passive_state.get("class_passive_ids", []))
+				if class_passives.size() < CLASS_PASSIVE_SLOT_COUNT and not class_passives.has(class_passive_id):
+					class_passives.append(class_passive_id)
+					class_passive_state["class_passive_ids"] = class_passives
+					(_run_state["party_unit_states"] as Dictionary)[class_passive_target] = class_passive_state
 		"supplies":
 			_run_state["supplies"] = int(_run_state.get("supplies", 0)) + int(effect.get("amount", 0))
+		"grant_consumable":
+			var consumable_id := String(effect.get("consumable_id", "")).strip_edges().to_lower()
+			if consumable_id != "":
+				var consumables := _normalize_string_array(_run_state.get("consumable_ids", []))
+				consumables.append(consumable_id)
+				_run_state["consumable_ids"] = consumables
+		"revive_casualty":
+			_revive_casualty(String(effect.get("unit_id", "")))
+		"grant_map_intel":
+			_run_state["map_intel_bonus"] = int(_run_state.get("map_intel_bonus", 0)) + int(effect.get("amount", 0))
+		"heal_party":
+			_heal_party_between_battles(int(effect.get("amount", 0)))
 
 func _resolve_effect_target_unit(effect: Dictionary) -> String:
 	var preferred_ids: Array = effect.get("target_unit_ids", [])
@@ -1318,6 +2440,28 @@ func _merge_stat_bonus(unit_id: String, raw_stats: Variant) -> void:
 		stat_bonus[stat_key] = int(stat_bonus.get(stat_key, 0)) + int(raw_stats[key])
 	state["stat_bonus"] = stat_bonus
 	(_run_state["party_unit_states"] as Dictionary)[unit_id] = state
+
+func _migrate_run_state(saved_state: Dictionary) -> Dictionary:
+	# Checkpoints from before P1-D lack consumables, route intel, and some
+	# class-passive fields.  Merge only missing fields so an old build remains
+	# untouched while new systems get safe defaults.
+	var migrated := _make_empty_run_state()
+	for key in saved_state.keys():
+		migrated[key] = saved_state[key]
+	var states: Dictionary = migrated.get("party_unit_states", {})
+	for raw_unit_id in states.keys():
+		if typeof(states[raw_unit_id]) != TYPE_DICTIONARY:
+			continue
+		var default_unit_state := _make_default_unit_state()
+		var unit_state: Dictionary = states[raw_unit_id]
+		for key in default_unit_state.keys():
+			if not unit_state.has(key):
+				unit_state[key] = default_unit_state[key]
+		states[raw_unit_id] = unit_state
+	migrated["party_unit_states"] = states
+	migrated["consumable_ids"] = _normalize_string_array(migrated.get("consumable_ids", []))
+	migrated["map_intel_bonus"] = maxi(0, int(migrated.get("map_intel_bonus", 0)))
+	return migrated
 
 func _normalize_string_array(raw: Variant) -> Array[String]:
 	var out: Array[String] = []
@@ -1423,19 +2567,38 @@ func get_starting_skill_candidates(unit_id: String) -> Array[String]:
 	return candidates
 
 func set_starting_skill(unit_id: String, skill_id: String) -> Dictionary:
+	var candidates := get_starting_skill_candidates(unit_id)
+	var fallback := ""
+	for candidate in candidates:
+		if String(candidate).strip_edges().to_lower() != skill_id.strip_edges().to_lower():
+			fallback = String(candidate)
+			break
+	return set_starting_skill_pair(unit_id, skill_id, fallback)
+
+func set_starting_skill_pair(unit_id: String, first_skill_id: String, second_skill_id: String) -> Dictionary:
 	var uid := unit_id.strip_edges().to_lower()
-	var sid := skill_id.strip_edges().to_lower()
-	if not get_party_unit_ids().has(uid) or not get_starting_skill_candidates(uid).has(sid):
-		return {"ok": false, "message": "Invalid starting skill."}
-	if SkillDataCsvLoader.load_skill(sid) == null:
+	var first := first_skill_id.strip_edges().to_lower()
+	var second := second_skill_id.strip_edges().to_lower()
+	var candidates := get_starting_skill_candidates(uid)
+	if not get_party_unit_ids().has(uid) or first == second or not candidates.has(first) or not candidates.has(second):
+		return {"ok": false, "message": "Select two different core skills."}
+	if SkillDataCsvLoader.load_skill(first) == null or SkillDataCsvLoader.load_skill(second) == null:
 		return {"ok": false, "message": "Skill data is missing."}
 	var states: Dictionary = _run_state.get("party_unit_states", {})
 	var state: Dictionary = (states.get(uid, _make_default_unit_state()) as Dictionary).duplicate(true)
-	state["bonus_skill_ids"] = [sid, "", ""]
+	state["bonus_skill_ids"] = [first, second, "", ""]
+	state["skill_mutation_ids"] = {}
 	states[uid] = state
 	_run_state["party_unit_states"] = states
 	_runtime_unit_catalog.erase(uid)
-	return {"ok": true, "message": "Starting skill selected."}
+	var unit_data = _resolve_unit_data_for_party(uid)
+	if unit_data != null:
+		var class_id := String(unit_data.class_id).strip_edges().to_lower()
+		var saved_pairs: Dictionary = _persistent_state.get("starting_skill_pairs_by_class", {})
+		saved_pairs[class_id] = [first, second]
+		_persistent_state["starting_skill_pairs_by_class"] = saved_pairs
+		_save_persistent_state()
+	return {"ok": true, "message": "Two core skills selected."}
 
 func _skill_id_from_skill_data(skill) -> String:
 	if skill == null:
@@ -1489,6 +2652,14 @@ func _build_passive_draft_entries() -> Array[Dictionary]:
 	for key in catalog.keys():
 		var passive_id := String(key).strip_edges().to_lower()
 		if passive_id == "":
+			continue
+		# Rows with class_id are character-owned passives and belong to the
+		# ordinary battle reward pool, never to this elite team-passive pool.
+		if String((catalog[key] as Dictionary).get("class_id", "")).strip_edges() != "":
+			continue
+		if _normalize_string_array(_run_state.get("team_passive_ids", [])).has(passive_id):
+			continue
+		if int(_run_state.get("act_index", 1)) < int((catalog[key] as Dictionary).get("min_act", 1)):
 			continue
 		if not _passive_matches_active_loadout(passive_id):
 			continue
@@ -1582,6 +2753,16 @@ func _has_relic_in_party_or_backpack(relic_id: String) -> bool:
 			return true
 	return false
 
+func _get_owned_relic_ids() -> Array[String]:
+	var relic_ids := _normalize_string_array(_run_state.get("relic_backpack", []))
+	for raw_state in (_run_state.get("party_unit_states", {}) as Dictionary).values():
+		if typeof(raw_state) != TYPE_DICTIONARY:
+			continue
+		for relic_id in _normalize_string_array((raw_state as Dictionary).get("relic_ids", [])):
+			if not relic_ids.has(relic_id):
+				relic_ids.append(relic_id)
+	return relic_ids
+
 func _return_unit_relics_to_backpack(unit_id: String) -> void:
 	var uid := unit_id.strip_edges().to_lower()
 	if uid == "":
@@ -1609,6 +2790,8 @@ func _finish_run(victory: bool) -> void:
 			casualties.append((raw_record as Dictionary).duplicate(true))
 	_recent_summary = {
 		"victory": victory,
+		"act_index": int(_run_state.get("act_index", 1)),
+		"act_summaries": (_run_state.get("act_summaries", []) as Array).duplicate(true),
 		"cleared_floors": int(_run_state.get("cleared_floors", 0)),
 		"supplies": int(_run_state.get("supplies", 0)),
 		"casualties": casualties,
@@ -1621,15 +2804,53 @@ func _finish_run(victory: bool) -> void:
 	_run_state["current_node_id"] = ""
 	if not victory:
 		_persistent_state["pending_hero_class_reroll"] = true
+	clear_run_checkpoint()
 
-func _record_casualty(unit_id: String, floor: int) -> void:
+func _record_casualty(unit_id: String, floor: int, unit_state: Dictionary = {}) -> void:
 	for raw_record in _run_state.get("casualty_records", []):
 		if typeof(raw_record) != TYPE_DICTIONARY:
 			continue
 		var existing: Dictionary = raw_record
 		if String(existing.get("unit_id", "")) == unit_id and int(existing.get("floor", -1)) == floor:
 			return
-	(_run_state["casualty_records"] as Array).append({"unit_id": unit_id, "floor": floor})
+	(_run_state["casualty_records"] as Array).append({"unit_id": unit_id, "floor": floor, "unit_state": unit_state.duplicate(true)})
+
+func _revive_casualty(unit_id: String) -> bool:
+	var normalized := unit_id.strip_edges().to_lower()
+	if normalized == "" or get_party_unit_ids().has(normalized):
+		return false
+	var casualties: Array = _run_state.get("casualty_records", [])
+	for index in range(casualties.size() - 1, -1, -1):
+		var raw_record: Variant = casualties[index]
+		if typeof(raw_record) != TYPE_DICTIONARY:
+			continue
+		var record: Dictionary = raw_record
+		if String(record.get("unit_id", "")).strip_edges().to_lower() != normalized:
+			continue
+		var restored_state: Dictionary = record.get("unit_state", {}) if typeof(record.get("unit_state", {})) == TYPE_DICTIONARY else _make_default_unit_state()
+		if restored_state.is_empty():
+			restored_state = _make_default_unit_state()
+		restored_state["current_hp"] = maxi(1, int(float(_get_party_unit_max_hp(normalized)) * 0.5))
+		(_run_state["party_unit_states"] as Dictionary)[normalized] = restored_state.duplicate(true)
+		casualties.remove_at(index)
+		_run_state["casualty_records"] = casualties
+		if EventBus != null and EventBus.has_method("add_party_unit_id"):
+			EventBus.add_party_unit_id(normalized)
+		_runtime_unit_catalog.erase(normalized)
+		return true
+	return false
+
+func _consume_battle_consumables() -> int:
+	var consumables := _normalize_string_array(_run_state.get("consumable_ids", []))
+	var ap_bonus := 0
+	var remaining: Array[String] = []
+	for consumable_id in consumables:
+		if consumable_id == "surge_tonic":
+			ap_bonus += 1
+		else:
+			remaining.append(consumable_id)
+	_run_state["consumable_ids"] = remaining
+	return ap_bonus
 
 func _refresh_recruit_candidates() -> void:
 	_run_state["recruit_candidates"] = []
@@ -1774,7 +2995,7 @@ func _max_completed_floor(completed: Dictionary) -> int:
 
 func _is_node_detail_visible(node_floor: int, max_completed_floor: int) -> bool:
 	var current_floor := max_completed_floor + 1
-	var next_floor := current_floor + 1
+	var next_floor := current_floor + 1 + maxi(0, int(_run_state.get("map_intel_bonus", 0)))
 	return node_floor <= next_floor
 
 func _build_obscured_node_title(node: Dictionary) -> String:
@@ -2121,6 +3342,7 @@ func _apply_state_to_unit_data(unit_data, state: Dictionary) -> void:
 			continue
 		var skill = SkillDataCsvLoader.load_skill(skill_id)
 		if skill != null:
+			_apply_skill_mutations(skill, skill_id, state)
 			unit_data.skills.append(skill)
 
 	for relic_id in _normalize_string_array(state.get("relic_ids", [])):
@@ -2132,6 +3354,28 @@ func _apply_state_to_unit_data(unit_data, state: Dictionary) -> void:
 			_append_skill_to_unit_data(unit_data, skill_id)
 		for skill_id in _normalize_string_array(relic.get("active_skill_ids", [])):
 			_append_skill_to_unit_data(unit_data, skill_id)
+
+func _apply_skill_mutations(skill, skill_id: String, state: Dictionary) -> void:
+	var sid := skill_id.strip_edges().to_lower()
+	if skill == null or not CORE_MUTATIONS.has(sid):
+		return
+	var mutations_by_skill: Dictionary = state.get("skill_mutation_ids", {})
+	var applied_mutation_ids: Array[String] = []
+	for mutation_id in _normalize_string_array(mutations_by_skill.get(sid, [])):
+		for raw_mutation in CORE_MUTATIONS[sid]:
+			var mutation: Dictionary = raw_mutation
+			if String(mutation.get("id", "")) != mutation_id:
+				continue
+			skill.range += int(mutation.get("range", 0))
+			skill.area_radius += int(mutation.get("area", 0))
+			skill.base_damage += int(mutation.get("damage", 0))
+			skill.knockback_force += int(mutation.get("knockback", 0))
+			skill.cooldown_turns = maxi(0, skill.cooldown_turns + int(mutation.get("cooldown", 0)))
+			skill.ap_cost = maxi(0, skill.ap_cost + int(mutation.get("ap", 0)))
+			skill.front_sweep_depth += int(mutation.get("sweep_depth", 0))
+			applied_mutation_ids.append(mutation_id)
+			break
+	skill.set_meta("roguelite_mutation_ids", applied_mutation_ids)
 
 func _apply_stat_bonus_to_unit_data(unit_data, raw_bonus: Variant) -> void:
 	if typeof(raw_bonus) != TYPE_DICTIONARY:
@@ -2289,7 +3533,8 @@ func _build_run_nodes() -> void:
 		var theme_row: Dictionary = theme_arcs.get(theme_id, {}) as Dictionary
 		var segment_x_bias := _rng.randi_range(-1, 1)
 		for step in range(segment_len):
-			var is_boss_step := step >= segment_len - 1
+			# 三個 theme segment 共同構成一條 16 戰路線；只有最後一步是最終 Boss。
+			var is_boss_step := seg_index == segment_lengths.size() - 1 and step >= segment_len - 1
 			if step > 0 and _rng.randi_range(1, 100) <= 35:
 				segment_x_bias = clampi(segment_x_bias + _rng.randi_range(-1, 1), -2, 2)
 			var node_count := 1
@@ -2368,6 +3613,7 @@ func _build_run_nodes() -> void:
 					"y": floor - 1,
 					"theme_id": theme_id,
 					"theme_arc_index": seg_index + 1,
+					"act_index": int(_run_state.get("act_index", 1)),
 					"node_role": node_role,
 					"prev": prev_ids,
 					"next": [],
@@ -2652,8 +3898,8 @@ func _lane_x_for_floor(node_count: int, lane: int) -> int:
 			return int(round((float(lane) - center) * 2.0))
 
 func _pick_segment_node_type(step_index: int, segment_len: int) -> String:
-	if step_index >= segment_len - 1:
-		return "boss"
+	# 最終 Boss 前固定 15 個路線節點；事件與補給仍會佔用一格，
+	# 讓玩家在構築、資源與風險之間保留 Slay the Spire 式的路線取捨。
 	if step_index == 0:
 		return "battle"
 	var roll := _rng.randi_range(1, 100)
@@ -2709,7 +3955,9 @@ func _pick_profile_for_floor(profile_ids: Array[String], floor: int) -> String:
 			eligible.append(profile_id)
 	if eligible.is_empty():
 		return ""
-	return eligible[_rng.randi_range(0, eligible.size() - 1)]
+	# Profiles within a theme deliberately rotate by floor. A route should not
+	# repeatedly use one enemy composition during the same theme segment.
+	return eligible[posmod(floor - 1, eligible.size())]
 
 func _load_theme_arcs_csv(path: String) -> Dictionary:
 	var arcs: Dictionary = {}
@@ -2863,6 +4111,10 @@ func _load_passive_catalog_csv(path: String) -> Dictionary:
 			continue
 		passives[passive_id] = {
 			"id": passive_id,
+			"class_id": String(row.get("class_id", "")).strip_edges().to_lower(),
+			"min_act": _to_int_or_default(String(row.get("min_act", "")), 1),
+			"effect_status": String(row.get("effect_status", "prototype")).strip_edges().to_lower(),
+			"prototype_note_key": String(row.get("prototype_note_key", "")).strip_edges(),
 			"title": String(row.get("title", "")).strip_edges(),
 			"description": String(row.get("description", "")).strip_edges(),
 			"tags": String(row.get("tags", "")).strip_edges(),
@@ -2948,7 +4200,9 @@ func _parse_json_dict_cell(text: String) -> Dictionary:
 static func _make_default_unit_state() -> Dictionary:
 	return {
 		"stat_bonus": {},
-		"bonus_skill_ids": ["", "", ""],
+		"bonus_skill_ids": ["", "", "", ""],
+		"skill_mutation_ids": {},
+		"class_passive_ids": [],
 		"relic_ids": [],
 	}
 
@@ -2966,6 +4220,8 @@ static func _make_empty_run_state() -> Dictionary:
 		"draft_picks_remaining": 0,
 		"team_passive_ids": [],
 		"relic_backpack": [],
+		"consumable_ids": [],
+		"map_intel_bonus": 0,
 		"selected_node_id": "",
 		"current_node_id": "",
 		"casualty_records": [],
@@ -2973,4 +4229,10 @@ static func _make_empty_run_state() -> Dictionary:
 		"runtime_units": {},
 		"run_nodes": [],
 		"run_theme_ids": [],
+		"act_index": 1,
+		"act_summaries": [],
+		"pending_offer_context": {},
+		"offer_history": [],
+		"reroll_tokens": 0,
+		"checkpoint_meta": {},
 	}

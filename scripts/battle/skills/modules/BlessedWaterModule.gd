@@ -4,6 +4,7 @@ class_name BlessedWaterModule
 extends SkillEffectModule
 
 const SurfaceSystem = preload("res://scripts/battle/SurfaceSystem.gd")
+const BattlePassiveSystem = preload("res://scripts/battle/BattlePassiveSystem.gd")
 
 @export var duration_rounds: int = 2
 @export var base_entry_heal: int = 4
@@ -17,6 +18,7 @@ func execute(context: SkillExecutionContext) -> bool:
 	if grid == null or context.caster.data == null:
 		return false
 	var owner_team := int(context.caster.data.team)
+	var effective_duration := duration_rounds + (1 if BattlePassiveSystem.skill_has_mutation(context.skill, "rain_efficient_rite") else 0)
 	var heal_amount := maxi(1, int(float(base_entry_heal) + float(context.caster.data.get_effective_attack()) * entry_heal_multiplier))
 	var painted_cells: Array = []
 	for cell_variant in context.affected_cells:
@@ -24,10 +26,9 @@ func execute(context: SkillExecutionContext) -> bool:
 		if not grid.is_valid_cell(cell) or grid.is_obstacle_cell(cell):
 			continue
 		SurfaceSystem.clear_blessed_water_cell(context.manager, cell)
-		grid.set_cell_surface(cell, "water", false, duration_rounds)
+		grid.set_cell_surface(cell, "water", false, effective_duration)
 		SurfaceSystem.register_blessed_water(context.manager, cell, owner_team, heal_amount)
 		painted_cells.append(cell)
 	grid.draw_base_map()
 	context.emit_skill_used(painted_cells)
 	return false
-

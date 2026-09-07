@@ -3,6 +3,8 @@ extends RefCounted
 
 ## 單次決策使用的戰場查詢入口。後續可在此集中快取昂貴的可達格／技能目標計算。
 
+const StealthSystem = preload("res://scripts/battle/StealthSystem.gd")
+
 var manager = null
 var actor = null
 var difficulty_policy: AIDifficultyPolicy = null
@@ -31,12 +33,23 @@ func get_enemy_units() -> Array:
 	return _get_living_units_for_team(1)
 
 func get_player_units() -> Array:
-	return _get_living_units_for_team(0)
+	var players := _get_living_units_for_team(0)
+	if actor == null or not is_instance_valid(actor):
+		return players
+	return players.filter(func(unit): return StealthSystem.can_hostile_single_target(manager, actor, unit))
+
+func is_visible_hostile(unit) -> bool:
+	if unit == null or not is_instance_valid(unit) or unit.data == null:
+		return false
+	if actor == null or not is_instance_valid(actor) or actor.data == null:
+		return false
+	return int(unit.data.team) != int(actor.data.team) and StealthSystem.can_hostile_single_target(manager, actor, unit)
 
 func get_taunt_target():
 	if manager == null or actor == null or not manager.has_method("get_taunt_attack_target"):
 		return null
-	return manager.get_taunt_attack_target(actor)
+	var target = manager.get_taunt_attack_target(actor)
+	return target if is_visible_hostile(target) else null
 
 func get_unit_by_instance_id(instance_id: int):
 	if instance_id <= 0 or manager == null or not ("all_units" in manager):

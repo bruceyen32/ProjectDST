@@ -99,19 +99,37 @@ func _refresh_party_panels() -> void:
 			starting_skill_label.text = "起始技能"
 			starting_skill_label.add_theme_font_size_override("font_size", 9)
 			content.add_child(starting_skill_label)
-			var starting_skill_option := OptionButton.new()
-			starting_skill_option.add_theme_font_size_override("font_size", 9)
+			var first_option := OptionButton.new()
+			var second_option := OptionButton.new()
+			first_option.add_theme_font_size_override("font_size", 9)
+			second_option.add_theme_font_size_override("font_size", 9)
+			first_option.add_item("核心 1")
+			second_option.add_item("核心 2")
 			for skill_id in starting_choices:
 				var skill = SkillDataCsvLoader.load_skill(String(skill_id))
-				starting_skill_option.add_item(skill.get_display_name() if skill != null else String(skill_id))
+				var display_name := skill.get_display_name() if skill != null else String(skill_id)
+				first_option.add_item(display_name)
+				second_option.add_item(display_name)
+				first_option.set_item_metadata(first_option.item_count - 1, skill_id)
+				second_option.set_item_metadata(second_option.item_count - 1, skill_id)
 			var current_slots: Array = roguelite_run.get_party_skill_slots(uid) if roguelite_run != null and roguelite_run.has_method("get_party_skill_slots") else []
-			var current_skill_id := String(current_slots[0]) if not current_slots.is_empty() else ""
-			starting_skill_option.select(maxi(0, starting_choices.find(current_skill_id)))
-			starting_skill_option.item_selected.connect(func(index: int) -> void:
-				if roguelite_run != null and roguelite_run.has_method("set_starting_skill"):
-					roguelite_run.set_starting_skill(uid, String(starting_choices[index]))
+			if current_slots.size() >= 2:
+				first_option.select(maxi(0, starting_choices.find(String(current_slots[0])) + 1))
+				second_option.select(maxi(0, starting_choices.find(String(current_slots[1])) + 1))
+			first_option.item_selected.connect(func(_index: int) -> void:
+				if first_option.selected <= 0 or second_option.selected <= 0:
+					return
+				roguelite_run.set_starting_skill_pair(uid, String(first_option.get_item_metadata(first_option.selected)), String(second_option.get_item_metadata(second_option.selected)))
+				_refresh_all()
 			)
-			content.add_child(starting_skill_option)
+			second_option.item_selected.connect(func(_index: int) -> void:
+				if first_option.selected <= 0 or second_option.selected <= 0:
+					return
+				roguelite_run.set_starting_skill_pair(uid, String(first_option.get_item_metadata(first_option.selected)), String(second_option.get_item_metadata(second_option.selected)))
+				_refresh_all()
+			)
+			content.add_child(first_option)
+			content.add_child(second_option)
 
 		var stat_label := Label.new()
 		stat_label.text = "STR %d DEX %d CON %d\nINT %d WIS %d CHA %d" % [

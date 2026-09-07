@@ -25,3 +25,4 @@ damage_type = 0
 base_damage = 0
 damage_multiplier = 0.0
 can_target_empty_cell = true
+ignore_line_of_sight = true

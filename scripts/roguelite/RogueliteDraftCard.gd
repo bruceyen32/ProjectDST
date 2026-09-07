@@ -37,6 +37,9 @@ func bind(choice: Dictionary) -> void:
 	_requires_skill_slot = bool(choice.get("requires_skill_slot", false))
 	_requires_passive_drop = _effect_type == "grant_passive"
 	_base_category_text = GameText.text("roguelite.draft.category.%s" % String(choice.get("category", "growth")), String(choice.get("category", "growth")).capitalize())
+	_apply_card_palette(String(choice.get("category", "growth")))
+	if String(choice.get("effect_status", "functional")) == "prototype":
+		_base_category_text = "%s • %s" % [_base_category_text, GameText.text("roguelite.offer.prototype_tag", "Prototype")]
 	_category_label.text = _base_category_text
 	_title_label.text = String(choice.get("title", _choice_id))
 	_build_tag_chips(choice.get("skill_tags", []))
@@ -61,6 +64,32 @@ func bind(choice: Dictionary) -> void:
 		_pick_button.disabled = false
 
 	_apply_locked_visual_state()
+
+func _apply_card_palette(category: String) -> void:
+	var accent := Color(0.3, 0.52, 0.8, 1.0)
+	match category.strip_edges().to_lower():
+		"class_passive":
+			accent = Color(0.55, 0.38, 0.78, 1.0)
+		"passive":
+			accent = Color(0.2, 0.58, 0.56, 1.0)
+		"growth":
+			accent = Color(0.32, 0.62, 0.4, 1.0)
+		"supply":
+			accent = Color(0.75, 0.52, 0.2, 1.0)
+		"relic":
+			accent = Color(0.7, 0.48, 0.2, 1.0)
+	_category_label.add_theme_color_override("font_color", accent.darkened(0.25))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.95, 0.97, 1.0, 0.99)
+	style.border_color = accent
+	style.border_width_left = 2
+	style.border_width_top = 4
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.set_corner_radius_all(12)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.28)
+	style.shadow_size = 5
+	add_theme_stylebox_override("panel", style)
 
 func _build_tag_chips(tags: Array) -> void:
 	for child in _tag_row.get_children():

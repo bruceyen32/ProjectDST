@@ -35,9 +35,17 @@ var _draft_snapshot: Dictionary = {}
 var _initial_picks_remaining: int = 0
 
 func _ready() -> void:
-	_title_label.text = GameText.text("roguelite.draft.title", "Post-floor Draft")
-	_party_title_label.text = GameText.text("roguelite.draft.party_slots_title", "Unit Skill Slots")
-	_passive_title_label.text = GameText.text("roguelite.draft.selected_passives", "Selected Team Passives")
+	var offer_context: Dictionary = RogueliteRun.get_pending_offer_context() if RogueliteRun != null and RogueliteRun.has_method("get_pending_offer_context") else {}
+	var source := String(offer_context.get("source", "battle"))
+	var source_key: String = "roguelite.offer.source.%s" % source
+	var source_name: String = GameText.text(source_key, GameText.text("roguelite.offer.source.battle", "Battle Loot"))
+	_title_label.text = GameText.text("roguelite.offer.title", "Act {act} · {source}").format({"act": int(offer_context.get("act_index", 1)), "source": source_name})
+	if source == "event" and String(offer_context.get("event_kind", "")) == "embers":
+		_title_label.text = GameText.text("roguelite.event.embers.title", "Whispers in the Embers")
+	elif source == "event":
+		_title_label.text = GameText.text("roguelite.event.wayfarer.title", "A Wayfarer's Find")
+	_party_title_label.text = GameText.text("roguelite.offer.build_summary", "Party Build (● = run mutation)")
+	_passive_title_label.text = GameText.text("roguelite.offer.team_passives", "Team Passives")
 	_overwrite_dialog.title = GameText.text("roguelite.draft.overwrite_title", "Replace Skill?")
 	_overwrite_dialog.ok_button_text = GameText.text("common.yes", "Yes")
 	_abandon_button.text = GameText.text("roguelite.draft.abandon", "Abandon")
@@ -63,10 +71,14 @@ func _refresh() -> void:
 	for child in _choice_row.get_children():
 		child.queue_free()
 	var picks_remaining: int = RogueliteRun.get_draft_picks_remaining()
-	if picks_remaining > 1:
-		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_drag_pick2", "Pick 2 from 5. Drag skill cards to unit slots, and drag passive cards to the passive panel.")
-	else:
-		_subtitle_label.text = GameText.text("roguelite.draft.subtitle_drag_pick1", "Pick 1 more. Drag skill cards to unit slots, and drag passive cards to the passive panel.")
+	_subtitle_label.text = GameText.text("roguelite.offer.subtitle", "Choose one of three rewards: invest in your build or preserve resources for the road ahead.")
+	var context: Dictionary = RogueliteRun.get_pending_offer_context()
+	if String(context.get("source", "")) == "event" and String(context.get("event_kind", "")) == "embers":
+		_subtitle_label.text = GameText.text("roguelite.event.embers.prompt", "The embers offer either momentum now or knowledge for the road ahead.")
+	elif String(context.get("source", "")) == "event":
+		_subtitle_label.text = GameText.text("roguelite.event.wayfarer.prompt", "Choose a practical advantage for the road ahead.")
+	elif String(context.get("source", "")) == "elite" and RogueliteRun.get_selected_passive_ids().size() >= RogueliteRun.get_team_passive_slot_count():
+		_subtitle_label.text = GameText.text("roguelite.offer.elite_replace_prompt", "Team passive slots are full. Click a current passive to remove it before choosing a replacement.")
 	for choice in RogueliteRun.get_draft_choices():
 		var card = DraftCardScene.instantiate()
 		card.choice_selected.connect(_on_choice_selected)
@@ -82,8 +94,16 @@ func _refresh_party_skill_row() -> void:
 	for child in _party_skill_row.get_children():
 		child.queue_free()
 
+	var summary_by_unit_id: Dictionary = {}
+	for raw_summary in RogueliteRun.get_party_summary_rows():
+		if typeof(raw_summary) != TYPE_DICTIONARY:
+			continue
+		var summary: Dictionary = raw_summary
+		summary_by_unit_id[String(summary.get("unit_id", "")).strip_edges().to_lower()] = summary
+
 	for row in RogueliteRun.get_draft_party_skill_rows():
 		var unit_id := String(row.get("unit_id", ""))
+		var summary: Dictionary = summary_by_unit_id.get(unit_id.strip_edges().to_lower(), {})
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -98,19 +118,22 @@ func _refresh_party_skill_row() -> void:
 		card.add_child(margin)
 
 		var content := VBoxContainer.new()
-		content.add_theme_constant_override("separation", 6)
+		content.add_theme_constant_override("separation", 5)
 		margin.add_child(content)
 
 		var name_label := Label.new()
-		name_label.text = String(row.get("name", unit_id))
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 13)
+		name_label.text = "%s　%s" % [String(row.get("name", unit_id)), String(summary.get("class_name", ""))]
+		name_label.add_theme_font_size_override("font_size", 15)
 		name_label.add_theme_color_override("font_color", Color(0.1, 0.15, 0.21, 1.0))
 		content.add_child(name_label)
 
-		var slots_row := HBoxContainer.new()
-		slots_row.add_theme_constant_override("separation", 6)
-		content.add_child(slots_row)
+		_add_unit_status_line(content, summary)
+
+		var slots_grid := GridContainer.new()
+		slots_grid.columns = 4
+		slots_grid.add_theme_constant_override("h_separation", 5)
+		slots_grid.add_theme_constant_override("v_separation", 4)
+		content.add_child(slots_grid)
 
 		for slot in row.get("skill_slots", []):
 			if typeof(slot) != TYPE_DICTIONARY:
@@ -125,7 +148,83 @@ func _refresh_party_skill_row() -> void:
 				String(slot_data.get("skill_name", "")),
 				String(slot_data.get("class_id", ""))
 			)
-			slots_row.add_child(slot_node)
+			slots_grid.add_child(slot_node)
+
+		_add_unit_build_details(content, row)
+
+func _add_unit_status_line(content: VBoxContainer, summary: Dictionary) -> void:
+	var stats: Dictionary = summary.get("stats", {})
+	if stats.is_empty():
+		return
+	var current_hp := int(stats.get("hp", 0))
+	var max_hp := maxi(1, int(stats.get("max_hp", current_hp)))
+	var status_label := Label.new()
+	status_label.text = GameText.text(
+		"roguelite.draft.party_unit_summary",
+		"HP {hp}/{max_hp}  ATK {atk}  DEF {defense}  MOVE {move}  SPD {speed}"
+	).format({
+		"hp": current_hp,
+		"max_hp": max_hp,
+		"atk": int(stats.get("atk", 0)),
+		"defense": int(stats.get("def", 0)),
+		"move": int(stats.get("move", 0)),
+		"speed": int(stats.get("spd", 0)),
+	})
+	status_label.add_theme_font_size_override("font_size", 12)
+	status_label.add_theme_color_override(
+		"font_color",
+		Color(0.68, 0.12, 0.12, 1.0) if current_hp <= max_hp / 3 else Color(0.18, 0.32, 0.43, 1.0)
+	)
+	content.add_child(status_label)
+
+func _add_unit_build_details(content: VBoxContainer, row: Dictionary) -> void:
+	var mutation_lines: Array[String] = []
+	for raw_slot in row.get("skill_slots", []):
+		if typeof(raw_slot) != TYPE_DICTIONARY:
+			continue
+		var slot: Dictionary = raw_slot
+		var branch_names: Array[String] = []
+		for raw_mutation in slot.get("mutation_rows", []):
+			if typeof(raw_mutation) == TYPE_DICTIONARY:
+				branch_names.append(String((raw_mutation as Dictionary).get("title", "")))
+		if not branch_names.is_empty():
+			mutation_lines.append("%s  →  %s" % [String(slot.get("skill_name", "")), ", ".join(branch_names)])
+	if not mutation_lines.is_empty():
+		var branch_label := Label.new()
+		branch_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		branch_label.text = "%s\n%s" % [
+			GameText.text("roguelite.build.branches", "Skill Branches"),
+			"\n".join(mutation_lines),
+		]
+		branch_label.add_theme_font_size_override("font_size", 11)
+		branch_label.add_theme_color_override("font_color", Color(0.36, 0.3, 0.7, 1.0))
+		content.add_child(branch_label)
+
+	var class_passives: Array = row.get("class_passives", [])
+	if not class_passives.is_empty():
+		var passive_header := Label.new()
+		passive_header.text = "%s  %d/%d" % [
+			GameText.text("roguelite.build.class_passives", "Class Passives"),
+			class_passives.size(),
+			6,
+		]
+		passive_header.add_theme_font_size_override("font_size", 11)
+		passive_header.add_theme_color_override("font_color", Color(0.2, 0.38, 0.55, 1.0))
+		content.add_child(passive_header)
+		var passive_chips := HFlowContainer.new()
+		passive_chips.add_theme_constant_override("h_separation", 4)
+		passive_chips.add_theme_constant_override("v_separation", 2)
+		content.add_child(passive_chips)
+		for raw_passive in class_passives:
+			if typeof(raw_passive) != TYPE_DICTIONARY:
+				continue
+			var passive: Dictionary = raw_passive
+			var chip := Label.new()
+			chip.text = "◆ " + String(passive.get("title", ""))
+			chip.tooltip_text = String(passive.get("description", ""))
+			chip.add_theme_font_size_override("font_size", 11)
+			chip.add_theme_color_override("font_color", Color(0.18, 0.33, 0.47, 1.0))
+			passive_chips.add_child(chip)
 
 func _refresh_passive_list() -> void:
 	for child in _passive_list.get_children():
@@ -145,11 +244,20 @@ func _refresh_passive_list() -> void:
 			continue
 		var row: Dictionary = raw_row
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(160, 0)
-		card.tooltip_text = "%s\n\nClick to remove and free this passive slot." % String(row.get("description", ""))
-		card.flat = true
-		card.add_theme_stylebox_override("panel", _build_panel_style(PASSIVE_PANEL_BG, PASSIVE_PANEL_BORDER, 6))
-		card.pressed.connect(_on_passive_remove_requested.bind(String(row.get("id", ""))))
+		card.custom_minimum_size = Vector2(180, 0)
+		var removable := bool(row.get("removable", true))
+		card.tooltip_text = String(row.get("description", ""))
+		if removable:
+			card.tooltip_text += "\n\n" + GameText.text("roguelite.draft.passive_remove_hint", "Click to remove and free this passive slot.")
+		card.flat = false
+		card.focus_mode = Control.FOCUS_NONE
+		card.add_theme_stylebox_override("normal", _build_panel_style(PASSIVE_PANEL_BG, PASSIVE_PANEL_BORDER, 6))
+		card.add_theme_stylebox_override("hover", _build_panel_style(Color(0.98, 0.99, 1.0, 1.0), Color(0.44, 0.58, 0.78, 1.0), 6))
+		card.add_theme_stylebox_override("pressed", _build_panel_style(Color(0.84, 0.89, 0.96, 1.0), Color(0.35, 0.5, 0.72, 1.0), 6))
+		if not removable:
+			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if removable:
+			card.pressed.connect(_on_passive_remove_requested.bind(String(row.get("id", ""))))
 		_passive_list.add_child(card)
 
 		var margin := MarginContainer.new()
@@ -164,16 +272,26 @@ func _refresh_passive_list() -> void:
 		margin.add_child(content)
 
 		var label := Label.new()
-		label.text = "%s  ×" % String(row.get("title", String(row.get("id", ""))))
-		label.add_theme_font_size_override("font_size", 11)
-		label.add_theme_color_override("font_color", Color(0.16, 0.22, 0.29, 1.0))
+		label.text = "%s  ×" % String(row.get("title", String(row.get("id", "")))) if removable else String(row.get("title", String(row.get("id", ""))))
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 12)
+		label.add_theme_color_override("font_color", Color(0.06, 0.09, 0.14, 1.0))
 		content.add_child(label)
+
+		var description := String(row.get("description", "")).strip_edges()
+		if description != "":
+			var desc_label := Label.new()
+			desc_label.text = description
+			desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			desc_label.add_theme_font_size_override("font_size", 10)
+			desc_label.add_theme_color_override("font_color", Color(0.2, 0.27, 0.36, 1.0))
+			content.add_child(desc_label)
 
 func _on_passive_remove_requested(passive_id: String) -> void:
 	if RogueliteRun == null or not RogueliteRun.has_method("remove_team_passive"):
 		return
 	if RogueliteRun.remove_team_passive(passive_id):
-		_status_label.text = "Passive removed. Choose a new one to replace it."
+		_status_label.text = GameText.text("roguelite.offer.passive_removed", "Passive removed. Choose a new one to replace it.")
 		_refresh_passive_list()
 
 func _build_panel_style(bg_color: Color, border_color: Color, radius: int) -> StyleBoxFlat:

@@ -154,6 +154,10 @@ func _ready() -> void:
 	EventBus.unit_deselected.connect(_on_unit_deselected)
 	EventBus.action_cancelled.connect(_on_action_cancelled)
 	EventBus.unit_died.connect(_on_unit_died)
+	EventBus.unit_moved.connect(_on_build_unit_moved)
+
+func _on_build_unit_moved(unit: Node, from_cell: Vector2i, to_cell: Vector2i) -> void:
+	BattlePassiveSystem.on_unit_moved(self, unit, from_cell, to_cell)
 
 # ═══════════════════════════════════════════════════════════════
 #  戰鬥初始化
@@ -202,6 +206,8 @@ func abort_battle() -> void:
 
 func _start_round() -> void:
 	round_number += 1
+	if round_number == 1 and EventBus != null and EventBus.has_method("clear_build_feedback_log"):
+		EventBus.clear_build_feedback_log()
 	await SkillExecutor.advance_round(self)
 	_grid().advance_spawned_walls_round()
 	_grid().advance_temporary_blocks_round()
@@ -254,6 +260,7 @@ func _begin_next_turn() -> void:
 		SurfaceSystem.reset_blessed_water_recovery_for_turn(self, unit)
 		SkillExecutor.trigger_turn_start(self, unit)
 		unit.start_turn(get_effective_max_ap(unit))
+		BattlePassiveSystem.on_unit_turn_started(self, unit)
 		await _apply_fire_dot_if_needed(unit)
 		if await _apply_surface_turn_start_effects(unit):
 			_begin_next_turn()
@@ -301,6 +308,7 @@ func advance_turn() -> void:
 	if ending_unit != null and is_instance_valid(ending_unit):
 		StatusSystem.apply_turn_end_effects(self, ending_unit)
 		SkillExecutor.trigger_turn_end(self, ending_unit)
+		BattlePassiveSystem.on_unit_turn_ended(self, ending_unit)
 	if selected_unit and is_instance_valid(selected_unit):
 		selected_unit.set_selected(false)
 		selected_unit.set_turn_done()
@@ -484,6 +492,7 @@ func force_end_battle(winner: String) -> void:
 	EventBus.tile_highlight_cleared.emit()
 	if battle_camera and battle_camera.has_method("stop_follow"):
 		battle_camera.stop_follow()
+	_publish_roguelite_party_hp()
 	EventBus.battle_ended.emit(normalized)
 
 func can_request_delay_action(unit) -> bool:
@@ -713,6 +722,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 		StealthSystem.finish_active_attack(self, selected_unit)
 		if selected_unit.has_method("put_skill_on_cooldown"):
 			selected_unit.put_skill_on_cooldown(pending_skill)
+			BattlePassiveSystem.after_skill_cooldown_applied(self, selected_unit, pending_skill)
 			EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
 		var end_after_two_phase := consume_end_turn_after_skill()
 		_two_phase_in_progress = false
@@ -760,6 +770,7 @@ func _handle_skill_select(cell: Vector2i) -> void:
 	await _execute_skill(selected_unit, pending_skill, cell)
 	if selected_unit.has_method("put_skill_on_cooldown"):
 		selected_unit.put_skill_on_cooldown(pending_skill)
+		BattlePassiveSystem.after_skill_cooldown_applied(self, selected_unit, pending_skill)
 		EventBus.unit_ap_changed.emit(selected_unit, selected_unit.current_ap, selected_unit.current_ap)
 	var end_after_skill := consume_end_turn_after_skill()
 	pending_skill = null
@@ -818,7 +829,7 @@ func _execute_skill(caster, skill, target_cell: Vector2i) -> void:
 				await SkillExecutor.process_post_hit(self, caster, skill, displaced_target)
 				# 擊退效果
 				if skill.knockback_force != 0 and is_instance_valid(displaced_target) and _can_displace_target(displaced_target):
-					await _apply_knockback(displaced_target, caster.grid_pos, _get_effective_knockback_force(skill), caster)
+					await _apply_knockback(displaced_target, caster.grid_pos, _get_effective_knockback_force(skill, caster), caster)
 			
 			# 擊中單位後的地表效果
 			if not skill.surface_effect_when_hit.is_empty():
@@ -919,6 +930,7 @@ func _apply_knockback(target, source_cell: Vector2i, force: int, source_unit = n
 				var collision_damage := _get_warrior_tuning_int("collision", "unit_damage", 5)
 				target.take_damage(collision_damage, true)
 				_trigger_shockwave_on_collision(source_unit, target, current)
+				BattlePassiveSystem.on_knockback_collision(self, target, source_unit)
 			break
 
 		_grid().set_unit_on_cell(current, null)
@@ -1163,10 +1175,24 @@ func _on_unit_died(unit) -> void:
 
 	if not players_alive:
 		_enter_state(BattleState.BATTLE_END)
+		_publish_roguelite_party_hp()
 		EventBus.battle_ended.emit("enemy")
 	elif not enemies_alive and not skill_test_mode:
 		_enter_state(BattleState.BATTLE_END)
+		_publish_roguelite_party_hp()
 		EventBus.battle_ended.emit("player")
+
+func _publish_roguelite_party_hp() -> void:
+	if EventBus == null or not EventBus.has_method("set_last_battle_party_hp"):
+		return
+	var values: Dictionary = {}
+	for unit in all_units:
+		if unit == null or not is_instance_valid(unit) or not unit.is_alive or unit.data == null:
+			continue
+		if int(unit.data.team) != 0 or not unit.has_meta("unit_id"):
+			continue
+		values[String(unit.get_meta("unit_id", "")).strip_edges().to_lower()] = int(unit.current_hp)
+	EventBus.set_last_battle_party_hp(values)
 
 func _record_revivable_undead_corpse(unit) -> void:
 	if unit == null or not is_instance_valid(unit) or unit.data == null:
@@ -1231,14 +1257,14 @@ func _count_team_passive(passive_id: String) -> int:
 func _skill_has_tag(skill, tag: String) -> bool:
 	return BattlePassiveSystem.skill_has_tag(skill, tag)
 
-func _get_effective_knockback_force(skill) -> int:
-	return BattlePassiveSystem.get_effective_knockback_force(self, skill)
+func _get_effective_knockback_force(skill, caster = null) -> int:
+	return BattlePassiveSystem.get_effective_knockback_force(self, skill, caster)
 
 func _get_effective_area_bonus(skill) -> int:
 	return BattlePassiveSystem.get_effective_area_bonus(self, skill)
 
-func _get_effective_skill_range(skill) -> int:
-	return BattlePassiveSystem.get_effective_skill_range(self, skill)
+func _get_effective_skill_range(skill, caster = null) -> int:
+	return BattlePassiveSystem.get_effective_skill_range(self, skill, caster)
 
 func _get_skill_damage_bonus_percent(skill, target) -> int:
 	return BattlePassiveSystem.get_skill_damage_bonus_percent(self, skill, target)

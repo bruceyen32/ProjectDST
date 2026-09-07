@@ -108,12 +108,28 @@ static func apply_runtime_combat_init_payload(scene) -> void:
 	if scene._runtime_combat_init_payload.is_empty():
 		return
 	apply_runtime_ai_difficulty(scene, String(scene._runtime_combat_init_payload.get("roguelite_battle_difficulty", "normal")))
+	apply_runtime_party_current_hp(scene, scene._runtime_combat_init_payload.get("player_unit_states", {}))
 	apply_runtime_surfaces(scene, scene._runtime_combat_init_payload.get("preplaced_surfaces", []))
 	apply_runtime_unit_modifiers(scene, scene._runtime_combat_init_payload.get("initial_unit_modifiers", []))
 	apply_runtime_player_ap_bonus(scene, int(scene._runtime_combat_init_payload.get("player_ap_bonus", 0)))
 	var note := String(scene._runtime_combat_init_payload.get("note", "")).strip_edges()
 	if not note.is_empty():
 		print("[CombatInit] %s" % note)
+
+static func apply_runtime_party_current_hp(scene, raw_states: Variant) -> void:
+	if typeof(raw_states) != TYPE_DICTIONARY or scene == null or not ("units_layer" in scene):
+		return
+	var states: Dictionary = raw_states
+	for unit in scene.units_layer.get_children():
+		if unit == null or not is_instance_valid(unit) or unit.data == null or int(unit.data.team) != 0 or not unit.has_meta("unit_id"):
+			continue
+		var unit_id := String(unit.get_meta("unit_id", "")).strip_edges().to_lower()
+		if unit_id == "" or not states.has(unit_id) or typeof(states[unit_id]) != TYPE_DICTIONARY:
+			continue
+		var saved_hp := int((states[unit_id] as Dictionary).get("current_hp", -1))
+		if saved_hp >= 0:
+			unit.current_hp = clampi(saved_hp, 1, int(unit.data.get_effective_max_hp()))
+			unit.heal(0)
 
 static func apply_runtime_ai_difficulty(scene, difficulty_id: String) -> void:
 	if scene == null or not ("battle_manager" in scene) or scene.battle_manager == null:
