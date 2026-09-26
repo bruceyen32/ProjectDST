@@ -3,6 +3,11 @@ class_name GameText
 extends RefCounted
 
 const STRINGS_CSV := "res://resources/text/game_strings.csv"
+const EXTRA_STRINGS_CSV := "res://resources/text/battle_dialogue_strings.csv"
+## Long-form story dialogue deliberately lives apart from interface and battle
+## strings, so narrative writing can grow without turning the general table
+## into an unmanageable document.
+const STORY_DIALOGUE_STRINGS_CSV := "res://resources/text/story_dialogue_strings.csv"
 
 static var _loaded: bool = false
 static var _table: Dictionary = {}
@@ -39,9 +44,14 @@ static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	var file := FileAccess.open(STRINGS_CSV, FileAccess.READ)
+	_load_source(STRINGS_CSV)
+	_load_source(EXTRA_STRINGS_CSV)
+	_load_source(STORY_DIALOGUE_STRINGS_CSV)
+
+static func _load_source(path: String) -> void:
+	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		push_warning("Failed to open strings CSV: %s" % STRINGS_CSV)
+		push_warning("Failed to open strings CSV: %s" % path)
 		return
 
 	_headers = file.get_csv_line()
@@ -67,6 +77,9 @@ static func _ensure_loaded() -> void:
 			if column_name == "key" or column_name == "keys":
 				continue
 			entry[column_name] = _value_by_name(_headers, row, column_name)
+		if _table.has(key):
+			push_error("Duplicate strings key '%s' in %s" % [key, path])
+			continue
 		_table[key] = entry
 
 static func _pick_locale_value(row: Dictionary, locale: String) -> String:

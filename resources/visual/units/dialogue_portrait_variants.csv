@@ -1,0 +1,9 @@
+unit_id,emotion,slot,texture_path,offset,scale
+player_warrior,neutral,any,res://assets/units/player_warrior/dialogue/player_warrior_neutral_v1.png,"0,0","1,1"
+player_warrior,neutral,right,res://assets/units/player_warrior/dialogue/player_warrior_neutral_face_left_v1.png,"0,0","1,1"
+player_mage,neutral,any,res://assets/units/player_mage/dialogue/player_mage_neutral_v1.png,"0,0","1,1"
+player_mage,neutral,right,res://assets/units/player_mage/dialogue/player_mage_neutral_face_left_v1.png,"0,0","1,1"
+player_rogue,neutral,any,res://assets/units/player_rogue/dialogue/player_rogue_neutral_v1.png,"0,0","1,1"
+player_rogue,neutral,right,res://assets/units/player_rogue/dialogue/player_rogue_neutral_face_left_v1.png,"0,0","1,1"
+player_cleric,neutral,any,res://assets/units/player_cleric/dialogue/player_cleric_neutral_v1.png,"0,0","1,1"
+player_cleric,neutral,right,res://assets/units/player_cleric/dialogue/player_cleric_neutral_face_left_v1.png,"0,0","1,1"

@@ -47,6 +47,10 @@ var _hover_preview_unit = null
 var _pinned_preview_unit = null
 var _ap_dot_labels: Array[Label] = []
 var _last_battle_winner: String = ""
+const DRAFT_SCENE_PATH := "res://scenes/roguelite/RogueliteDraftScene.tscn"
+var _victory_click_surface: Control
+var _victory_click_ready := false
+var _draft_overlay: Control
 var _victory_return_scene_path: String = ""
 var _victory_return_button_text: String = "返回選單"
 var _defeat_return_scene_path: String = ""
@@ -59,6 +63,7 @@ var _debug_skill_picker = null
 const DebugSkillPickerScript = preload("res://scripts/ui/DebugSkillPicker.gd")
 var _btn_debug_enemy_reset: Button = null
 var _debug_enemy_reset_panel = null
+var _dialogue_debug_dialog: AcceptDialog = null
 const DebugEnemyResetPanelScript = preload("res://scripts/ui/DebugEnemyResetPanel.gd")
 var debug_enemy_reset_provider: Callable
 var debug_enemy_position_provider: Callable
@@ -148,6 +153,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _debug_enemy_reset_panel != null:
 				_debug_enemy_reset_panel.toggle(debug_enemy_reset_provider, debug_enemy_position_provider)
 				get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_F4:
+			_show_dialogue_debug()
+			get_viewport().set_input_as_handled()
 
 func _configure_non_overlapping_layout() -> void:
 	var cfg = layout_config if layout_config != null else DEFAULT_UI_LAYOUT
@@ -271,6 +279,9 @@ func _on_btn_delay_action() -> void:
 		battle_manager.request_delay_action()
 
 func _on_btn_restart() -> void:
+	if _last_battle_winner == "player" and _victory_return_scene_path == DRAFT_SCENE_PATH:
+		_open_victory_draft()
+		return
 	var return_scene_path := ""
 	if _last_battle_winner == "player":
 		return_scene_path = _victory_return_scene_path
@@ -293,9 +304,9 @@ func _ensure_passives_button() -> void:
 	_btn_passives.anchor_top = 0.0
 	_btn_passives.anchor_right = 1.0
 	_btn_passives.anchor_bottom = 0.0
-	_btn_passives.offset_left = -204
+	_btn_passives.offset_left = -350
 	_btn_passives.offset_top = 10
-	_btn_passives.offset_right = -108
+	_btn_passives.offset_right = -254
 	_btn_passives.offset_bottom = 46
 	_btn_passives.pressed.connect(_on_btn_passives)
 	main_hud.add_child(_btn_passives)
@@ -458,7 +469,7 @@ func _on_btn_debug_force_victory() -> void:
 	if battle_manager != null and battle_manager.has_method("force_end_battle"):
 		battle_manager.force_end_battle("player")
 		return
-	EventBus.battle_ended.emit("player")
+	push_warning("Debug victory requires BattleManager.")
 
 func _on_btn_debug_force_defeat() -> void:
 	if result_overlay.visible:
@@ -466,7 +477,27 @@ func _on_btn_debug_force_defeat() -> void:
 	if battle_manager != null and battle_manager.has_method("force_end_battle"):
 		battle_manager.force_end_battle("enemy")
 		return
-	EventBus.battle_ended.emit("enemy")
+	push_warning("Debug defeat requires BattleManager.")
+
+func _show_dialogue_debug() -> void:
+	if battle_manager == null or not battle_manager.has_meta("battle_dialogue_director"):
+		return
+	var director = battle_manager.get_meta("battle_dialogue_director")
+	if director == null or not is_instance_valid(director) or not director.has_method("debug_candidates"):
+		return
+	if _dialogue_debug_dialog == null:
+		_dialogue_debug_dialog = AcceptDialog.new()
+		_dialogue_debug_dialog.title = GameText.text("battle_dialogue.debug.title", "Dialogue Debug")
+		_dialogue_debug_dialog.size = Vector2i(620, 420)
+		add_child(_dialogue_debug_dialog)
+	var output := "%s:\n%s\n\n" % [GameText.text("battle_dialogue.debug.context", "Context"), JSON.stringify(director.context)]
+	for query in [["pre_battle", "battle_loaded"], ["reactive", "round_started"], ["reactive", "skill_used"], ["post_battle", "battle_outcome"]]:
+		output += "%s/%s\n%s\n\n" % [query[0], query[1], JSON.stringify(director.debug_candidates(query[0], query[1]))]
+	var label := _dialogue_debug_dialog.get_node_or_null("Output") as Label
+	if label == null:
+		label = Label.new(); label.name = "Output"; label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12); _dialogue_debug_dialog.add_child(label)
+	label.text = output
+	_dialogue_debug_dialog.popup_centered()
 
 # ═══════════════════════════════════════════════════════════════
 #  技能按鈕動態生成
@@ -657,6 +688,8 @@ func set_debug_force_result_buttons(enabled: bool) -> void:
 		_btn_debug_force_defeat.visible = enabled
 
 func _on_battle_ended(winner: String) -> void:
+	if is_instance_valid(_draft_overlay) or is_instance_valid(_victory_click_surface):
+		return
 	_last_battle_winner = winner
 	action_panel.visible = false
 	_refresh_ap_dots(null)
@@ -665,10 +698,57 @@ func _on_battle_ended(winner: String) -> void:
 		result_label.text = "勝利！"
 		result_label.add_theme_color_override("font_color", Color.GOLD)
 		btn_restart.text = _victory_return_button_text if not _victory_return_scene_path.is_empty() else "重新開始"
+		if _victory_return_scene_path == DRAFT_SCENE_PATH:
+			btn_restart.hide()
+			result_label.text = "勝利！\n\n點擊任意位置抽選獎勵"
+			_prepare_victory_click()
 	else:
 		result_label.text = "敗北..."
 		result_label.add_theme_color_override("font_color", Color.RED)
 		btn_restart.text = _defeat_return_button_text if not _defeat_return_scene_path.is_empty() else "重新開始"
+
+func _prepare_victory_click() -> void:
+	_victory_click_surface = Control.new()
+	_victory_click_surface.name = "VictoryClickSurface"
+	add_child(_victory_click_surface)
+	_victory_click_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_victory_click_surface.mouse_filter = Control.MOUSE_FILTER_STOP
+	_victory_click_surface.gui_input.connect(_on_victory_continue_input)
+	# Do not reuse the attack/debug click that produced the victory.
+	await get_tree().create_timer(0.35).timeout
+	_victory_click_ready = true
+
+func _on_victory_continue_input(event: InputEvent) -> void:
+	var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
+	var touched: bool = event is InputEventScreenTouch and event.pressed
+	if clicked or touched:
+		get_viewport().set_input_as_handled()
+		if _victory_click_ready:
+			_open_victory_draft()
+
+func _open_victory_draft() -> void:
+	if is_instance_valid(_draft_overlay):
+		return
+	var run := get_node_or_null("/root/RogueliteRun")
+	if run == null or not run.has_pending_draft():
+		return
+	_victory_click_ready = false
+	if is_instance_valid(_victory_click_surface):
+		_victory_click_surface.queue_free()
+	main_hud.hide()
+	result_overlay.hide()
+	var overlay_layer := CanvasLayer.new()
+	overlay_layer.name = "BattleDraftLayer"
+	overlay_layer.layer = 100
+	overlay_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(overlay_layer)
+	_draft_overlay = load(DRAFT_SCENE_PATH).instantiate()
+	_draft_overlay.battle_overlay_mode = true
+	overlay_layer.add_child(_draft_overlay)
+	# Preserve the real battle world/camera; only the modal UI keeps processing.
+	var battle_root := get_tree().current_scene
+	if battle_root != null:
+		battle_root.process_mode = Node.PROCESS_MODE_DISABLED
 
 # ═══════════════════════════════════════════════════════════════
 #  輔助函數

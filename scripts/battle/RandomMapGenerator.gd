@@ -214,6 +214,7 @@ func apply_hex_terrain_direct(hex_grid) -> void:
 			# Obstacles
 			if _tile_type_map[x][y] == LevelTileDataScript.TileType.OBSTACLE:
 				hex_grid.set_obstacle(hex)
+	hex_grid.configure_forest_intrusions()
 	hex_grid.draw_base_map()
 
 func apply_new_terrain(config: LevelConfigData) -> void:

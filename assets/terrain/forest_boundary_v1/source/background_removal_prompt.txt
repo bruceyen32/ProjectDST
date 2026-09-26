@@ -1,0 +1,7 @@
+Task type: precise background removal for a 2D game sprite sheet.
+
+Keep the four tree and forest-cluster props exactly as shown: same silhouettes, foliage, trunks, roots, colors, lighting, scale, position, and 2-by-2 layout.
+
+Remove the entire dark green and black gradient background and replace it with true transparent alpha. Remove every backdrop glow, halo, vignette, floor color, and rectangular quadrant tone. Preserve clean antialiased edges around leaves, twigs, roots, and undergrowth. Keep the generous transparent gutters separating all four props.
+
+Output a PNG with a fully transparent background. Do not redraw, move, crop, resize, recolor, add shadows, add a checkerboard, add a hex base, add text, or add any new object.

@@ -29,3 +29,4 @@ damage_type = 3
 base_damage = 24
 damage_multiplier = 0.75
 can_target_empty_cell = true
+line_path_mode = 1

@@ -48,6 +48,7 @@ func _grid():
 
 # ── 執行期狀態 ────────────────────────────────────────────────
 var state: BattleState = BattleState.IDLE
+var _outcome_finalized: bool = false
 var all_units: Array = []
 var turn_order: Array = []
 var turn_index: int = 0
@@ -164,6 +165,7 @@ func _on_build_unit_moved(unit: Node, from_cell: Vector2i, to_cell: Vector2i) ->
 # ═══════════════════════════════════════════════════════════════
 
 func start_battle() -> void:
+	_outcome_finalized = false
 	_enter_state(BattleState.ROUND_START)
 	round_number = 0
 	_end_turn_after_skill = false
@@ -201,8 +203,9 @@ func abort_battle() -> void:
 	_team_passive_ids.clear()
 	EventBus.unit_deselected.emit()
 	EventBus.tile_highlight_cleared.emit()
-	if battle_camera and battle_camera.has_method("stop_follow"):
-		battle_camera.stop_follow()
+	if battle_camera != null:
+		if battle_camera.has_method("stop_follow"):
+			battle_camera.stop_follow()
 
 func _start_round() -> void:
 	round_number += 1
@@ -473,9 +476,22 @@ func debug_inject_enemies(new_units: Array) -> void:
 func force_end_battle(winner: String) -> void:
 	if state == BattleState.BATTLE_END:
 		return
+	_decide_battle_outcome(winner)
+
+func _decide_battle_outcome(winner: String) -> void:
+	if state == BattleState.BATTLE_END:
+		return
+	_enter_state(BattleState.BATTLE_END)
+	_publish_roguelite_party_hp()
+	EventBus.battle_outcome_decided.emit(winner, {"round": round_number})
+
+func finalize_battle(winner: String) -> void:
+	if _outcome_finalized:
+		return
 	var normalized := winner.strip_edges().to_lower()
 	if normalized != "player" and normalized != "enemy":
 		return
+	_outcome_finalized = true
 	_enter_state(BattleState.BATTLE_END)
 	if selected_unit and is_instance_valid(selected_unit):
 		selected_unit.set_selected(false)
@@ -490,8 +506,9 @@ func force_end_battle(winner: String) -> void:
 	_skill_runtime_context.clear()
 	EventBus.unit_deselected.emit()
 	EventBus.tile_highlight_cleared.emit()
-	if battle_camera and battle_camera.has_method("stop_follow"):
-		battle_camera.stop_follow()
+	if battle_camera != null:
+		if battle_camera.has_method("stop_follow"):
+			battle_camera.stop_follow()
 	_publish_roguelite_party_hp()
 	EventBus.battle_ended.emit(normalized)
 
@@ -1174,13 +1191,9 @@ func _on_unit_died(unit) -> void:
 	var enemies_alive = all_units.any(func(u): return u.is_alive and u.data.team == 1)
 
 	if not players_alive:
-		_enter_state(BattleState.BATTLE_END)
-		_publish_roguelite_party_hp()
-		EventBus.battle_ended.emit("enemy")
+		_decide_battle_outcome("enemy")
 	elif not enemies_alive and not skill_test_mode:
-		_enter_state(BattleState.BATTLE_END)
-		_publish_roguelite_party_hp()
-		EventBus.battle_ended.emit("player")
+		_decide_battle_outcome("player")
 
 func _publish_roguelite_party_hp() -> void:
 	if EventBus == null or not EventBus.has_method("set_last_battle_party_hp"):

@@ -1,0 +1,35 @@
+Task type: transparent-background 2D game asset sprite sheet.
+
+Create a single transparent PNG sprite sheet containing exactly four separate forest-blocker tile props for a semi-realistic hand-painted dark fantasy strategy RPG. These will be placed on pointy-top hex cells viewed from an elevated isometric/top-down camera.
+
+Canvas and layout:
+- transparent background, no scenery, no sky, no frame, no text, no grid, no hex bases
+- wide 2-by-2 layout with one isolated prop centered inside each equal quadrant
+- leave generous transparent padding around every prop and a clear transparent gutter between quadrants
+- show the full silhouette of every tree, including canopy top and the ground-contact roots; nothing cropped
+- consistent camera angle, lighting from upper-left, scale, and rendering style across all four variants
+
+Scale and anchor:
+- each quadrant represents one logical hex cell whose ground footprint is much wider than the trunk base
+- all trunks and main roots must fit within one cell footprint
+- canopies may spread beyond the implied cell
+- tall enough to read as impassable next to a small human-sized combat character
+- strong, clear ground-contact point at the bottom-center of each prop for sprite anchoring
+- avoid enormous ancient-tree proportions; use believable woodland tree scale
+
+Four variants:
+1. one tall evergreen with a straight trunk, dense dark-green layered crown, a few visible roots
+2. two slender mixed woodland trees growing close together, overlapping but readable crowns
+3. one medium broadleaf tree with a small sapling and low thorny brush at its base
+4. one weathered leaning tree with a broken dead limb, accompanied by a young evergreen and restrained undergrowth
+
+Art direction:
+- polished semi-realistic hand-painted fantasy game asset
+- controlled brushwork, medium detail suitable for display around 70 to 110 pixels tall
+- muted moss green, pine green, cool brown, subtle bluish shadow
+- crisp readable silhouette, modest interior contrast, no photographic texture
+- match a dark misty forest-ruins battlefield
+- foliage mass should look dense enough that the occupied hex is obviously not traversable
+- keep tiny leaves and twigs simplified so downscaling remains clean
+
+Do not include people, animals, buildings, rocks larger than small root stones, shadows detached from the trees, labels, logos, watermarks, colored backdrop, checkerboard pattern, or repeated copies.

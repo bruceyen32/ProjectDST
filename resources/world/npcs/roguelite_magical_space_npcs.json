@@ -1,12 +1,22 @@
 {
   "areas": {
-    "magical_space": [
+    "tower_base": [
       {
         "id": "mad_sorcerer",
         "unit_id": "npc_mad_sorcerer",
         "title_key": "roguelite.npc.mad_sorcerer.title",
-        "title": "Mad Wizard",
-        "cell": [8, 4],
+        "position": [
+          1210,
+          430
+        ],
+        "size": [
+          120,
+          160
+        ],
+        "name_key": "roguelite.space.resident.mad_sorcerer.name",
+        "place_key": "roguelite.space.resident.mad_sorcerer.place",
+        "description_key": "roguelite.space.resident.mad_sorcerer.description",
+        "line_key": "roguelite.space.resident.mad_sorcerer.line",
         "desc_key": "roguelite.npc.mad_sorcerer.desc",
         "desc": "",
         "primary_key": "roguelite.npc.mad_sorcerer.primary",

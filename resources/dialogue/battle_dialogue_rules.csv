@@ -1,0 +1,16 @@
+dialogue_id,enabled,source_layer,exclusivity_group,phase,trigger,priority,weight,once_scope,cooldown_rounds,max_per_battle,node_types,encounter_ids,battle_profile_ids,theme_ids,min_act,max_act,min_floor,max_floor,difficulty_ids,winner,required_party,excluded_party,required_relics,required_passives,actor_id,actor_class,target_id,target_class,skill_ids,skill_tags,enemy_types,surface_ids,status_ids,hp_below,target_count_min,round_min,round_max,custom_condition_id,relationship_pair,min_affinity,max_affinity,min_respect,max_respect,min_tension,max_tension,min_debt,max_debt,relationship_event_ids,required_quest_ids,required_quest_states,required_quest_stages,required_quest_flags,excluded_quest_flags
+pre_battle_standard,true,encounter,battle_opening,pre_battle,battle_loaded,30,1,battle,,1,,,,,,,,,,,player_warrior,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+post_battle_victory,true,encounter,battle_outcome,post_battle,battle_outcome,30,1,battle,,1,,,,,,,,,,player,player_cleric,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+post_battle_defeat,true,encounter,battle_outcome,post_battle,battle_outcome,30,1,battle,,1,,,,,,,,,,enemy,player_mage,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pre_battle_elite,true,encounter,battle_opening,pre_battle,battle_loaded,60,1,battle,,1,elite,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pre_battle_boss,true,encounter,battle_opening,pre_battle,battle_loaded,80,1,battle,,1,boss,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+round_pressure,true,encounter,combat_banter,reactive,round_started,30,1,battle,,1,,,,,,,,,,,,,,,,,,,,,,,,,,2,,,,,,,,,,,,,,,,,
+mage_spell_callout,true,encounter,combat_banter,reactive,skill_used,60,1,battle,,1,,,,,,,,,,,,,,,,mage,,,,,,,,,,,,,,,,,,,,,,,,,,,
+low_health_warning,true,encounter,combat_crisis,reactive,hp_threshold_crossed,80,1,battle,,1,,,,,,,,,,,,,,,,,,,,,,,,30,,,,,,,,,,,,,,,,,,,
+unit_fallen,true,encounter,combat_crisis,reactive,unit_defeated,80,1,battle,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+post_battle_elite,true,encounter,battle_outcome,post_battle,battle_outcome,60,1,battle,,1,elite,,,,,,,,,player,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+post_battle_boss,true,encounter,battle_outcome,post_battle,battle_outcome,80,1,battle,,1,boss,,,,,,,,,player,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+post_battle_survivors,true,encounter,battle_outcome,post_battle,battle_outcome,40,1,battle,,1,,,,,,,,,,player,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+relationship_combo_placeholder,true,relationship,combat_banter,reactive,relationship_event,70,1,battle,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,player_cleric|player_mage,2,,,,,,,,combo_assist,,,,,
+quest_battle_placeholder,true,quest,battle_opening,pre_battle,battle_loaded,95,1,run,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,dialogue_framework_test,active,battle,,
+

@@ -5,8 +5,12 @@
   "total_nodes_min": 16,
   "total_nodes_max": 16,
   "lane_min": 2,
-  "lane_max": 3,
-  "split_chance_percent": 88,
-  "widen_chance_percent": 55,
-  "cross_link_chance_percent": 12
+  "lane_max": 5,
+  "lane_count_weights": {
+    "2": 15,
+    "3": 35,
+    "4": 35,
+    "5": 15
+  },
+  "cross_link_chance_percent": 20
 }

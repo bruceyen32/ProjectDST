@@ -1,6 +1,6 @@
 
-# 📜 遊戲設計文件 (GDD)：《龍魂戰棋》
-**(專案代號：Project DST)**
+# 📜 遊戲設計文件 (GDD)：Project DST
+**(暫用名稱：Project DST；正式名稱未定)**
 
 GDD 已拆分為多個章節檔案，統一收納於 [docs/gdd/README.md](docs/gdd/README.md)。
 

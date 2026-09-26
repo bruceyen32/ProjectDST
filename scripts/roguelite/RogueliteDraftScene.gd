@@ -8,8 +8,12 @@ const DraftSkillDropSlotScene = preload("res://scenes/roguelite/DraftSkillDropSl
 
 const UNIT_PANEL_BG := Color(0.94, 0.96, 0.99, 0.98)
 const UNIT_PANEL_BORDER := Color(0.7, 0.77, 0.86, 1.0)
-const PASSIVE_PANEL_BG := Color(0.93, 0.95, 0.98, 0.98)
-const PASSIVE_PANEL_BORDER := Color(0.68, 0.74, 0.84, 1.0)
+const PASSIVE_PANEL_BG := Color(0.13, 0.18, 0.26, 1.0)
+const PASSIVE_PANEL_HOVER_BG := Color(0.18, 0.25, 0.35, 1.0)
+const PASSIVE_PANEL_PRESSED_BG := Color(0.1, 0.15, 0.23, 1.0)
+const PASSIVE_PANEL_BORDER := Color(0.4, 0.57, 0.78, 1.0)
+const PASSIVE_TITLE_COLOR := Color(0.96, 0.98, 1.0, 1.0)
+const PASSIVE_DESC_COLOR := Color(0.74, 0.82, 0.92, 1.0)
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
@@ -33,8 +37,14 @@ var _pending_overwrite_request := {
 var _awaiting_confirm: bool = false
 var _draft_snapshot: Dictionary = {}
 var _initial_picks_remaining: int = 0
+var battle_overlay_mode := false
+var _display_choices: Array[Dictionary] = []
+var _selected_choice_id := ""
+var _candidate_choice_id := ""
 
 func _ready() -> void:
+	if battle_overlay_mode:
+		_setup_battle_overlay()
 	var offer_context: Dictionary = RogueliteRun.get_pending_offer_context() if RogueliteRun != null and RogueliteRun.has_method("get_pending_offer_context") else {}
 	var source := String(offer_context.get("source", "battle"))
 	var source_key: String = "roguelite.offer.source.%s" % source
@@ -63,11 +73,44 @@ func _ready() -> void:
 		_passive_section.connect("passive_choice_dropped", Callable(self, "_on_passive_choice_dropped"))
 	_draft_snapshot = RogueliteRun.get_draft_selection_snapshot()
 	_initial_picks_remaining = RogueliteRun.get_draft_picks_remaining()
+	_display_choices = RogueliteRun.get_draft_choices().duplicate(true)
+	_reselect_button.hide()
 	_refresh()
+
+func _setup_battle_overlay() -> void:
+	$Backdrop.color = Color(0.02, 0.025, 0.04, 0.48)
+	# Keep a visible battle border and scroll on small windows instead of clipping.
+	var margin := $Margin as MarginContainer
+	var side_margin := maxi(32, int(get_viewport_rect().size.x - 1120) / 2)
+	margin.add_theme_constant_override("margin_left", side_margin)
+	margin.add_theme_constant_override("margin_right", side_margin)
+	margin.add_theme_constant_override("margin_top", 100)
+	margin.add_theme_constant_override("margin_bottom", 48)
+	var content := $Margin/RootVBox
+	var build := $Margin/RootVBox/MainRow/BuildSection
+	build.hide()
+	var build_toggle := Button.new()
+	build_toggle.text = "展開隊伍構築／配置技能 ▼"
+	content.add_child(build_toggle)
+	content.move_child(build_toggle, 2)
+	build_toggle.pressed.connect(func() -> void:
+		build.visible = not build.visible
+		build_toggle.text = "收起隊伍構築 ▲" if build.visible else "展開隊伍構築／配置技能 ▼"
+		margin.add_theme_constant_override("margin_left", 72 if build.visible else side_margin)
+		margin.add_theme_constant_override("margin_right", 72 if build.visible else side_margin)
+	)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	margin.add_child(scroll)
+	content.reparent(scroll)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
 
 func _refresh() -> void:
 	if not _awaiting_confirm:
-		_status_label.text = ""
+		_status_label.text = "請選擇 1 項獎勵，再按確認。可再次點擊取消，或直接點選另一項。"
 	for child in _choice_row.get_children():
 		child.queue_free()
 	var picks_remaining: int = RogueliteRun.get_draft_picks_remaining()
@@ -78,12 +121,13 @@ func _refresh() -> void:
 	elif String(context.get("source", "")) == "event":
 		_subtitle_label.text = GameText.text("roguelite.event.wayfarer.prompt", "Choose a practical advantage for the road ahead.")
 	elif String(context.get("source", "")) == "elite" and RogueliteRun.get_selected_passive_ids().size() >= RogueliteRun.get_team_passive_slot_count():
-		_subtitle_label.text = GameText.text("roguelite.offer.elite_replace_prompt", "Team passive slots are full. Click a current passive to remove it before choosing a replacement.")
-	for choice in RogueliteRun.get_draft_choices():
+		_subtitle_label.text = "隊伍被動欄位已滿，點選獎勵後可選擇要替換的被動。"
+	for choice in _display_choices:
 		var card = DraftCardScene.instantiate()
 		card.choice_selected.connect(_on_choice_selected)
 		_choice_row.add_child(card)
 		card.bind(choice)
+		card.set_selected(String(choice.get("id", "")) == _selected_choice_id)
 	_refresh_party_skill_row()
 	_refresh_passive_list()
 	_update_action_buttons()
@@ -234,7 +278,7 @@ func _refresh_passive_list() -> void:
 	if passives.is_empty():
 		var empty := Label.new()
 		empty.text = GameText.text("roguelite.draft.passive_none", "No passive selected yet.")
-		empty.modulate = Color(0.65, 0.68, 0.72, 1.0)
+		empty.add_theme_color_override("font_color", PASSIVE_DESC_COLOR)
 		empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_passive_list.add_child(empty)
 		return
@@ -244,7 +288,7 @@ func _refresh_passive_list() -> void:
 			continue
 		var row: Dictionary = raw_row
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(180, 0)
+		card.custom_minimum_size = Vector2(220, 58)
 		var removable := bool(row.get("removable", true))
 		card.tooltip_text = String(row.get("description", ""))
 		if removable:
@@ -252,8 +296,8 @@ func _refresh_passive_list() -> void:
 		card.flat = false
 		card.focus_mode = Control.FOCUS_NONE
 		card.add_theme_stylebox_override("normal", _build_panel_style(PASSIVE_PANEL_BG, PASSIVE_PANEL_BORDER, 6))
-		card.add_theme_stylebox_override("hover", _build_panel_style(Color(0.98, 0.99, 1.0, 1.0), Color(0.44, 0.58, 0.78, 1.0), 6))
-		card.add_theme_stylebox_override("pressed", _build_panel_style(Color(0.84, 0.89, 0.96, 1.0), Color(0.35, 0.5, 0.72, 1.0), 6))
+		card.add_theme_stylebox_override("hover", _build_panel_style(PASSIVE_PANEL_HOVER_BG, Color(0.55, 0.72, 0.94, 1.0), 6))
+		card.add_theme_stylebox_override("pressed", _build_panel_style(PASSIVE_PANEL_PRESSED_BG, Color(0.64, 0.78, 0.96, 1.0), 6))
 		if not removable:
 			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if removable:
@@ -266,6 +310,7 @@ func _refresh_passive_list() -> void:
 		margin.add_theme_constant_override("margin_right", 6)
 		margin.add_theme_constant_override("margin_bottom", 5)
 		card.add_child(margin)
+		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 		var content := VBoxContainer.new()
 		content.add_theme_constant_override("separation", 2)
@@ -275,7 +320,7 @@ func _refresh_passive_list() -> void:
 		label.text = "%s  ×" % String(row.get("title", String(row.get("id", "")))) if removable else String(row.get("title", String(row.get("id", ""))))
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_font_size_override("font_size", 12)
-		label.add_theme_color_override("font_color", Color(0.06, 0.09, 0.14, 1.0))
+		label.add_theme_color_override("font_color", PASSIVE_TITLE_COLOR)
 		content.add_child(label)
 
 		var description := String(row.get("description", "")).strip_edges()
@@ -283,8 +328,8 @@ func _refresh_passive_list() -> void:
 			var desc_label := Label.new()
 			desc_label.text = description
 			desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			desc_label.add_theme_font_size_override("font_size", 10)
-			desc_label.add_theme_color_override("font_color", Color(0.2, 0.27, 0.36, 1.0))
+			desc_label.add_theme_font_size_override("font_size", 11)
+			desc_label.add_theme_color_override("font_color", PASSIVE_DESC_COLOR)
 			content.add_child(desc_label)
 
 func _on_passive_remove_requested(passive_id: String) -> void:
@@ -306,8 +351,87 @@ func _build_panel_style(bg_color: Color, border_color: Color, radius: int) -> St
 	return style
 
 func _on_choice_selected(choice_id: String) -> void:
+	var deselect := choice_id == _selected_choice_id
+	if _selected_choice_id != "":
+		var restored: Dictionary = RogueliteRun.restore_draft_selection_snapshot(_draft_snapshot)
+		if not restored.get("ok", false):
+			return
+	_selected_choice_id = ""
+	_candidate_choice_id = choice_id
+	_awaiting_confirm = false
+	if deselect:
+		_candidate_choice_id = ""
+		_refresh()
+		return
 	var result: Dictionary = RogueliteRun.apply_draft_choice(choice_id)
+	if result.get("requires_slot_selection", false):
+		_refresh()
+		_show_replacement_picker(choice_id, String(result.get("target_unit_id", "")))
+		return
+	if result.get("requires_passive_selection", false):
+		_refresh()
+		_show_replacement_picker(choice_id, "")
+		return
 	_handle_apply_result(result)
+
+func _show_replacement_picker(choice_id: String, unit_id: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "選擇要替換的技能" if unit_id != "" else "選擇要替換的隊伍被動"
+	dialog.exclusive = true
+	dialog.ok_button_text = "取消"
+	add_child(dialog)
+	var options := VBoxContainer.new()
+	options.custom_minimum_size = Vector2(420, 0)
+	dialog.add_child(options)
+	if unit_id != "":
+		for row in RogueliteRun.get_draft_party_skill_rows():
+			if String(row.unit_id) != unit_id:
+				continue
+			for slot in row.skill_slots:
+				var button := Button.new()
+				button.text = String(slot.skill_name)
+				button.custom_minimum_size.y = 44
+				options.add_child(button)
+				button.pressed.connect(func() -> void:
+					dialog.hide()
+					dialog.queue_free()
+					_on_skill_slot_dropped(unit_id, int(slot.slot_index), {"choice_id": choice_id})
+				)
+	else:
+		for row in RogueliteRun.get_selected_passive_rows():
+			var button := Button.new()
+			button.text = String(row.get("title", row.id))
+			button.tooltip_text = String(row.get("description", ""))
+			button.custom_minimum_size.y = 44
+			options.add_child(button)
+			button.pressed.connect(func() -> void:
+				dialog.hide()
+				dialog.queue_free()
+				_confirm_passive_replacement(choice_id, String(row.id), button.text)
+			)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
+
+func _confirm_passive_replacement(choice_id: String, passive_id: String, passive_name: String) -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "替換隊伍被動"
+	dialog.dialog_text = "確定以新被動替換「%s」？" % passive_name
+	dialog.ok_button_text = "替換"
+	dialog.cancel_button_text = "取消"
+	add_child(dialog)
+	dialog.confirmed.connect(func() -> void:
+		var snapshot: Dictionary = RogueliteRun.get_draft_selection_snapshot()
+		var result: Dictionary = {"ok": false, "message": "被動已不存在，請重新選擇。"}
+		if RogueliteRun.remove_team_passive(passive_id):
+			result = RogueliteRun.apply_draft_choice(choice_id)
+		if not result.get("ok", false):
+			RogueliteRun.restore_draft_selection_snapshot(snapshot)
+		_handle_apply_result(result)
+		dialog.queue_free()
+	)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 func _on_skill_slot_dropped(unit_id: String, slot_index: int, payload: Dictionary) -> void:
 	if _awaiting_confirm:
@@ -370,13 +494,15 @@ func _clear_pending_overwrite() -> void:
 
 func _handle_apply_result(result: Dictionary) -> void:
 	if not bool(result.get("ok", false)):
+		_refresh()
 		_status_label.text = String(result.get("message", ""))
 		return
+	_selected_choice_id = _candidate_choice_id
 	_status_label.text = String(result.get("message", ""))
 	if bool(result.get("done", true)):
 		_awaiting_confirm = true
 		_refresh()
-		_status_label.text = GameText.text("roguelite.draft.ready_confirm", "Selections are ready. Press Confirm to continue.")
+		_status_label.text = "已選擇 1 項。再次點擊可取消，或點選另一項改選；確認後取得獎勵。"
 		_update_action_buttons()
 	else:
 		_refresh()
@@ -401,6 +527,8 @@ func _on_confirm_pressed() -> void:
 	_finalize_draft_and_leave()
 
 func _on_abandon_pressed() -> void:
+	if _selected_choice_id != "":
+		RogueliteRun.restore_draft_selection_snapshot(_draft_snapshot)
 	_finalize_draft_and_leave()
 
 func _finalize_draft_and_leave() -> void:

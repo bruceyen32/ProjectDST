@@ -8,7 +8,6 @@ const MAGICAL_SPACE_SCENE := "res://scenes/roguelite/RogueliteMagicalSpaceScene.
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _summary_label: Label = %SummaryLabel
-@onready var _supplies_label: Label = %SuppliesLabel
 @onready var _start_run_button: Button = %StartRunButton
 @onready var _depart_button: Button = %DepartButton
 @onready var _menu_button: Button = %MenuButton
@@ -47,9 +46,8 @@ func _refresh() -> void:
 	_menu_button.text = GameText.text("roguelite.common.return_menu", "Return to Menu")
 	_start_run_button.text = GameText.text("roguelite.town.start_next_run", "Start Next Expedition") if RogueliteRun.is_run_over() else GameText.text("roguelite.town.start_run", "Refresh Expedition")
 	_depart_button.text = GameText.text("roguelite.town.depart", "Depart for the Tower")
-	_supplies_label.text = "%s: %d" % [GameText.text("roguelite.town.supplies", "Supplies"), RogueliteRun.get_supplies()]
 	_summary_label.text = _build_summary_text()
-	# 魔法空間才是起始技能選擇與最終出發點；此處只需確認主角團到齊。
+	# 塔底前庭才是起始技能選擇與最終出發點；此處只需確認主角團到齊。
 	_depart_button.disabled = (not RogueliteRun.is_run_active()) or (RogueliteRun.get_party_unit_ids().size() < RogueliteRun.get_max_party_size())
 
 	_tavern_button.text = GameText.text("roguelite.town.location.tavern", "Tavern")

@@ -18,7 +18,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.9, 0.93, 0.9, 1)
+color = Color(0.055, 0.065, 0.075, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -54,6 +54,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 14
 
 [node name="MapPanel" type="PanelContainer" parent="Margin/RootVBox/ContentRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -91,6 +92,95 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="DoorLayer" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+
+[node name="DoorBackdrop" type="ColorRect" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.075, 0.075, 0.085, 1)
+
+[node name="WallGlow" type="ColorRect" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -220.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.25, 0.18, 0.105, 0.34)
+
+[node name="DoorStage" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="DiscussionLabel" type="Label" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 420.0
+offset_bottom = 458.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.78, 0.68, 0.88)
+theme_override_font_sizes/font_size = 18
+text = "「……走哪邊？」"
+horizontal_alignment = 1
+
+[node name="PartyForeground" type="Control" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DoorViewTitle" type="Label" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 24.0
+offset_bottom = 62.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.84, 0.72, 1)
+theme_override_font_sizes/font_size = 22
+text = "門間 · 選擇下一條路"
+horizontal_alignment = 1
+
+[node name="DoorHint" type="Label" parent="Margin/RootVBox/ContentRow/MapPanel/DoorLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -54.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.72, 0.7, 0.64, 1)
+text = "滾輪向上：沿著塔身展開完整路線"
+horizontal_alignment = 1
+
 [node name="DetailPanel" type="PanelContainer" parent="Margin/RootVBox/ContentRow"]
 layout_mode = 2
 custom_minimum_size = Vector2(340, 0)
@@ -108,6 +198,17 @@ theme_override_constants/margin_bottom = 12
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
+
+[node name="ViewModeLabel" type="Label" parent="Margin/RootVBox/ContentRow/DetailPanel/DetailMargin/DetailVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.62, 0.55, 1)
+text = "近景 · 門間"
+
+[node name="ViewToggleButton" type="Button" parent="Margin/RootVBox/ContentRow/DetailPanel/DetailMargin/DetailVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "查看完整路線"
 
 [node name="DetailTitleLabel" type="Label" parent="Margin/RootVBox/ContentRow/DetailPanel/DetailMargin/DetailVBox"]
 unique_name_in_owner = true

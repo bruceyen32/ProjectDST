@@ -1,4 +1,4 @@
-id,ap_cost,cooldown_turns,range,area_radius,target_type,effect_pattern,damage_type,base_damage,damage_multiplier,knockback_force,can_target_empty_cell,ignore_line_of_sight,surface_effect,surface_effect_when_hit,implementation_status,effect_tags
+id,ap_cost,cooldown_turns,range,area_radius,target_type,effect_pattern,damage_type,base_damage,damage_multiplier,knockback_force,can_target_empty_cell,ignore_line_of_sight,surface_effect,surface_effect_when_hit,implementation_status,effect_tags,line_path_mode
 # ── WARRIOR ──────────────────────────────────────────────────────────────
 warrior_shoulder_charge,2,2,2,0,single_enemy,single,physical,0,0.0,1,FALSE,,,,"complete"
 warrior_heavy_suppression,2,2,1,0,single_enemy,single,physical,16,0.6,0,FALSE,,,,"complete"
@@ -22,7 +22,7 @@ warrior_breach_hook,2,2,3,0,single_enemy,single,physical,8,0.5,-3,FALSE,,,,"comp
 # ── MAGE ─────────────────────────────────────────────────────────────────
 mage_fireball,3,2,4,0,area,single,fire,35,0.65,0,TRUE,,,,"complete",magic|fire|surface
 mage_frost_fan,2,2,3,0,area,front_sweep_3,ice,16,0.45,0,TRUE,,,,"complete",magic|ice|surface
-mage_thunder_lance,3,3,6,0,line,single,lightning,24,0.75,0,TRUE,,,,"complete",magic|lightning|line
+mage_thunder_lance,3,3,6,0,line,single,lightning,24,0.75,0,TRUE,,,,"complete",magic|lightning|line,target_shortest_extend
 mage_teleport,3,4,5,0,single,single,physical,0,0,0,FALSE,,,,"complete"
 mage_flame_resonance,3,3,5,0,single_enemy,single,fire,28,0.7,0,FALSE,,,,"complete"
 mage_ice_crystal_shatter,3,3,5,1,area,single,ice,18,0.5,0,TRUE,,,,"complete"

@@ -23,6 +23,7 @@ const RandomMapGeneratorScript = preload("res://scripts/battle/RandomMapGenerato
 const RuntimePayloadApplierScript = preload("res://scripts/battle/runtime/BattleRuntimePayloadApplier.gd")
 const RandomGenLogicScript = preload("res://scripts/battle/editor/LevelEditorRandomGeneratorLogic.gd")
 const RandomGenSectionScript = preload("res://scripts/battle/editor/LevelEditorRandomGeneratorSection.gd")
+const BattleDialogueDirectorScript = preload("res://scripts/dialogue/BattleDialogueDirector.gd")
 
 @export var level_config: LevelConfigData
 @export var enable_level_edit_mode: bool = false
@@ -120,6 +121,8 @@ func _ready() -> void:
 	_inject_runtime_unit_data(_runtime_combat_init_payload.get("runtime_unit_data", {}))
 	_apply_runtime_party_unit_states(_runtime_combat_init_payload.get("player_unit_states", {}))
 	_load_rng_settings()
+	if String(_runtime_combat_init_payload.get("story_encounter_id", "")) == "ch01.first_battle" and hex_grid != null:
+		hex_grid.forest_intrusion_enabled = false
 
 	_apply_level_and_redraw()
 	input_handler.grid = _grid()
@@ -140,10 +143,41 @@ func _ready() -> void:
 		input_handler.set_process_unhandled_input(true)
 
 	_spawn_units_from_config()
-	_apply_runtime_combat_init_payload()
 	battle_ui.battle_manager = battle_manager
 	battle_ui.debug_enemy_reset_provider = Callable(self, "debug_reset_enemies")
 	battle_ui.debug_enemy_position_provider = Callable(self, "debug_get_original_enemy_positions")
+	_start_battle_with_dialogue()
+
+func _start_battle_with_dialogue() -> void:
+	var story_battle := String(_runtime_combat_init_payload.get("story_encounter_id", "")) == "ch01.first_battle"
+	if story_battle:
+		var story_director = preload("res://scripts/dialogue/FirstBattleStoryDirector.gd").new()
+		add_child(story_director)
+		await story_director.play(self)
+		story_director.queue_free()
+	_apply_runtime_combat_init_payload()
+	var director = BattleDialogueDirectorScript.new()
+	add_child(director)
+	battle_manager.set_meta("battle_dialogue_director", director)
+	var dialogue_context: Dictionary = _runtime_combat_init_payload.duplicate(true)
+	var party_ids: Array = []
+	var enemy_ids: Array = []
+	for unit in units_layer.get_children():
+		if not unit.has_meta("unit_id") or unit.data == null: continue
+		var unit_id := String(unit.get_meta("unit_id", "")).to_lower()
+		if int(unit.data.team) == 0: party_ids.append(unit_id)
+		else: enemy_ids.append(unit_id)
+	dialogue_context["node_type"] = String(dialogue_context.get("node_type", "battle")).to_lower()
+	dialogue_context["party_unit_ids"] = party_ids
+	dialogue_context["enemy_unit_ids"] = enemy_ids
+	if EventBus != null and EventBus.has_method("get_quest_state_snapshot"):
+		dialogue_context["quest_states"] = EventBus.get_quest_state_snapshot()
+	var run_service := get_node_or_null("/root/RogueliteRun")
+	if run_service != null and run_service.has_method("get_relationship_state_snapshot"):
+		dialogue_context["relationship_state"] = run_service.get_relationship_state_snapshot()
+	director.setup(self, battle_manager, dialogue_context)
+	if not story_battle:
+		await director.play_pre_battle_if_any()
 	battle_manager.start_battle()
 
 func _consume_runtime_combat_init_payload() -> void:
@@ -573,6 +607,14 @@ func _apply_level_and_redraw() -> void:
 		GridDepthScript.current_hex_projection_steps = hex_grid.projection_rotation_steps
 		iso_grid.visible = false
 		LevelConfigRuntimeScript.apply_to_hex_grid(hex_grid, level_config)
+		var forest_reserved_cells: Array[Vector2i] = []
+		for spawn in level_config.player_spawns:
+			if spawn != null:
+				forest_reserved_cells.append(spawn.cell)
+		for spawn in level_config.enemy_spawns:
+			if spawn != null:
+				forest_reserved_cells.append(spawn.cell)
+		hex_grid.configure_forest_intrusions(forest_reserved_cells)
 		_grid().draw_base_map()
 		_connect_hex_projection_signal()
 		if camera.has_method("set_grid_ref"):
@@ -592,6 +634,10 @@ func _spawn_units_from_config() -> void:
 	for spawn in level_config.player_spawns:
 		if spawn != null:
 			_spawn_unit_by_id(spawn.unit_id, spawn.cell)
+	if String(_runtime_combat_init_payload.get("story_encounter_id", "")) == "ch01.first_battle": return
+	_spawn_story_enemies()
+
+func _spawn_story_enemies() -> void:
 	for spawn in level_config.enemy_spawns:
 		if spawn != null:
 			_spawn_unit_by_id(spawn.unit_id, spawn.cell)
@@ -629,6 +675,8 @@ func _center_camera_to_map() -> void:
 		camera.position = (p0 + p1) * 0.5
 	if camera.has_method("refresh_limits"):
 		camera.refresh_limits()
+	if camera.has_method("fit_battlefield_to_view"):
+		camera.call_deferred("fit_battlefield_to_view")
 
 func _connect_hex_projection_signal() -> void:
 	if hex_grid == null or not hex_grid.has_signal("projection_rotated"):

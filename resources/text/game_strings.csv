@@ -2,8 +2,6 @@
 unit.player_warrior.name,戰士,Warrior
 roguelite.offer.prototype_note,原型效果：目前會記錄構築、影響候選與存檔；戰鬥功能將分階段補上。,Prototype effect: tracked in the build offers and saves; combat behavior will be added in later phases.
 roguelite.offer.prototype_tag,原型,Prototype
-roguelite.offer.supplies.title,補給箱,Supply Cache
-roguelite.offer.supplies.desc,獲得 {amount} 補給，可留待商店使用。,Gain {amount} supplies for later use.
 roguelite.offer.tactical.title,戰術操練,Tactical Drill
 roguelite.offer.tactical.desc,{unit} 本局最大生命 +12、防禦 +1。,{unit} gains +12 Max HP and +1 Defense this run.
 roguelite.build.branches,已取得技能分支,Acquired Skill Branches
@@ -52,7 +50,7 @@ roguelite.supply.surge_tonic.title,湧能藥劑,Surge Tonic
 roguelite.supply.surge_tonic.desc,下一場戰鬥開始時，全隊獲得 +1 AP。,Your party starts the next battle with +1 AP.
 roguelite.supply.revive.title,救回倒下同伴,Restore Fallen Ally
 roguelite.supply.revive.desc,使 {unit} 回到隊伍，保留已取得的能力。,Return {unit} to the party with acquired abilities intact.
-roguelite.supply.carried,下一戰補給：{items},Next battle supplies: {items}
+roguelite.supply.carried,下一戰整備：{items},Next battle preparations: {items}
 roguelite.supply.none,無,None
 roguelite.debug.content_granted,已給予 Debug 能力。,Debug content granted.
 roguelite.debug.class_passive_full,此角色的被動欄位已滿。,This character's passive slots are full.
@@ -63,9 +61,9 @@ roguelite.event.embers.scavenge.desc,取得一瓶湧能藥劑；下一戰全隊 
 roguelite.event.embers.scout.title,辨讀煙流,Read the Smoke
 roguelite.event.embers.scout.desc,本幕額外揭露前方 2 層節點詳情。,Reveal route details for 2 additional floors this act.
 roguelite.event.wayfarer.title,旅人遺留,A Wayfarer's Find
-roguelite.event.wayfarer.prompt,在補給與路線情報之間選擇一項實用優勢。,Choose a practical advantage for the road ahead.
+roguelite.event.wayfarer.prompt,在兩種路線情報之間選擇一項實用優勢。,Choose one of two route-reading advantages.
 roguelite.event.wayfarer.cache.title,搜尋遺留物,Search the Cache
-roguelite.event.wayfarer.cache.desc,取得額外補給，為後續路線預作準備。,Gain extra supplies for the road ahead.
+roguelite.event.wayfarer.cache.desc,本幕額外揭露前方 2 層節點詳情。,Reveal route details for 2 additional floors this act.
 roguelite.event.wayfarer.scout.title,標記小徑,Mark the Trail
 roguelite.event.wayfarer.scout.desc,本幕額外揭露前方 1 層節點詳情。,Reveal route details for 1 additional floor this act.
 roguelite.offer.elite_replace_prompt,隊伍被動欄位已滿；先點選目前的隊伍被動移除，再選擇新的替換。,Team passive slots are full. Click a current passive to remove it before choosing a replacement.
@@ -322,7 +320,7 @@ skill.mage_fireball.desc,向目標格發射火球，對該格敵人造成 35 + 6
 skill.mage_frost_fan.name,霜晶扇,Frost Fan
 skill.mage_frost_fan.desc,向指定方向的兩排扇形施放冰霜，造成冰傷並鋪設 2 回合冰地；命中水域時局部凍結最多 5 格,Fan frost across two forward rows for ice damage and 2-turn ice; struck water locally freezes up to 5 tiles
 skill.mage_thunder_lance.name,導雷槍,Thunder Lance
-skill.mage_thunder_lance.desc,發射雷光直線穿透前方 6 格；命中一般水域時將同片相連水域最多 12 格轉為感電水域 2 回合,Fire lightning through a 6-tile line; struck ordinary water electrifies up to 12 connected water tiles for 2 turns
+skill.mage_thunder_lance.desc,指定一格後以最短路徑放出單格寬雷光並延伸至最遠 6 格；命中一般水域時將同片相連水域最多 12 格轉為感電水域 2 回合,Target any cell to fire a one-tile-wide lightning path along the shortest route and extend it to 6 tiles; struck ordinary water electrifies up to 12 connected water tiles for 2 turns
 skill.mage_teleport.name,傳送術,Teleport
 skill.mage_teleport.desc,將指定單位瞬移至最遠 5 格外的合法空格以重置站位或製造背刺角度,Teleport a unit to an empty cell within range 5 to reset formation or create a backstab angle
 skill.mage_flame_resonance.name,烈焰共鳴,Flame Resonance
@@ -538,7 +536,7 @@ world.enemy.gate_checkpoint_01.desc,關口哨兵攔住去路：前方封鎖中�
 world.enemy.gate_checkpoint_01.primary,突破檢查站,Break Checkpoint
 world.enemy.gate_checkpoint_01.secondary,返回等待,Stand Down
 menu.roguelite.title,Roguelite 遠征,Roguelite Expedition
-menu.roguelite.desc,進入瘋法師魔法空間的出發區整備，挑戰分支爬塔主循環。,Prepare in the mad wizard's magical staging space, then begin the branching tower run.
+menu.roguelite.desc,在塔底前庭與同伴歇腳、整備，再沿階探索縫界塔的層域。,Rest and prepare with your companions in the lower hall before exploring the tower's worlds.
 roguelite.mode.title,遺境遠征,Legacy Expedition
 roguelite.common.return_menu,返回主選單,Return to Menu
 roguelite.common.close,關閉,Close
@@ -557,8 +555,7 @@ roguelite.town.loadout,開啟裝備整備,Open Loadout
 roguelite.town.depart,前往爬塔地圖,Depart for the Tower
 roguelite.town.start_run,重整本輪遠征,Refresh This Expedition
 roguelite.town.start_next_run,開始下一輪遠征,Start Next Expedition
-roguelite.town.supplies,補給,Supplies
-roguelite.town.summary_idle,檢查主角團與共享背包，在魔法空間內決定本輪路線。,Review the protagonist squad and shared bag, then choose your route from the magical staging space.
+roguelite.town.summary_idle,檢查遠征隊與共享背包，在塔底前庭整備下一段旅程。,Review your companions and shared bag before preparing for the next journey in the lower hall.
 roguelite.town.summary_victory,本輪成功突破,Breakthrough Achieved
 roguelite.town.summary_defeat,本輪遠征失敗,Expedition Failed
 roguelite.town.summary_floor,層數,Floor
@@ -577,32 +574,70 @@ roguelite.town.recruit_invalid,無效的招募資料。,Invalid recruit selectio
 roguelite.town.party_full,隊伍已滿，無法再補位。,Party is already full.
 roguelite.town.need_full_party,四名主角都必須就位後才能出發。,All four protagonists must be ready before departure.
 roguelite.town.already_recruited,這名角色已在隊伍中。,This recruit is already in the party.
-roguelite.town.not_enough_supplies,補給不足，無法完成招募。,Not enough supplies to recruit.
 roguelite.town.recruit_success,新成員已加入本輪遠征。,Recruit joined the expedition.
 roguelite.town.recruit_attributes,屬性,Attributes
 roguelite.town.recruit_equipment,裝備,Equipment
 roguelite.town.recruit_background,背景,Background
 roguelite.town.recruit_equip_none,尚未配裝,No equipped gear
-roguelite.space.title,魔法空間,Magical Staging Space
-roguelite.space.depart,出發進塔,Depart for Tower
-roguelite.space.party_status,派對成員：,Party Members:
+roguelite.space.title,塔底前庭,The Lower Hall
+roguelite.space.eyebrow,P R O J E C T   D S T   /   0 0,P R O J E C T   D S T   /   0 0
+roguelite.space.subtitle,縫界塔 · 遠征隊的歇腳處,THE STITCHED TOWER · A PLACE TO CATCH YOUR BREATH
+roguelite.space.main_menu,返回主選單,Main menu
+roguelite.space.prepare_party,隊伍整備,Prepare party
+roguelite.space.party_relics,隊伍與遺物,Party & relics
+roguelite.space.ascend_button,沿階登塔  ›,Ascend  ›
+roguelite.space.core_ready_format,核心技能已整備 %d / %d,Core skills ready %d / %d
+roguelite.space.preparation.title,出發前的整備,Before we set out
+roguelite.space.preparation.hint,四位同行者，每人從三招核心中選擇兩招。,Choose two of each hero's three core skills.
+roguelite.space.done,完成,Done
+roguelite.space.debug.unlock_shaman,測試：解鎖薩滿,Test: unlock shaman
+roguelite.space.debug.build_proof,開發：構築驗證,Developer: build proof
+roguelite.space.companion_format,同行者 %d,Companion %d
+roguelite.space.choose_core_format,選擇核心 %d,Choose core %d
+roguelite.space.scene_load_failed,無法開啟場景，請稍後再試。,Unable to open scene. Please try again.
+roguelite.space.resident.eir.name,艾爾,Eir
+roguelite.space.resident.eir.place,爐邊 · 坐著暖手,HEARTH · WARMING HIS HANDS
+roguelite.space.resident.eir.description,艾爾把盾靠在手邊，挑了離暖爐最近的矮凳。杯子還冒著熱氣。,"A stool by the hearth, his shield within reach. Steam still rises from his mug."
+roguelite.space.resident.eir.line,「茶還熱。等大家準備好再走。」,“The tea is still hot. We leave when everyone is ready.”
+roguelite.space.resident.lena.name,蕾娜,Lena
+roguelite.space.resident.lena.place,窗下 · 翻閱筆記,WINDOW NOOK · READING
+roguelite.space.resident.lena.description,蕾娜把椅子挪到光線恰好的地方，膝上攤著書，頁角夾了一片葉子。,"She has moved her chair into the light. An open book rests on her knees, a leaf marking the page."
+roguelite.space.resident.lena.line,「再一頁。這裡的石紋和上面那道拱門很像。」,“One more page. This pattern looks like the arch above us.”
+roguelite.space.resident.kade.name,凱德,Kade
+roguelite.space.resident.kade.place,石柱旁 · 站著歇腳,BY THE PILLAR · TAKING A BREAK
+roguelite.space.resident.kade.description,凱德選了能看見階梯、又不妨礙別人的角落，慢慢轉著手裡的蘋果。,"He picks a corner with a clear view of the stairs, idly turning an apple in his hand."
+roguelite.space.resident.kade.line,「路我看著。誰餓了？這顆還沒咬。」,“I have an eye on the stairs. Hungry? I have not bitten this one.”
+roguelite.space.resident.lyra.name,莉菈,Sister Lyra
+roguelite.space.resident.lyra.place,軟墊上 · 整理布巾,ON A CUSHION · MENDING LINEN
+roguelite.space.resident.lyra.description,莉菈在行囊旁鋪好軟墊，仔細補著布巾，順手替每個人留了一份乾淨的。,"She settles beside the packs, mending linen and setting a clean piece aside for each companion."
+roguelite.space.resident.lyra.line,「先把袖口給我。破成這樣，走兩步又要勾住。」,“Give me that sleeve. It will catch on something again.”
+roguelite.space.resident.shaman.name,薩滿旅人,Shaman Traveler
+roguelite.space.resident.shaman.place,植栽旁 · 盤坐調香,BY THE PLANTS · SORTING HERBS
+roguelite.space.resident.shaman.description,他在安靜的角落攤開草蓆，分揀帶回來的香草。這裡的風似乎慢一些。,He sorts herbs on a woven mat in a quiet corner. The air seems gentler here.
+roguelite.space.resident.shaman.line,「聞聞看。不是藥，只是很好聞。」,“Have a smell. It is not medicine. Just something pleasant.”
+roguelite.space.resident.mad_sorcerer.name,瘋法師,The Old Wizard
+roguelite.space.resident.mad_sorcerer.place,階梯邊 · 整理散頁,BY THE STAIRS · SORTING NOTES
+roguelite.space.resident.mad_sorcerer.description,一位受困已久的攀登者，正在把散頁排成某種順序。他想了一會兒，又全部打亂。,"A long-stranded climber puts his loose pages in order, pauses, then shuffles them again."
+roguelite.space.resident.mad_sorcerer.line,「帶一件暖的。上頭的天氣……唔，我把兩條路記混了。」,“Bring something warm. The weather above… ah, I have mixed up two roads.”
+roguelite.space.depart,沿階登塔,Ascend the Stairs
+roguelite.space.party_status,本次同行：,Departure Party:
 roguelite.space.starting_skills.title,起始技能選擇,Choose Starting Skills
-roguelite.space.starting_skills.hint,每名主角必須選擇一項起始技能，才能進入塔內。,Choose one skill for each hero before entering the tower.
+roguelite.space.starting_skills.hint,每名成員從三招核心技能中選擇兩招，再一起出發。,Choose two of each member's three core skills before departure.
 roguelite.space.starting_skills.placeholder,選擇技能,Select a skill
-roguelite.space.starting_skills.required,請先為每名主角選擇一項起始技能。,Choose one starting skill for every hero before departure.
-roguelite.space.hint.welcome,歡迎來到魔法空間。與瘋法師進行互動吧。,Welcome to the magical staging space. Speak with the mad wizard.
+roguelite.space.starting_skills.required,請先為每名成員選好兩招核心技能。,Choose two core skills for each member before departure.
+roguelite.space.hint.welcome,先歇一會兒。下一段路，我們一起走。,Take a moment. We will walk the next stretch together.
 roguelite.space.hint.approach,你靠近了,Approached
 roguelite.space.hint.cannot_approach,無法靠近此 NPC。,Cannot approach this NPC.
-roguelite.space.hint.idle,魔法空間。與瘋法師互動以了解更多信息。,Magical staging space. Speak with the mad wizard for guidance.
+roguelite.space.hint.idle,點選同伴看看他們在做什麼，或整備下一段旅程。,Select a companion or prepare for the next journey.
 roguelite.space.hint.npc_undefined,此 NPC 尚未定義互動。,This NPC interaction is not defined yet.
 roguelite.space.hint.need_run,請先啟動一個 Roguelite 運行。,Start a roguelite run first.
 roguelite.space.confirm,確認,Confirm
 roguelite.space.leave,離開,Leave
-roguelite.npc.mad_sorcerer.title,瘋法師老頭,Mad Wizard
-roguelite.npc.mad_sorcerer.desc,這位古老的瘋法師用混濁的眼神盯著你們。\n\n「啊，我的小朋友。你們被困在這裡很久了呢。傳送門的修復進度如何？」,The ancient mad wizard watches with clouded eyes.\n\n"Ah, my little ones. You've been trapped here for quite a while. How goes the portal restoration?"
+roguelite.npc.mad_sorcerer.title,瘋法師,The Old Wizard
+roguelite.npc.mad_sorcerer.desc,一位受困已久的攀登者，正在階梯旁整理散頁。他不是塔的主人，偶爾也會把不同路途的記憶混在一起。,"A long-stranded climber sorts loose pages by the stairs. He is no master of the tower, and sometimes confuses the roads he remembers."
 roguelite.npc.mad_sorcerer.primary,對話,Talk
 roguelite.npc.mad_sorcerer.secondary,離開,Leave
-roguelite.npc.mad_sorcerer.dialogue,瘋法師說：「塔層危險重重，但你們的潛力不容小覷。去吧，收集資源，修復傳送門。」,Mad Wizard: The tower is perilous, but your potential is undeniable. Go, gather resources, and restore the portal.
+roguelite.npc.mad_sorcerer.dialogue,瘋法師說：「帶一件暖的。上頭的天氣……唔，我把兩條路記混了。」,"The old wizard says: Bring something warm. The weather above... ah, I have mixed up two roads."
 roguelite.recruit.name_format,{first}・{title},{first} the {title}
 roguelite.recruit.background_format,{opening} {motive} {trait},{opening} {motive} {trait}
 roguelite.recruit.bg.fallback,一位尋求隊伍庇護的旅人。,A traveler looking for a place in the expedition.
@@ -665,7 +700,7 @@ roguelite.node.status.completed,已完成,Completed
 roguelite.node.status.available,可前往,Available
 roguelite.node.status.locked,未開啟,Locked
 roguelite.node.battle_vanguard.title,前衛巡剿,Vanguard Sweep
-roguelite.node.battle_vanguard.desc,主線戰鬥。敵方正在前方壓縮通道，勝利後可穩定獲得補給。,Mainline battle. The enemy is squeezing the lane ahead and victory secures steady supplies.
+roguelite.node.battle_vanguard.desc,主線戰鬥。敵方正在前方壓縮通道，勝利後可取得戰利品。,Mainline battle. The enemy is squeezing the lane ahead; victory yields battle spoils.
 roguelite.node.event_embers.title,餘燼線索,Ember Clue
 roguelite.node.event_embers.desc,事件節點。追查燃燒痕跡，可能帶回免費補位人選的情報。,Event node. Follow the burnt trail for a chance to secure a future replacement recruit.
 roguelite.node.supply_cache.title,前哨補給,Forward Supply Cache
@@ -720,7 +755,7 @@ roguelite.draft.reselect,重新選取,Reselect
 roguelite.draft.reset_done,已取消本次選擇，可重新挑選。,Draft selections were reset.
 roguelite.draft.reset_failed,重置選擇失敗。,Failed to reset draft selections.
 roguelite.draft.not_in_stage,目前不在抽選階段。,Draft stage is not active.
-roguelite.draft.selection_locked,已完成兩次選擇，請按確認或重新選取。,You have already selected all picks. Press Confirm or Reselect.
+roguelite.draft.selection_locked,已選擇 1 項；再次點擊可取消，或點選另一項改選。確認後取得獎勵。,One reward selected. Click it again to cancel or choose another. Confirm to claim.
 roguelite.draft.category.growth,角色成長,Growth
 roguelite.draft.category.relic,遺物選項,Relic
 roguelite.draft.category.skill,技能選項,Skill

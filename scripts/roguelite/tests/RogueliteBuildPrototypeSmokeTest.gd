@@ -28,7 +28,7 @@ func _run() -> void:
 		var passive_effect: Dictionary = (passive_entry as Dictionary).get("effect", {})
 		assert(String(passive_effect.get("passive_id", "")) != "passive_area_surge", "area surge is withheld from the first act")
 	var fireball = preload("res://scripts/units/SkillDataCsvLoader.gd").load_skill("mage_fireball")
-	assert(fireball != null and fireball.base_damage == 22 and is_equal_approx(fireball.damage_multiplier, 0.5), "fireball starts as a lower-budget primer")
+	assert(fireball != null and fireball.base_damage == 35 and is_equal_approx(fireball.damage_multiplier, 0.65) and fireball.area_radius == 0, "fireball base values match current tuning and remain single-target before mutation")
 	for class_id in ["warrior", "mage", "rogue", "cleric", "shaman"]:
 		var class_count := 0
 		var functional_count := 0

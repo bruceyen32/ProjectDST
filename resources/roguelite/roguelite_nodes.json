@@ -18,7 +18,7 @@
     "battle_profile_id": "opening_skirmish",
     "title_key": "roguelite.node.battle_vanguard.title",
     "desc_key": "roguelite.node.battle_vanguard.desc",
-    "rewards": {"supplies": 10}
+    "rewards": {}
   },
   {
     "id": "event_embers",
@@ -30,7 +30,7 @@
     "next": ["f2_ember_path", "f2_supply_path"],
     "title_key": "roguelite.node.event_embers.title",
     "desc_key": "roguelite.node.event_embers.desc",
-    "rewards": {"supplies": 8, "bonus_recruit_unit_id": "npc_scout_wounded"}
+    "rewards": {"bonus_recruit_unit_id": "npc_scout_wounded"}
   },
   {
     "id": "supply_cache",
@@ -42,7 +42,7 @@
     "next": ["f2_supply_path", "f2_crossroads"],
     "title_key": "roguelite.node.supply_cache.title",
     "desc_key": "roguelite.node.supply_cache.desc",
-    "rewards": {"supplies": 14, "bag_item": "field_boots"}
+    "rewards": {"bag_item": "field_boots"}
   },
   {
     "id": "f2_ember_path",
@@ -55,7 +55,7 @@
     "next": ["f3_gate", "f3_ruins"],
     "title_key": "roguelite.node.event_embers.title",
     "desc_key": "roguelite.node.event_embers.desc",
-    "rewards": {"supplies": 9}
+    "rewards": {}
   },
   {
     "id": "f2_supply_path",
@@ -68,7 +68,7 @@
     "next": ["f3_ruins"],
     "title_key": "roguelite.node.supply_cache.title",
     "desc_key": "roguelite.node.supply_cache.desc",
-    "rewards": {"supplies": 12, "bag_item": "focus_charm"}
+    "rewards": {"bag_item": "focus_charm"}
   },
   {
     "id": "f2_crossroads",
@@ -82,7 +82,7 @@
     "battle_profile_id": "opening_skirmish",
     "title_key": "roguelite.node.battle_vanguard.title",
     "desc_key": "roguelite.node.battle_vanguard.desc",
-    "rewards": {"supplies": 11}
+    "rewards": {}
   },
   {
     "id": "f3_gate",
@@ -96,7 +96,7 @@
     "battle_profile_id": "elite_guard",
     "title_key": "roguelite.node.elite_gate.title",
     "desc_key": "roguelite.node.elite_gate.desc",
-    "rewards": {"supplies": 15, "bag_item": "battle_axe"}
+    "rewards": {"bag_item": "battle_axe"}
   },
   {
     "id": "f3_ruins",
@@ -110,7 +110,7 @@
     "battle_profile_id": "ruin_ambush",
     "title_key": "roguelite.node.battle_ruins.title",
     "desc_key": "roguelite.node.battle_ruins.desc",
-    "rewards": {"supplies": 12}
+    "rewards": {}
   },
   {
     "id": "f3_marsh",
@@ -124,7 +124,7 @@
     "battle_profile_id": "opening_skirmish",
     "title_key": "roguelite.node.battle_marsh.title",
     "desc_key": "roguelite.node.battle_marsh.desc",
-    "rewards": {"supplies": 12, "bag_item": "storm_bow"}
+    "rewards": {"bag_item": "storm_bow"}
   },
   {
     "id": "f4_breach",
@@ -138,7 +138,7 @@
     "battle_profile_id": "ruin_ambush",
     "title_key": "roguelite.node.battle_vanguard.title",
     "desc_key": "roguelite.node.battle_vanguard.desc",
-    "rewards": {"supplies": 13}
+    "rewards": {}
   },
   {
     "id": "f4_forge",
@@ -151,7 +151,7 @@
     "next": ["f5_store"],
     "title_key": "roguelite.node.supply_cache.title",
     "desc_key": "roguelite.node.supply_cache.desc",
-    "rewards": {"supplies": 14, "bag_item": "focus_charm"}
+    "rewards": {"bag_item": "focus_charm"}
   },
   {
     "id": "f5_altar",
@@ -165,7 +165,7 @@
     "battle_profile_id": "elite_guard",
     "title_key": "roguelite.node.elite_gate.title",
     "desc_key": "roguelite.node.elite_gate.desc",
-    "rewards": {"supplies": 16}
+    "rewards": {}
   },
   {
     "id": "f5_store",
@@ -178,7 +178,7 @@
     "next": ["f6_hunt", "f6_spring"],
     "title_key": "roguelite.node.event_embers.title",
     "desc_key": "roguelite.node.event_embers.desc",
-    "rewards": {"supplies": 10}
+    "rewards": {}
   },
   {
     "id": "f6_hunt",
@@ -192,7 +192,7 @@
     "battle_profile_id": "opening_skirmish",
     "title_key": "roguelite.node.battle_ruins.title",
     "desc_key": "roguelite.node.battle_ruins.desc",
-    "rewards": {"supplies": 13}
+    "rewards": {}
   },
   {
     "id": "f6_spring",
@@ -204,7 +204,7 @@
     "next": ["f7_hollow"],
     "title_key": "roguelite.node.supply_cache.title",
     "desc_key": "roguelite.node.supply_cache.desc",
-    "rewards": {"supplies": 15, "bag_item": "field_boots"}
+    "rewards": {"bag_item": "field_boots"}
   },
   {
     "id": "f7_wall",
@@ -217,7 +217,7 @@
     "battle_profile_id": "elite_guard",
     "title_key": "roguelite.node.elite_gate.title",
     "desc_key": "roguelite.node.elite_gate.desc",
-    "rewards": {"supplies": 16, "bag_item": "battle_axe"}
+    "rewards": {"bag_item": "battle_axe"}
   },
   {
     "id": "f7_hollow",
@@ -230,7 +230,7 @@
     "next": ["f8_cache"],
     "title_key": "roguelite.node.event_embers.title",
     "desc_key": "roguelite.node.event_embers.desc",
-    "rewards": {"supplies": 11}
+    "rewards": {}
   },
   {
     "id": "f8_bridge",
@@ -244,7 +244,7 @@
     "battle_profile_id": "ruin_ambush",
     "title_key": "roguelite.node.battle_marsh.title",
     "desc_key": "roguelite.node.battle_marsh.desc",
-    "rewards": {"supplies": 14}
+    "rewards": {}
   },
   {
     "id": "f8_cache",
@@ -256,7 +256,7 @@
     "next": ["f9_preboss"],
     "title_key": "roguelite.node.supply_cache.title",
     "desc_key": "roguelite.node.supply_cache.desc",
-    "rewards": {"supplies": 16, "bag_item": "storm_bow"}
+    "rewards": {"bag_item": "storm_bow"}
   },
   {
     "id": "f9_preboss",
@@ -270,7 +270,7 @@
     "battle_profile_id": "elite_guard",
     "title_key": "roguelite.node.elite_gate.title",
     "desc_key": "roguelite.node.elite_gate.desc",
-    "rewards": {"supplies": 18}
+    "rewards": {}
   },
   {
     "id": "boss_sanctum",
@@ -283,6 +283,6 @@
     "battle_profile_id": "boss_gate",
     "title_key": "roguelite.node.boss_sanctum.title",
     "desc_key": "roguelite.node.boss_sanctum.desc",
-    "rewards": {"supplies": 20, "bonus_recruit_unit_id": "npc_ruins_scavenger"}
+    "rewards": {"bonus_recruit_unit_id": "npc_ruins_scavenger"}
   }
 ]

@@ -1,0 +1,10 @@
+{
+  "player_warrior_neutral_v1.png": {"head_center_x": 320, "head_top": 106, "head_height": 224},
+  "player_warrior_neutral_face_left_v1.png": {"head_center_x": 268, "head_top": 147, "head_height": 207},
+  "player_mage_neutral_v1.png": {"head_center_x": 340, "head_top": 90, "head_height": 227},
+  "player_mage_neutral_face_left_v1.png": {"head_center_x": 289, "head_top": 116, "head_height": 217},
+  "player_rogue_neutral_v1.png": {"head_center_x": 343, "head_top": 90, "head_height": 198},
+  "player_rogue_neutral_face_left_v1.png": {"head_center_x": 248, "head_top": 124, "head_height": 187},
+  "player_cleric_neutral_v1.png": {"head_center_x": 322, "head_top": 32, "head_height": 242},
+  "player_cleric_neutral_face_left_v1.png": {"head_center_x": 330, "head_top": 29, "head_height": 238}
+}

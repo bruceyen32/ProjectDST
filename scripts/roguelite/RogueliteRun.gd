@@ -1,5 +1,15 @@
 extends Node
 
+signal progress_updated
+const STORY_PROGRESS_LABELS := {
+	"story.ch01.opening": "第一章：已看開場",
+	"story.ch01.first_departure": "第一章：已看首次出發",
+	"story.ch01.first_battle": "第一章：已看第一戰對話",
+	"story.ch01.first_battle_cleared": "第一章：已通過第一戰",
+}
+var _progress_save_ok := true
+var _progress_undo: Dictionary = {}
+
 @onready var EventBus: Node = get_node("/root/EventBus")
 
 const MODE_DATA_PATH := "res://resources/roguelite/roguelite_mode.json"
@@ -21,7 +31,8 @@ const DRAFT_SCENE := "res://scenes/roguelite/RogueliteDraftScene.tscn"
 const BATTLE_SCENE := "res://scenes/battle/AreaNodeEncounterBattleScene.tscn"
 const RUN_CHECKPOINT_PATH := "user://roguelite_run_checkpoint.json"
 const PERSISTENT_STATE_PATH := "user://roguelite_persistent_state.json"
-const RUN_CHECKPOINT_SCHEMA_VERSION := 2
+const RUN_CHECKPOINT_SCHEMA_VERSION := 4
+const RelationshipEventServiceScript = preload("res://scripts/dialogue/RelationshipEventService.gd")
 const MAX_RUN_ACTS := 3
 const FIXED_HERO_PARTY: Array[String] = ["player_warrior", "player_mage", "player_cleric", "player_rogue"]
 const FIXED_HERO_CLASS_POOL: Array[String] = ["warrior", "mage", "cleric", "rogue"]
@@ -117,11 +128,11 @@ const CORE_MUTATIONS := {
 	],
 }
 const OFFER_SOURCE_WEIGHTS := {
-	"battle": {"mutation": 35, "passive": 22, "active": 16, "relic": 8, "supplies": 12, "tactical": 7},
-	"elite": {"mutation": 36, "passive": 28, "active": 18, "relic": 12, "supplies": 3, "tactical": 3},
-	"event": {"mutation": 16, "passive": 16, "active": 10, "relic": 8, "supplies": 32, "tactical": 18},
-	"supply": {"mutation": 6, "passive": 10, "active": 6, "relic": 4, "supplies": 50, "tactical": 24},
-	"boss": {"mutation": 28, "passive": 30, "active": 20, "relic": 16, "supplies": 3, "tactical": 3},
+	"battle": {"mutation": 40, "passive": 25, "active": 20, "relic": 8, "tactical": 7},
+	"elite": {"mutation": 40, "passive": 32, "active": 20, "relic": 5, "tactical": 3},
+	"event": {"mutation": 22, "passive": 22, "active": 16, "relic": 8, "tactical": 32},
+	"supply": {"mutation": 6, "passive": 10, "active": 6, "relic": 4, "tactical": 74},
+	"boss": {"mutation": 32, "passive": 34, "active": 24, "relic": 7, "tactical": 3},
 }
 ## 依 14 號技能池設計：起始技能在首層後可出現；中期、稀有與後期
 ## 技能分別從第 3、5、7 層起進入五選二池。
@@ -195,6 +206,8 @@ var _persistent_state := {
 	"unlocked_hero_class_ids": ["warrior", "mage", "cleric", "rogue"],
 	"starting_skill_pairs_by_class": {},
 	"owned_relic_ids": [],
+	"seen_dialogue_ids": [],
+	"progress_flags": {},
 }
 var _run_state := _make_empty_run_state()
 var _battle_dead_unit_ids: Array[String] = []
@@ -202,6 +215,8 @@ var _battle_dead_unit_ids: Array[String] = []
 func _ready() -> void:
 	_rng.randomize()
 	_load_persistent_state()
+	if not EventBus.quest_updated.is_connected(_on_quest_progress_changed):
+		EventBus.quest_updated.connect(_on_quest_progress_changed)
 	_load_mode_data()
 	call_deferred("_connect_event_bus")
 
@@ -225,7 +240,6 @@ func start_new_run() -> void:
 	_run_state["stage"] = "town"
 	_run_state["act_index"] = 1
 	_run_state["max_party_size"] = FIXED_HERO_PARTY.size()
-	_run_state["supplies"] = int(_mode_data.get("starting_supplies", 40))
 	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
 	_run_state["party_unit_states"] = {}
 	_run_state["draft_choices"] = []
@@ -246,6 +260,7 @@ func start_new_run() -> void:
 
 	if EventBus != null and EventBus.has_method("set_party_unit_ids"):
 		EventBus.set_party_unit_ids(normalized_party)
+	_initialize_relationship_pairs(normalized_party, _run_state)
 
 	if bool(_persistent_state.get("pending_hero_class_reroll", false)):
 		_apply_pending_hero_class_reroll(normalized_party)
@@ -269,6 +284,7 @@ func save_run_checkpoint() -> Dictionary:
 		"schema_version": RUN_CHECKPOINT_SCHEMA_VERSION,
 		"saved_at_unix": Time.get_unix_time_from_system(),
 		"run_state": _run_state.duplicate(true),
+		"quest_states": EventBus.get_quest_state_snapshot() if EventBus != null and EventBus.has_method("get_quest_state_snapshot") else {},
 	}
 	var file := FileAccess.open(RUN_CHECKPOINT_PATH, FileAccess.WRITE)
 	if file == null:
@@ -292,6 +308,8 @@ func load_run_checkpoint() -> Dictionary:
 	if not bool(saved_state.get("active", false)) or String(saved_state.get("stage", "")) in ["battle", "ended"]:
 		return {"ok": false, "message": "Run checkpoint is not at a safe resume point."}
 	_run_state = saved_state
+	if EventBus != null and EventBus.has_method("load_quest_state_snapshot") and typeof(payload.get("quest_states", {})) == TYPE_DICTIONARY:
+		EventBus.load_quest_state_snapshot(payload.get("quest_states", {}))
 	_runtime_unit_catalog.clear()
 	_rebuild_accessible_nodes()
 	return {"ok": true, "message": "Run checkpoint loaded."}
@@ -301,31 +319,138 @@ func clear_run_checkpoint() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_CHECKPOINT_PATH))
 
 func _load_persistent_state() -> void:
-	if not FileAccess.file_exists(PERSISTENT_STATE_PATH):
+	if not FileAccess.file_exists(_progress_store_path()):
 		return
-	var file := FileAccess.open(PERSISTENT_STATE_PATH, FileAccess.READ)
+	var file := FileAccess.open(_progress_store_path(), FileAccess.READ)
 	if file == null:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var saved: Dictionary = parsed
+	if saved.get("progress_flags", {}) is Dictionary:
+		_persistent_state["progress_flags"] = (saved.get("progress_flags", {}) as Dictionary).duplicate(true)
+	if saved.get("quest_states", {}) is Dictionary and EventBus != null:
+		EventBus.load_quest_state_snapshot(saved.get("quest_states", {}))
 	if typeof(saved.get("starting_skill_pairs_by_class", {})) == TYPE_DICTIONARY:
 		_persistent_state["starting_skill_pairs_by_class"] = (saved.get("starting_skill_pairs_by_class", {}) as Dictionary).duplicate(true)
 	if typeof(saved.get("unlocked_hero_class_ids", [])) == TYPE_ARRAY:
 		_persistent_state["unlocked_hero_class_ids"] = _normalize_string_array(saved.get("unlocked_hero_class_ids", []))
 	if typeof(saved.get("owned_relic_ids", [])) == TYPE_ARRAY:
 		_persistent_state["owned_relic_ids"] = _normalize_string_array(saved.get("owned_relic_ids", []))
+	if typeof(saved.get("seen_dialogue_ids", [])) == TYPE_ARRAY:
+		_persistent_state["seen_dialogue_ids"] = _normalize_string_array(saved.get("seen_dialogue_ids", []))
 
 func _save_persistent_state() -> void:
 	var payload := {
 		"starting_skill_pairs_by_class": (_persistent_state.get("starting_skill_pairs_by_class", {}) as Dictionary).duplicate(true),
 		"unlocked_hero_class_ids": _normalize_string_array(_persistent_state.get("unlocked_hero_class_ids", [])),
 		"owned_relic_ids": _normalize_string_array(_persistent_state.get("owned_relic_ids", [])),
+		"seen_dialogue_ids": _normalize_string_array(_persistent_state.get("seen_dialogue_ids", [])),
+		"progress_flags": (_persistent_state.get("progress_flags", {}) as Dictionary).duplicate(true),
+		"quest_states": EventBus.get_quest_state_snapshot() if EventBus != null else {},
 	}
-	var file := FileAccess.open(PERSISTENT_STATE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(_progress_store_path(), FileAccess.WRITE)
+	_progress_save_ok = file != null
 	if file != null:
 		file.store_string(JSON.stringify(payload))
+		file.flush()
+		_progress_save_ok = file.get_error() == OK
+
+func _progress_store_path() -> String:
+	return PERSISTENT_STATE_PATH
+
+func get_progress_flags() -> Dictionary:
+	var flags: Dictionary = (_persistent_state.get("progress_flags", {}) as Dictionary).duplicate(true)
+	for id in _normalize_string_array(_persistent_state.get("seen_dialogue_ids", [])):
+		if id.begins_with("story.") and not flags.has(id): flags[id] = true
+	for id in STORY_PROGRESS_LABELS:
+		if not flags.has(id): flags[id] = false
+	return flags
+
+func get_progress_flag(id: String, fallback: Variant = false) -> Variant:
+	return get_progress_flags().get(id.strip_edges().to_lower(), fallback)
+
+func has_progress_flag(id: String) -> bool:
+	return bool(get_progress_flag(id, false))
+
+func set_progress_flag(id: String, value: Variant) -> Dictionary:
+	var flags := get_progress_flags()
+	flags[id.strip_edges().to_lower()] = value
+	return apply_progress_snapshot(flags, EventBus.get_quest_state_snapshot(), false)
+
+func get_progress_snapshot() -> Dictionary:
+	return {"flags": get_progress_flags(), "quests": EventBus.get_quest_state_snapshot()}
+
+func apply_progress_snapshot(flags: Dictionary, quests: Dictionary, remember_undo: bool = true) -> Dictionary:
+	var normalized: Dictionary = {}
+	for raw_id in flags:
+		var id := String(raw_id).strip_edges().to_lower()
+		var value: Variant = flags[raw_id]
+		if id.is_empty() or typeof(value) not in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]:
+			return {"ok": false, "message": "旗標名稱不可空白，值僅支援布林、數字或文字。"}
+		if id.begins_with("story.") and typeof(value) != TYPE_BOOL:
+			return {"ok": false, "message": "story. 旗標必須是布林值。"}
+		normalized[id] = value
+	for raw_id in quests:
+		var row: Variant = quests[raw_id]
+		if String(raw_id).strip_edges().is_empty() or not row is Dictionary:
+			return {"ok": false, "message": "任務名稱或資料格式不正確。"}
+		if not row.get("state", "") is String or not row.get("stage", "") is String or not row.get("flags", []) is Array:
+			return {"ok": false, "message": "任務狀態／階段需為文字，flags 需為陣列。"}
+	var before := get_progress_snapshot()
+	var before_seen := _normalize_string_array(_persistent_state.get("seen_dialogue_ids", []))
+	var seen := _normalize_string_array(_persistent_state.get("seen_dialogue_ids", []))
+	for id in before.flags:
+		if String(id).begins_with("story."): seen.erase(id)
+	for id in normalized:
+		if String(id).begins_with("story.") and bool(normalized[id]) and not seen.has(id): seen.append(id)
+	_persistent_state["seen_dialogue_ids"] = seen
+	_persistent_state["progress_flags"] = normalized
+	EventBus.load_quest_state_snapshot(quests)
+	_save_persistent_state()
+	if not _progress_save_ok:
+		_persistent_state["progress_flags"] = before.flags
+		EventBus.load_quest_state_snapshot(before.quests)
+		_persistent_state["seen_dialogue_ids"] = before_seen
+		return {"ok": false, "message": "無法寫入存檔。"}
+	if remember_undo: _progress_undo = before
+	var checkpoint_ok := _sync_progress_to_checkpoint()
+	progress_updated.emit()
+	for id in quests:
+		var row: Dictionary = EventBus.get_quest_state(String(id))
+		if row != before.quests.get(id, {}):
+			EventBus.quest_updated.emit(String(id), String(row.state), String(row.stage))
+	return {"ok": true, "message": "進度已寫入目前存檔。" if checkpoint_ok else "進度已儲存，但既有續玩存檔更新失敗。"}
+
+func undo_progress_edit() -> Dictionary:
+	if _progress_undo.is_empty(): return {"ok": false, "message": "尚無可還原的修改。"}
+	var snapshot := _progress_undo.duplicate(true)
+	var result := apply_progress_snapshot(snapshot.flags, snapshot.quests, false)
+	if bool(result.get("ok", false)): _progress_undo.clear()
+	return result
+
+func _sync_progress_to_checkpoint() -> bool:
+	var checkpoint_path := _progress_checkpoint_path()
+	if not FileAccess.file_exists(checkpoint_path): return true
+	var file := FileAccess.open(checkpoint_path, FileAccess.READ)
+	if file == null: return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary: return false
+	parsed["quest_states"] = EventBus.get_quest_state_snapshot()
+	file = FileAccess.open(checkpoint_path, FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(JSON.stringify(parsed))
+	file.flush()
+	return file.get_error() == OK
+
+func _progress_checkpoint_path() -> String:
+	return RUN_CHECKPOINT_PATH
+
+func _on_quest_progress_changed(_id: String, _state: String, _stage: String) -> void:
+	_save_persistent_state()
+	progress_updated.emit()
 
 func _apply_saved_starting_skill_pairs() -> void:
 	if _unit_catalog.is_empty():
@@ -365,9 +490,6 @@ func is_run_over() -> bool:
 
 func get_mode_title() -> String:
 	return GameText.text("roguelite.mode.title", "Roguelite Expedition")
-
-func get_supplies() -> int:
-	return int(_run_state.get("supplies", 0))
 
 func get_max_party_size() -> int:
 	return int(_run_state.get("max_party_size", 4))
@@ -684,6 +806,9 @@ func get_tower_edges() -> Array[Dictionary]:
 			result.append({"from": String(start_node.get("id", "entry")), "to": String(raw_next)})
 	return result
 
+func get_current_tower_node_id() -> String:
+	return String(_run_state.get("current_node_id", "")).strip_edges()
+
 func select_tower_node(node_id: String) -> void:
 	_run_state["selected_node_id"] = node_id.strip_edges()
 
@@ -913,7 +1038,7 @@ func debug_get_build_snapshot() -> Dictionary:
 			"class_passive_ids": _normalize_string_array(state.get("class_passive_ids", [])),
 			"skill_mutation_ids": (state.get("skill_mutation_ids", {}) as Dictionary).duplicate(true),
 		})
-	return {"act_index": int(_run_state.get("act_index", 1)), "units": units, "team_relic_ids": _normalize_string_array(_run_state.get("relic_backpack", [])), "consumable_ids": _normalize_string_array(_run_state.get("consumable_ids", [])), "supplies": int(_run_state.get("supplies", 0))}
+	return {"act_index": int(_run_state.get("act_index", 1)), "units": units, "team_relic_ids": _normalize_string_array(_run_state.get("relic_backpack", [])), "consumable_ids": _normalize_string_array(_run_state.get("consumable_ids", []))}
 
 func debug_show_trigger_log() -> Array[Dictionary]:
 	if EventBus != null and EventBus.has_method("get_build_feedback_log"):
@@ -941,6 +1066,7 @@ func debug_start_proof(proof_id: String) -> Dictionary:
 		debug_grant_class_passive(String((grant as Dictionary).get("unit_id", "")), String((grant as Dictionary).get("passive_id", "")))
 	var payload := _build_build_proof_payload(proof, proof_data)
 	_run_state["stage"] = "battle"
+	_run_state["relationship_battle_serial"] = int(_run_state.get("relationship_battle_serial", 0)) + 1
 	_run_state["current_node_id"] = "debug_proof_%s" % proof
 	_run_state["debug_proof_id"] = proof
 	_battle_dead_unit_ids.clear()
@@ -987,6 +1113,12 @@ func _build_build_proof_payload(proof_id: String, proof_data: Dictionary) -> Dic
 		"battle_defeat_return_scene": TOWN_SCENE,
 		"battle_defeat_button": GameText.text("roguelite.battle.return_town", "Return to Town"),
 		"debug_force_result_buttons": true,
+		"node_type": "battle",
+		"encounter_id": "debug_%s" % proof_id,
+		"act_index": int(_run_state.get("act_index", 1)),
+		"floor": 0,
+		"relationship_state": get_relationship_state_snapshot(),
+		"relationship_battle_serial": int(_run_state.get("relationship_battle_serial", 0)),
 		"note": GameText.text("roguelite.debug.proof_note", "Build Proof: {proof}").format({"proof": proof_id}),
 	}
 
@@ -1179,13 +1311,27 @@ func apply_draft_choice(choice_id: String) -> Dictionary:
 		if String(choice.get("id", "")) != normalized:
 			continue
 		if _effect_requires_skill_slot_assignment(choice.get("effect", {})):
+			var skill_effect: Dictionary = choice.get("effect", {})
+			var target := _resolve_effect_target_unit(skill_effect)
+			if target == "" or not get_party_unit_ids().has(target):
+				return {"ok": false, "message": "找不到可學習此技能的角色。"}
+			var slots := get_party_skill_slots(target)
+			var slot := slots.find("")
+			if String(skill_effect.get("type", "")) == "upgrade_skill":
+				slot = slots.find(String(skill_effect.get("base_skill_id", "")))
+				if slot >= 0:
+					return apply_draft_choice_to_skill_slot(normalized, target, slot, true)
+			if slot >= 0:
+				return apply_draft_choice_to_skill_slot(normalized, target, slot)
 			return {
 				"ok": false,
-				"message": GameText.text("roguelite.draft.drag_required", "Drag this skill card to a unit skill slot."),
+				"requires_slot_selection": true,
+				"target_unit_id": target,
+				"message": "技能欄位已滿，請選擇要替換的技能。",
 			}
 		var effect: Dictionary = choice.get("effect", {})
 		if String(effect.get("type", "")) == "grant_passive" and get_selected_passive_ids().size() >= TEAM_PASSIVE_SLOT_COUNT:
-			return {"ok": false, "message": GameText.text("roguelite.offer.elite_replace_prompt", "Team passive slots are full. Click an equipped passive to remove it before choosing a replacement.")}
+			return {"ok": false, "requires_passive_selection": true, "message": "隊伍被動欄位已滿，請選擇要替換的被動。"}
 		_apply_draft_effect(choice)
 		return _consume_applied_draft_choice(i)
 	return {"ok": false, "message": GameText.text("roguelite.draft.invalid", "Draft option is no longer available.")}
@@ -1319,6 +1465,8 @@ func _resolve_battle_result(winner: String) -> void:
 	if winner != "player":
 		_finish_run(false)
 		return
+	if not current_node_id.is_empty() and current_node_id == String(_run_state.get("story_encounter_node_id", "")):
+		record_seen_dialogue("story.ch01.first_battle_cleared", "profile")
 
 	_apply_node_rewards(current_node)
 	_mark_node_completed(current_node_id)
@@ -1340,10 +1488,12 @@ func _advance_after_act_boss() -> bool:
 	summaries.append({
 		"act_index": completed_act,
 		"cleared_floors": int(_run_state.get("cleared_floors", 0)),
-		"supplies": int(_run_state.get("supplies", 0)),
 	})
 	_run_state["act_summaries"] = summaries
 	_run_state["act_index"] = completed_act + 1
+	var dialogue_history: Dictionary = _run_state.get("dialogue_history", {"act": [], "run": []})
+	dialogue_history["act"] = []
+	_run_state["dialogue_history"] = dialogue_history
 	_run_state["completed_node_ids"] = [String(_mode_data.get("entry_node", "entry"))]
 	_run_state["accessible_node_ids"] = []
 	_run_state["selected_node_id"] = ""
@@ -1368,6 +1518,7 @@ func _enter_node(node_id: String) -> Dictionary:
 	match node_type:
 		"battle", "elite", "boss":
 			_run_state["stage"] = "battle"
+			_run_state["relationship_battle_serial"] = int(_run_state.get("relationship_battle_serial", 0)) + 1
 			_battle_dead_unit_ids.clear()
 			var payload := _build_battle_payload(node)
 			if EventBus != null and EventBus.has_method("set_pending_combat_init_payload"):
@@ -1384,7 +1535,8 @@ func _enter_node(node_id: String) -> Dictionary:
 			return {"ok": true, "scene": DRAFT_SCENE}
 
 func _build_battle_payload(node: Dictionary) -> Dictionary:
-	var profile: Dictionary = _build_battle_profile_for_node(node)
+	var is_story_battle := not has_seen_dialogue("story.ch01.first_battle_cleared", "profile") and int(_run_state.get("act_index", 1)) == 1
+	var profile: Dictionary = {} if is_story_battle else _build_battle_profile_for_node(node)
 	var return_scene := DRAFT_SCENE
 	var return_button := GameText.text("roguelite.battle.return_draft", "Review Draft")
 	if String(node.get("type", "battle")) == "boss":
@@ -1393,6 +1545,17 @@ func _build_battle_payload(node: Dictionary) -> Dictionary:
 			return_scene = TOWN_SCENE
 			return_button = GameText.text("roguelite.battle.return_town", "Return to Town")
 	var payload := {
+		"battle_seed": int(_run_state.get("seed", 0)) + int(node.get("floor", 0)),
+		"node_id": String(node.get("id", "")),
+		"node_type": String(node.get("type", "battle")),
+		"encounter_id": String(profile.get("encounter_id", "")),
+		"battle_profile_id": String(node.get("battle_profile_id", "")),
+		"theme_id": String(node.get("theme_id", "")),
+		"difficulty_id": String(profile.get("difficulty_id", "")),
+		"act_index": int(_run_state.get("act_index", 1)),
+		"floor": int(node.get("floor", 0)),
+		"relationship_state": get_relationship_state_snapshot(),
+		"relationship_battle_serial": int(_run_state.get("relationship_battle_serial", 0)),
 		"cache_size": profile.get("map_size", [13, 13]),
 		"enemy_unit_ids": profile.get("enemy_unit_ids", []),
 		"player_unit_ids": get_party_unit_ids(),
@@ -1408,7 +1571,12 @@ func _build_battle_payload(node: Dictionary) -> Dictionary:
 	if EventBus != null and EventBus.has_method("clear_last_battle_party_hp"):
 		EventBus.clear_last_battle_party_hp()
 	payload["player_ap_bonus"] = _consume_battle_consumables()
-	var random_map_payload := _build_random_map_payload(node, profile)
+	var random_map_payload: Dictionary
+	if is_story_battle:
+		random_map_payload = preload("res://scripts/dialogue/ChapterOneStory.gd").first_battle_payload(get_party_unit_ids())
+		_run_state["story_encounter_node_id"] = String(node.get("id", ""))
+	else:
+		random_map_payload = _build_random_map_payload(node, profile)
 	for key in random_map_payload.keys():
 		payload[key] = random_map_payload[key]
 	return payload
@@ -1667,12 +1835,10 @@ func _generate_draft_choices(source: String = "battle") -> void:
 				choice = _take_random_mutation_offer(active_skill_pool, used_active_skill_ids)
 			"relic":
 				choice = _take_random_mutation_offer(relic_pool, used_relic_ids)
-			"supplies":
-				choice = _make_supply_reward_entry(_supply_amount_for_offer(context))
 			_:
 				choice = _make_stat_reward_entry()
 		if choice.is_empty():
-			choice = _make_supply_reward_entry(_supply_amount_for_offer(context))
+			choice = _make_stat_reward_entry()
 		picks.append(choice)
 	_ensure_build_choice_density(picks, mutation_pool, class_passive_pool, active_skill_pool, relic_pool)
 	_ensure_act_curve_choice(picks, mutation_pool, class_passive_pool, active_skill_pool, context)
@@ -1721,8 +1887,8 @@ func _generate_special_event_choices(node: Dictionary) -> void:
 					"title_key": "roguelite.event.wayfarer.cache.title",
 					"desc_key": "roguelite.event.wayfarer.cache.desc",
 					"title_fallback": "Search the Cache",
-					"desc_fallback": "Gain supplies for the road ahead.",
-					"effect": {"type": "supplies", "amount": _supply_amount_for_offer(context) + 15},
+					"desc_fallback": "Reveal two additional floors of route details this act.",
+					"effect": {"type": "grant_map_intel", "amount": 2},
 				},
 				{
 					"id": "event_wayfarer_scout_%d" % _rng.randi(),
@@ -1742,7 +1908,7 @@ func _generate_special_event_choices(node: Dictionary) -> void:
 func _set_draft_choices(context: Dictionary, entries: Array[Dictionary]) -> void:
 	var picks: Array[Dictionary] = entries.duplicate(true)
 	while picks.size() < 3:
-		picks.append(_make_supply_reward_entry(_supply_amount_for_offer(context)))
+		picks.append(_make_stat_reward_entry())
 	context["choice_count"] = picks.size()
 	_run_state["pending_offer_context"] = context
 	_run_state["draft_choices"] = picks
@@ -1758,9 +1924,8 @@ func _take_distinct_entries(pool: Array[Dictionary], amount: int) -> Array[Dicti
 	return picks
 
 func _build_supply_node_entries(context: Dictionary) -> Array[Dictionary]:
-	var amount := _supply_amount_for_offer(context)
 	var entries: Array[Dictionary] = [
-		_make_heal_party_reward_entry(30) if _party_has_missing_hp() else _make_supply_reward_entry(amount + 10),
+		_make_heal_party_reward_entry(30) if _party_has_missing_hp() else _make_stat_reward_entry(),
 		_make_consumable_reward_entry("surge_tonic"),
 	]
 	var revive_entry := _make_revive_reward_entry()
@@ -1793,7 +1958,6 @@ func _roll_offer_kind(context: Dictionary, mutation_available: bool, passive_ava
 			weights["mutation"] = int(weights.get("mutation", 0)) + 10
 			weights["passive"] = int(weights.get("passive", 0)) + 8
 			weights["active"] = int(weights.get("active", 0)) + 6
-			weights["supplies"] = maxi(0, int(weights.get("supplies", 0)) - 6)
 	var history: Array = _run_state.get("offer_history", [])
 	var recent_mutations := 0
 	for raw_kind in history.slice(maxi(0, history.size() - 3)):
@@ -1801,7 +1965,6 @@ func _roll_offer_kind(context: Dictionary, mutation_available: bool, passive_ava
 			recent_mutations += 1
 	if recent_mutations >= 2:
 		weights["mutation"] = maxi(5, int(weights.get("mutation", 0)) - 22)
-		weights["supplies"] = int(weights.get("supplies", 0)) + 11
 		weights["tactical"] = int(weights.get("tactical", 0)) + 11
 	elif recent_mutations == 0 and mutation_available:
 		weights["mutation"] = int(weights.get("mutation", 0)) + 16
@@ -1815,9 +1978,9 @@ func _roll_offer_kind(context: Dictionary, mutation_available: bool, passive_ava
 		weights["active"] = 0
 	if not relic_available:
 		weights["relic"] = 0
-	var total := int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)) + int(weights.get("supplies", 0)) + int(weights.get("tactical", 0))
+	var total := int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)) + int(weights.get("tactical", 0))
 	if total <= 0:
-		return "supplies"
+		return "tactical"
 	var roll := _rng.randi_range(1, total)
 	if roll <= int(weights.get("mutation", 0)):
 		return "mutation"
@@ -1827,8 +1990,6 @@ func _roll_offer_kind(context: Dictionary, mutation_available: bool, passive_ava
 		return "active"
 	if roll <= int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)):
 		return "relic"
-	if roll <= int(weights.get("mutation", 0)) + int(weights.get("passive", 0)) + int(weights.get("active", 0)) + int(weights.get("relic", 0)) + int(weights.get("supplies", 0)):
-		return "supplies"
 	return "tactical"
 
 func _take_random_mutation_offer(pool: Array[Dictionary], used_ids: Dictionary) -> Dictionary:
@@ -1896,9 +2057,6 @@ func _ensure_act_curve_choice(picks: Array[Dictionary], mutation_pool: Array[Dic
 
 func _is_build_choice(choice: Dictionary) -> bool:
 	return String(choice.get("category", "")) in ["mutation", "class_passive", "skill", "relic"]
-
-func _supply_amount_for_offer(context: Dictionary) -> int:
-	return 14 + int(context.get("act_index", 1)) * 6 + int(int(context.get("floor", 1)) / 4)
 
 func _build_available_mutation_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
@@ -1992,18 +2150,6 @@ func _build_available_relic_entries() -> Array[Dictionary]:
 		if _entry_is_eligible(entry):
 			entries.append(entry.duplicate(true))
 	return entries
-
-func _make_supply_reward_entry(amount: int) -> Dictionary:
-	return {
-		"id": "battle_supplies_%d" % _rng.randi(),
-		"category": "supplies",
-		"title_key": "roguelite.offer.supplies.title",
-		"desc_key": "roguelite.offer.supplies.desc",
-		"title_fallback": "Supply Cache",
-		"desc_fallback": "Gain %d supplies for later use." % amount,
-		"desc_format": {"amount": amount},
-		"effect": {"type": "supplies", "amount": amount},
-	}
 
 func _make_consumable_reward_entry(consumable_id: String) -> Dictionary:
 	var normalized := consumable_id.strip_edges().to_lower()
@@ -2317,7 +2463,7 @@ func _entry_is_eligible(entry: Dictionary) -> bool:
 		return int(effect.get("amount", 0)) > 0
 	if effect_type == "heal_party":
 		return _party_has_missing_hp() and int(effect.get("amount", 0)) > 0
-	return _resolve_effect_target_unit(effect) != "" or effect_type in ["grant_relic", "supplies"]
+	return _resolve_effect_target_unit(effect) != "" or effect_type == "grant_relic"
 
 func _apply_draft_effect(choice: Dictionary) -> void:
 	var effect: Dictionary = choice.get("effect", {})
@@ -2397,8 +2543,6 @@ func _apply_draft_effect(choice: Dictionary) -> void:
 					class_passives.append(class_passive_id)
 					class_passive_state["class_passive_ids"] = class_passives
 					(_run_state["party_unit_states"] as Dictionary)[class_passive_target] = class_passive_state
-		"supplies":
-			_run_state["supplies"] = int(_run_state.get("supplies", 0)) + int(effect.get("amount", 0))
 		"grant_consumable":
 			var consumable_id := String(effect.get("consumable_id", "")).strip_edges().to_lower()
 			if consumable_id != "":
@@ -2448,6 +2592,9 @@ func _migrate_run_state(saved_state: Dictionary) -> Dictionary:
 	var migrated := _make_empty_run_state()
 	for key in saved_state.keys():
 		migrated[key] = saved_state[key]
+	# The former supplies currency no longer exists. Drop it from old checkpoints
+	# instead of carrying an invisible, unusable value forward.
+	migrated.erase("supplies")
 	var states: Dictionary = migrated.get("party_unit_states", {})
 	for raw_unit_id in states.keys():
 		if typeof(states[raw_unit_id]) != TYPE_DICTIONARY:
@@ -2461,7 +2608,71 @@ func _migrate_run_state(saved_state: Dictionary) -> Dictionary:
 	migrated["party_unit_states"] = states
 	migrated["consumable_ids"] = _normalize_string_array(migrated.get("consumable_ids", []))
 	migrated["map_intel_bonus"] = maxi(0, int(migrated.get("map_intel_bonus", 0)))
+	migrated["relationship_state"] = RelationshipEventServiceScript.normalize_store(migrated.get("relationship_state", {}))
+	migrated["relationship_battle_serial"] = maxi(0, int(migrated.get("relationship_battle_serial", 0)))
+	_initialize_relationship_pairs((migrated.get("party_unit_states", {}) as Dictionary).keys(), migrated)
+	if typeof(migrated.get("dialogue_history", {})) != TYPE_DICTIONARY:
+		migrated["dialogue_history"] = {"act": [], "run": []}
 	return migrated
+
+func has_seen_dialogue(dialogue_id: String, scope: String) -> bool:
+	var id := dialogue_id.strip_edges().to_lower()
+	if id.is_empty(): return false
+	if scope == "profile":
+		if id.begins_with("story."): return bool(get_progress_flag(id, false))
+		return _normalize_string_array(_persistent_state.get("seen_dialogue_ids", [])).has(id)
+	var history: Dictionary = _run_state.get("dialogue_history", {})
+	return _normalize_string_array(history.get(scope, [])).has(id)
+
+func record_seen_dialogue(dialogue_id: String, scope: String) -> void:
+	var id := dialogue_id.strip_edges().to_lower()
+	if id.is_empty() or scope == "none" or scope == "battle": return
+	if scope == "profile":
+		if id.begins_with("story."):
+			var flags: Dictionary = _persistent_state.get("progress_flags", {})
+			flags[id] = true
+			_persistent_state["progress_flags"] = flags
+		var profile_seen := _normalize_string_array(_persistent_state.get("seen_dialogue_ids", []))
+		if not profile_seen.has(id): profile_seen.append(id)
+		_persistent_state["seen_dialogue_ids"] = profile_seen
+		_save_persistent_state()
+		progress_updated.emit()
+		return
+	var history: Dictionary = _run_state.get("dialogue_history", {"act": [], "run": []})
+	var seen := _normalize_string_array(history.get(scope, []))
+	if not seen.has(id): seen.append(id)
+	history[scope] = seen; _run_state["dialogue_history"] = history
+
+func get_relationship_state_snapshot() -> Dictionary:
+	return RelationshipEventServiceScript.normalize_store(_run_state.get("relationship_state", {}))
+
+func get_relationship_pair_state(first_unit_id: String, second_unit_id: String) -> Dictionary:
+	var key := RelationshipEventServiceScript.canonical_pair(first_unit_id, second_unit_id)
+	return (get_relationship_state_snapshot().get(key, RelationshipEventServiceScript.default_pair_state()) as Dictionary).duplicate(true)
+
+func record_relationship_event(event: Dictionary) -> void:
+	var floor := 0
+	var current_node := _find_node(String(_run_state.get("current_node_id", "")))
+	if not current_node.is_empty(): floor = int(current_node.get("floor", 0))
+	_run_state["relationship_state"] = RelationshipEventServiceScript.apply_event(
+		_run_state.get("relationship_state", {}), event, floor, int(_run_state.get("relationship_battle_serial", 0)))
+
+func debug_set_relationship_pair(first_unit_id: String, second_unit_id: String, values: Dictionary) -> void:
+	var key := RelationshipEventServiceScript.canonical_pair(first_unit_id, second_unit_id)
+	if key.is_empty(): return
+	var store := get_relationship_state_snapshot()
+	var row := RelationshipEventServiceScript.default_pair_state()
+	for stat in ["affinity", "respect", "tension", "debt"]:
+		row[stat] = clampi(int(values.get(stat, row[stat])), -100, 100)
+	store[key] = row; _run_state["relationship_state"] = store
+
+func _initialize_relationship_pairs(unit_ids: Array, target_state: Dictionary) -> void:
+	var store := RelationshipEventServiceScript.normalize_store(target_state.get("relationship_state", {}))
+	for first_index in unit_ids.size():
+		for second_index in range(first_index + 1, unit_ids.size()):
+			var key := RelationshipEventServiceScript.canonical_pair(String(unit_ids[first_index]), String(unit_ids[second_index]))
+			if not key.is_empty() and not store.has(key): store[key] = RelationshipEventServiceScript.default_pair_state()
+	target_state["relationship_state"] = store
 
 func _normalize_string_array(raw: Variant) -> Array[String]:
 	var out: Array[String] = []
@@ -2779,9 +2990,8 @@ func _mark_node_completed(node_id: String) -> void:
 	_run_state["cleared_floors"] = maxi(int(_run_state.get("cleared_floors", 0)), int(_find_node(node_id).get("floor", 0)))
 	_rebuild_accessible_nodes()
 
-func _apply_node_rewards(node: Dictionary) -> void:
-	var rewards: Dictionary = node.get("rewards", {})
-	_run_state["supplies"] = int(_run_state.get("supplies", 0)) + int(rewards.get("supplies", 0))
+func _apply_node_rewards(_node: Dictionary) -> void:
+	pass
 
 func _finish_run(victory: bool) -> void:
 	var casualties: Array = []
@@ -2793,7 +3003,6 @@ func _finish_run(victory: bool) -> void:
 		"act_index": int(_run_state.get("act_index", 1)),
 		"act_summaries": (_run_state.get("act_summaries", []) as Array).duplicate(true),
 		"cleared_floors": int(_run_state.get("cleared_floors", 0)),
-		"supplies": int(_run_state.get("supplies", 0)),
 		"casualties": casualties,
 	}
 	_run_state["active"] = false
@@ -3377,6 +3586,12 @@ func _apply_skill_mutations(skill, skill_id: String, state: Dictionary) -> void:
 			break
 	skill.set_meta("roguelite_mutation_ids", applied_mutation_ids)
 
+## Shared entry point used by battle payload reconstruction. Keeping mutation
+## definitions here preserves the existing save contract while ensuring that
+## menu, debug, and battle runtime builds materialize identical SkillData.
+func apply_skill_mutations_to_runtime_skill(skill, skill_id: String, state: Dictionary) -> void:
+	_apply_skill_mutations(skill, skill_id, state)
+
 func _apply_stat_bonus_to_unit_data(unit_data, raw_bonus: Variant) -> void:
 	if typeof(raw_bonus) != TYPE_DICTIONARY:
 		return
@@ -3422,7 +3637,6 @@ func _load_mode_data_from_sources(sources: Dictionary) -> Dictionary:
 	var out := {
 		"entry_node": "entry",
 		"max_party_size": 4,
-		"starting_supplies": 40,
 		"recruit_candidates_per_town": 3,
 		"starting_party": [],
 		"random_recruit_generation": {},
@@ -3495,10 +3709,8 @@ func _build_run_nodes() -> void:
 	var total_min := maxi(segment_count * segment_min, int(tower_gen.get("total_nodes_min", 10)))
 	var total_max := maxi(total_min, int(tower_gen.get("total_nodes_max", 12)))
 	var target_total := _rng.randi_range(total_min, total_max)
-	var lane_min := clampi(int(tower_gen.get("lane_min", 2)), 1, 4)
-	var lane_max := clampi(int(tower_gen.get("lane_max", 3)), lane_min, 4)
-	var split_chance := clampi(int(tower_gen.get("split_chance_percent", 88)), 0, 100)
-	var widen_chance := clampi(int(tower_gen.get("widen_chance_percent", 55)), 0, 100)
+	var lane_min := clampi(int(tower_gen.get("lane_min", 2)), 1, 5)
+	var lane_max := clampi(int(tower_gen.get("lane_max", 5)), lane_min, 5)
 	var cross_link_chance := clampi(int(tower_gen.get("cross_link_chance_percent", 12)), 0, 100)
 
 	var segment_lengths := _roll_segment_lengths(segment_count, segment_min, segment_max, target_total)
@@ -3537,22 +3749,7 @@ func _build_run_nodes() -> void:
 			var is_boss_step := seg_index == segment_lengths.size() - 1 and step >= segment_len - 1
 			if step > 0 and _rng.randi_range(1, 100) <= 35:
 				segment_x_bias = clampi(segment_x_bias + _rng.randi_range(-1, 1), -2, 2)
-			var node_count := 1
-			if not is_boss_step:
-				if step == 0:
-					node_count = lane_max if _rng.randi_range(1, 100) <= widen_chance else lane_min
-					node_count = maxi(2, node_count)
-				else:
-					node_count = clampi(prev_node_ids.size(), lane_min, lane_max)
-					if _rng.randi_range(1, 100) <= widen_chance and node_count < lane_max:
-						node_count += 1
-				if _rng.randi_range(1, 100) > split_chance and node_count > lane_min:
-					node_count -= 1
-				# A forward-only route cannot discard a branch before a merge node.
-				# Keep at least one child for every node on the previous floor.
-				node_count = maxi(node_count, prev_node_ids.size())
-				if step >= segment_len - 2:
-					node_count = clampi(node_count, 2, lane_max)
+			var node_count := 1 if is_boss_step else _roll_lane_count(tower_gen, lane_min, lane_max)
 
 			var current_node_ids: Array[String] = []
 			for lane in range(node_count):
@@ -3595,15 +3792,22 @@ func _build_run_nodes() -> void:
 						var primary_prev := String(prev_node_ids[primary_idx])
 						if primary_prev != "":
 							prev_ids.append(primary_prev)
-						if prev_node_ids.size() > 1 and _rng.randi_range(1, 100) <= cross_link_chance:
-							var secondary_idx := primary_idx + (1 if lane % 2 == 0 else -1)
-							secondary_idx = clampi(secondary_idx, 0, prev_node_ids.size() - 1)
-							if secondary_idx == primary_idx:
-								secondary_idx = primary_idx + (-1 if primary_idx > 0 else 1)
-								secondary_idx = clampi(secondary_idx, 0, prev_node_ids.size() - 1)
-							var secondary_prev := String(prev_node_ids[secondary_idx])
-							if secondary_prev != "" and not prev_ids.has(secondary_prev):
-								prev_ids.append(secondary_prev)
+						# Each adjacent lane rolls independently. This keeps three-lane layouts
+						# symmetrical and gives an occupied lane regular two-door decisions.
+						if prev_node_ids.size() > 1:
+							for neighbor_offset in [-1, 1]:
+								var secondary_idx: int = primary_idx + int(neighbor_offset)
+								if secondary_idx < 0 or secondary_idx >= prev_node_ids.size():
+									continue
+								# With two lanes this secondary edge would connect the far-left
+								# and far-right nodes into an X across the center of the map.
+								if prev_node_ids.size() == 2 and node_count == 2:
+									continue
+								if _rng.randi_range(1, 100) > cross_link_chance:
+									continue
+								var secondary_prev := String(prev_node_ids[secondary_idx])
+								if secondary_prev != "" and not prev_ids.has(secondary_prev):
+									prev_ids.append(secondary_prev)
 
 				var node := {
 					"id": node_id,
@@ -3684,7 +3888,10 @@ func _repair_run_graph_connections(raw_nodes: Array, entry_id: String) -> Array:
 		var node: Dictionary = nodes_by_id[node_id]
 		var parents: Array[String] = []
 		for parent_id in _to_string_array(node.get("prev", [])):
-			if parent_id != node_id and nodes_by_id.has(parent_id) and not parents.has(parent_id):
+			if parent_id != node_id \
+			and nodes_by_id.has(parent_id) \
+			and not _is_extreme_cross_connection(nodes_by_id[parent_id] as Dictionary, node, nodes_by_id) \
+			and not parents.has(parent_id):
 				parents.append(parent_id)
 		if parents.is_empty():
 			var fallback_parent := _pick_run_graph_parent(node, nodes_by_id, entry_id)
@@ -3712,10 +3919,143 @@ func _repair_run_graph_connections(raw_nodes: Array, entry_id: String) -> Array:
 			_rebuild_run_graph_next_links(nodes_by_id, node_order, entry_id)
 			reachable = _collect_reachable_run_nodes(nodes_by_id, entry_id)
 
+	# Optional neighboring links can occasionally invert their left/right order.
+	# Remove only redundant edges so the rendered route stays readable without
+	# orphaning a node or creating a forward dead end.
+	_remove_crossing_run_graph_edges(nodes_by_id, node_order, entry_id)
+
 	var repaired_nodes: Array[Dictionary] = []
 	for node_id in node_order:
 		repaired_nodes.append(nodes_by_id[node_id] as Dictionary)
 	return repaired_nodes
+
+func _remove_crossing_run_graph_edges(nodes_by_id: Dictionary, node_order: Array[String], entry_id: String) -> void:
+	_rebuild_run_graph_next_links(nodes_by_id, node_order, entry_id)
+	var last_floor := 0
+	for node_id in node_order:
+		last_floor = maxi(last_floor, int((nodes_by_id[node_id] as Dictionary).get("floor", 0)))
+	for floor in range(last_floor):
+		var parents: Array[Dictionary] = []
+		var children: Array[Dictionary] = []
+		for node_id in node_order:
+			var row: Dictionary = nodes_by_id[node_id]
+			var row_floor := int(row.get("floor", -1))
+			if row_floor == floor:
+				parents.append(row)
+			elif row_floor == floor + 1:
+				children.append(row)
+		if parents.is_empty() or children.is_empty():
+			continue
+		parents.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("x", 0)) < int(b.get("x", 0)))
+		children.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("x", 0)) < int(b.get("x", 0)))
+		var original_edges: Array[Dictionary] = []
+		for parent in parents:
+			var parent_id := String(parent.get("id", ""))
+			for child_id in _to_string_array(parent.get("next", [])):
+				if not nodes_by_id.has(child_id):
+					continue
+				var child: Dictionary = nodes_by_id[child_id]
+				if int(child.get("floor", -1)) == floor + 1:
+					original_edges.append(_make_run_graph_edge(parent, child))
+		original_edges.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var a_span := absi(int(a.get("child_x", 0)) - int(a.get("parent_x", 0)))
+			var b_span := absi(int(b.get("child_x", 0)) - int(b.get("parent_x", 0)))
+			return a_span < b_span
+		)
+
+		# Establish a monotone backbone first: every child has an entrance and
+		# every parent has an exit. These normalized lane mappings cannot cross.
+		var accepted_edges: Array[Dictionary] = []
+		var accepted_keys: Dictionary = {}
+		for child_index in range(children.size()):
+			var parent_index := _map_run_graph_lane_index(child_index, children.size(), parents.size())
+			_append_planar_run_graph_edge(accepted_edges, accepted_keys, _make_run_graph_edge(parents[parent_index], children[child_index]))
+		for parent_index in range(parents.size()):
+			var child_index := _map_run_graph_lane_index(parent_index, parents.size(), children.size())
+			_append_planar_run_graph_edge(accepted_edges, accepted_keys, _make_run_graph_edge(parents[parent_index], children[child_index]))
+
+		# Re-add the original short links one by one. A link that would invert
+		# left/right ordering is the one cancelled after generation.
+		for edge in original_edges:
+			var key := _run_graph_edge_key(edge)
+			if accepted_keys.has(key) or _run_graph_edge_crosses_any(edge, accepted_edges):
+				continue
+			_append_planar_run_graph_edge(accepted_edges, accepted_keys, edge)
+
+		for child in children:
+			var child_id := String(child.get("id", ""))
+			var retained_parents: Array[String] = []
+			for old_parent_id in _to_string_array(child.get("prev", [])):
+				if nodes_by_id.has(old_parent_id) and int((nodes_by_id[old_parent_id] as Dictionary).get("floor", -1)) != floor:
+					retained_parents.append(old_parent_id)
+			for edge in accepted_edges:
+				if String(edge.get("child_id", "")) == child_id:
+					var accepted_parent_id := String(edge.get("parent_id", ""))
+					if not retained_parents.has(accepted_parent_id):
+						retained_parents.append(accepted_parent_id)
+			child["prev"] = retained_parents
+			nodes_by_id[child_id] = child
+	_rebuild_run_graph_next_links(nodes_by_id, node_order, entry_id)
+
+func _map_run_graph_lane_index(source_index: int, source_count: int, target_count: int) -> int:
+	if source_count <= 1 or target_count <= 1:
+		return 0
+	return clampi(int(round(float(source_index) * float(target_count - 1) / float(source_count - 1))), 0, target_count - 1)
+
+func _make_run_graph_edge(parent: Dictionary, child: Dictionary) -> Dictionary:
+	return {
+		"parent_id": String(parent.get("id", "")),
+		"child_id": String(child.get("id", "")),
+		"parent_x": int(parent.get("x", 0)),
+		"child_x": int(child.get("x", 0)),
+	}
+
+func _run_graph_edge_key(edge: Dictionary) -> String:
+	return "%s>%s" % [String(edge.get("parent_id", "")), String(edge.get("child_id", ""))]
+
+func _append_planar_run_graph_edge(edges: Array[Dictionary], keys: Dictionary, edge: Dictionary) -> void:
+	var key := _run_graph_edge_key(edge)
+	if keys.has(key):
+		return
+	edges.append(edge)
+	keys[key] = true
+
+func _run_graph_edge_crosses_any(candidate: Dictionary, accepted_edges: Array[Dictionary]) -> bool:
+	for accepted in accepted_edges:
+		if String(candidate.get("parent_id", "")) == String(accepted.get("parent_id", "")) \
+		or String(candidate.get("child_id", "")) == String(accepted.get("child_id", "")):
+			continue
+		var source_order := int(candidate.get("parent_x", 0)) - int(accepted.get("parent_x", 0))
+		var target_order := int(candidate.get("child_x", 0)) - int(accepted.get("child_x", 0))
+		if source_order * target_order < 0:
+			return true
+	return false
+
+func _is_extreme_cross_connection(parent: Dictionary, child: Dictionary, nodes_by_id: Dictionary) -> bool:
+	var parent_floor := int(parent.get("floor", -1))
+	var child_floor := int(child.get("floor", -1))
+	if parent_floor <= 0 or child_floor != parent_floor + 1:
+		return false
+	var parent_min_x := 999999
+	var parent_max_x := -999999
+	var child_min_x := 999999
+	var child_max_x := -999999
+	for raw_node in nodes_by_id.values():
+		var row := raw_node as Dictionary
+		var floor := int(row.get("floor", -1))
+		var x := int(row.get("x", 0))
+		if floor == parent_floor:
+			parent_min_x = mini(parent_min_x, x)
+			parent_max_x = maxi(parent_max_x, x)
+		elif floor == child_floor:
+			child_min_x = mini(child_min_x, x)
+			child_max_x = maxi(child_max_x, x)
+	if parent_min_x >= parent_max_x or child_min_x >= child_max_x:
+		return false
+	var parent_x := int(parent.get("x", 0))
+	var child_x := int(child.get("x", 0))
+	return (parent_x == parent_min_x and child_x == child_max_x) \
+		or (parent_x == parent_max_x and child_x == child_min_x)
 
 func _repair_run_graph_forward_exits(nodes_by_id: Dictionary, node_order: Array[String]) -> void:
 	var last_floor := 0
@@ -3897,6 +4237,20 @@ func _lane_x_for_floor(node_count: int, lane: int) -> int:
 			var center := float(node_count - 1) * 0.5
 			return int(round((float(lane) - center) * 2.0))
 
+func _roll_lane_count(tower_gen: Dictionary, lane_min: int, lane_max: int) -> int:
+	var weights: Dictionary = tower_gen.get("lane_count_weights", {}) as Dictionary
+	var total_weight := 0
+	for count in range(lane_min, lane_max + 1):
+		total_weight += maxi(0, int(weights.get(str(count), 1)))
+	if total_weight <= 0:
+		return _rng.randi_range(lane_min, lane_max)
+	var roll := _rng.randi_range(1, total_weight)
+	for count in range(lane_min, lane_max + 1):
+		roll -= maxi(0, int(weights.get(str(count), 1)))
+		if roll <= 0:
+			return count
+	return lane_max
+
 func _pick_segment_node_type(step_index: int, segment_len: int) -> String:
 	# 最終 Boss 前固定 15 個路線節點；事件與補給仍會佔用一格，
 	# 讓玩家在構築、資源與風險之間保留 Slay the Spire 式的路線取捨。
@@ -3911,20 +4265,8 @@ func _pick_segment_node_type(step_index: int, segment_len: int) -> String:
 		return "event"
 	return "supply"
 
-func _build_default_node_rewards(node_type: String, floor: int) -> Dictionary:
-	match node_type:
-		"boss":
-			return {"supplies": 14 + floor}
-		"elite":
-			return {"supplies": 9 + int(floor / 2)}
-		"battle":
-			return {"supplies": 7 + int(floor / 3)}
-		"event":
-			return {"supplies": 6 + int(floor / 3)}
-		"supply":
-			return {"supplies": 10 + int(floor / 3)}
-		_:
-			return {"supplies": 6}
+func _build_default_node_rewards(_node_type: String, _floor: int) -> Dictionary:
+	return {}
 
 func _pick_profile_for_theme(theme_id: String, node_role: String, floor: int = 1) -> String:
 	var encounters: Dictionary = _mode_data.get("theme_encounters", {})
@@ -4010,7 +4352,6 @@ func _load_core_config(path: String) -> Dictionary:
 	return {
 		"entry_node": String(config.entry_node).strip_edges(),
 		"max_party_size": int(config.max_party_size),
-		"starting_supplies": int(config.starting_supplies),
 		"recruit_candidates_per_town": int(config.recruit_candidates_per_town),
 		"starting_party": starting_party,
 	}
@@ -4088,8 +4429,6 @@ func _load_draft_entries_csv(path: String) -> Array[Dictionary]:
 				effect["base_skill_id"] = String(row.get("base_skill_id", "")).strip_edges().to_lower()
 			"grant_relic":
 				effect["relic_id"] = String(row.get("relic_id", "")).strip_edges()
-			"supplies":
-				effect["amount"] = _to_int_or_default(String(row.get("supplies_amount", "")), 0)
 			"grant_passive":
 				effect["passive_id"] = String(row.get("passive_id", "")).strip_edges().to_lower()
 		entries.append({
@@ -4210,7 +4549,6 @@ static func _make_empty_run_state() -> Dictionary:
 	return {
 		"active": false,
 		"stage": "idle",
-		"supplies": 0,
 		"max_party_size": 4,
 		"completed_node_ids": [],
 		"accessible_node_ids": [],
@@ -4235,4 +4573,7 @@ static func _make_empty_run_state() -> Dictionary:
 		"offer_history": [],
 		"reroll_tokens": 0,
 		"checkpoint_meta": {},
+		"dialogue_history": {"act": [], "run": []},
+		"relationship_state": {},
+		"relationship_battle_serial": 0,
 	}

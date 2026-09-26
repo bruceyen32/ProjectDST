@@ -33,6 +33,44 @@ func _ready() -> void:
 func _get_default_level_config() -> LevelConfigData:
 	return load(DEFAULT_LEVEL_PATH) as LevelConfigData
 
+func _spawn_units_from_config() -> void:
+	# Reserve both formations so relocation cannot steal another unit's spawn.
+	var reserved := {}
+	var spawns: Array = []
+	spawns.append_array(level_config.player_spawns)
+	spawns.append_array(level_config.enemy_spawns)
+	for spawn in spawns:
+		if spawn != null:
+			reserved[spawn.cell] = true
+	for spawn in spawns:
+		if spawn == null or _grid().get_cell_surface_id(spawn.cell) in ["", "none"]:
+			continue
+		var safe := _find_nearby_clean_spawn(spawn.cell, reserved)
+		if safe != spawn.cell:
+			reserved.erase(spawn.cell)
+			spawn.cell = safe
+			reserved[safe] = true
+	super._spawn_units_from_config()
+
+func _find_nearby_clean_spawn(origin: Vector2i, reserved: Dictionary) -> Vector2i:
+	var frontier: Array[Vector2i] = [origin]
+	var visited := {origin: true}
+	# Keep the original formation region; all-element maps retain valid spawns.
+	for depth in range(3):
+		var next: Array[Vector2i] = []
+		for cell in frontier:
+			for neighbor in _grid().get_neighbors(cell):
+				if visited.has(neighbor) or not _grid().is_valid_cell(neighbor):
+					continue
+				if not _grid().can_traverse(cell, neighbor):
+					continue
+				visited[neighbor] = true
+				if not reserved.has(neighbor) and _grid().get_cell_surface_id(neighbor) in ["", "none"]:
+					return neighbor
+				next.append(neighbor)
+		frontier = next
+	return origin
+
 func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 	var cache_raw: Variant = payload.get("area_tile_cache", [])
 	var config := LevelConfigData.new()
@@ -81,6 +119,9 @@ func _build_level_from_cached_tiles(payload: Dictionary) -> LevelConfigData:
 					tile.tile_type = LevelTileData.TileType.NORMAL
 			tiles.append(tile)
 	config.tiles = tiles
+	if String(payload.get("story_encounter_id", "")) == "ch01.first_battle":
+		# Every playable cell is authored explicitly; no region overrides needed.
+		config.regions = []
 
 	var payload_player_spawns := _build_spawns_from_payload(payload, "player_spawn_cache", blocked, is_hex)
 	var payload_enemy_spawns := _build_spawns_from_payload(payload, "enemy_spawn_cache", blocked, is_hex)

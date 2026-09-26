@@ -36,6 +36,8 @@ enum FacingMode {
 ## 用於血條／名字／狀態圖示垂直排版
 @export var body_height_px: float = 36.0
 @export var shadow_offset: Vector2 = Vector2(0, 0)
+## 像素角色使用 nearest；手繪角色維持 linear。
+@export var battle_texture_filter: CanvasItem.TextureFilter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 # ── UI ────────────────────────────────────────────────────────
 @export_group("UI")
@@ -55,7 +57,7 @@ func has_battle_visual() -> bool:
 	return battle_sprite_frames != null or battle_texture != null
 
 
-## frame_idx 對應 HexGrid.DIRS 順序：0=E, 1=SE, 2=SW, 3=W, 4=NW, 5=NE
+## frame_idx 對應平頂六角格的螢幕方向：0=SE, 1=S, 2=SW, 3=NW, 4=N, 5=NE
 func get_frame_offset(frame_idx: int) -> Vector2:
 	if frame_offsets.is_empty() or frame_idx < 0 or frame_idx >= frame_offsets.size():
 		return Vector2.ZERO
@@ -70,7 +72,7 @@ func get_dir_row_index(dir_idx: int) -> int:
 
 
 ## 從六向索引取得 spritesheet 幀的 region rect
-## frame_idx 對應 HexGrid.DIRS 順序：0=E, 1=SE, 2=SW, 3=W, 4=NW, 5=NE
+## frame_idx 對應平頂六角格的螢幕方向：0=SE, 1=S, 2=SW, 3=NW, 4=N, 5=NE
 ## 網格排列：左→右、上→下，frame_idx 0 為左上角
 func get_frame_rect(frame_idx: int) -> Rect2:
 	if battle_texture == null or battle_spritesheet_hframes <= 0:

@@ -21,6 +21,12 @@ signal battle_started()
 @warning_ignore("unused_signal")
 signal battle_ended(winner: String)          # "player" | "enemy"
 @warning_ignore("unused_signal")
+signal battle_outcome_decided(winner: String, snapshot: Dictionary)
+@warning_ignore("unused_signal")
+signal battle_dialogue_fact_emitted(fact: Dictionary)
+@warning_ignore("unused_signal")
+signal relationship_event_emitted(event: Dictionary)
+@warning_ignore("unused_signal")
 signal round_started(round_number: int)
 @warning_ignore("unused_signal")
 signal turn_started(unit: Node)
@@ -231,12 +237,14 @@ func register_world_quests(quest_defs: Array) -> void:
 		_quest_defaults[quest_id] = {
 			"state": String(quest.get("initial_state", "available")).strip_edges(),
 			"stage": String(quest.get("initial_stage", "offer")).strip_edges(),
+			"flags": _normalize_quest_flags(quest.get("initial_flags", [])),
 		}
 		if _quest_states.has(quest_id):
 			continue
 		_quest_states[quest_id] = {
 			"state": String(quest.get("initial_state", "available")).strip_edges(),
 			"stage": String(quest.get("initial_stage", "offer")).strip_edges(),
+			"flags": _normalize_quest_flags(quest.get("initial_flags", [])),
 		}
 
 func ensure_quest_exists(quest_id: String, initial_state: String = "available", initial_stage: String = "offer") -> void:
@@ -247,10 +255,12 @@ func ensure_quest_exists(quest_id: String, initial_state: String = "available", 
 		_quest_defaults[qid] = {
 			"state": initial_state.strip_edges(),
 			"stage": initial_stage.strip_edges(),
+			"flags": [],
 		}
 	_quest_states[qid] = {
 		"state": initial_state.strip_edges(),
 		"stage": initial_stage.strip_edges(),
+		"flags": [],
 	}
 
 func reset_quest(quest_id: String) -> void:
@@ -261,6 +271,7 @@ func reset_quest(quest_id: String) -> void:
 	_quest_states[qid] = {
 		"state": String(def_row.get("state", "available")).strip_edges(),
 		"stage": String(def_row.get("stage", "offer")).strip_edges(),
+		"flags": _normalize_quest_flags(def_row.get("flags", [])),
 	}
 	var row: Dictionary = _quest_states[qid]
 	quest_updated.emit(qid, String(row.get("state", "")), String(row.get("stage", "")))
@@ -272,6 +283,7 @@ func reset_all_quests() -> void:
 		_quest_states[quest_id] = {
 			"state": String(def_row.get("state", "available")).strip_edges(),
 			"stage": String(def_row.get("stage", "offer")).strip_edges(),
+			"flags": _normalize_quest_flags(def_row.get("flags", [])),
 		}
 		var row: Dictionary = _quest_states[quest_id]
 		quest_updated.emit(quest_id, String(row.get("state", "")), String(row.get("stage", "")))
@@ -290,6 +302,7 @@ func load_quest_state_snapshot(snapshot: Dictionary) -> void:
 		_quest_states[quest_id] = {
 			"state": String(row.get("state", "available")).strip_edges(),
 			"stage": String(row.get("stage", "offer")).strip_edges(),
+			"flags": _normalize_quest_flags(row.get("flags", [])),
 		}
 
 func get_quest_state(quest_id: String) -> Dictionary:
@@ -333,6 +346,32 @@ func set_quest_stage(quest_id: String, stage: String) -> void:
 	row["stage"] = stage.strip_edges()
 	_quest_states[qid] = row
 	quest_updated.emit(qid, String(row.get("state", "")), String(row.get("stage", "")))
+
+func set_quest_flag(quest_id: String, flag: String, enabled: bool = true) -> void:
+	var qid := quest_id.strip_edges()
+	var normalized := flag.strip_edges().to_lower()
+	if qid.is_empty() or normalized.is_empty() or not _quest_states.has(qid): return
+	var row: Dictionary = _quest_states[qid]
+	var flags := _normalize_quest_flags(row.get("flags", []))
+	if enabled and not flags.has(normalized): flags.append(normalized)
+	if not enabled: flags.erase(normalized)
+	row["flags"] = flags; _quest_states[qid] = row
+	quest_updated.emit(qid, String(row.get("state", "")), String(row.get("stage", "")))
+
+func has_quest_flag(quest_id: String, flag: String) -> bool:
+	var row := get_quest_state(quest_id)
+	return _normalize_quest_flags(row.get("flags", [])).has(flag.strip_edges().to_lower())
+
+func emit_relationship_event(event: Dictionary) -> void:
+	relationship_event_emitted.emit(event.duplicate(true))
+
+func _normalize_quest_flags(raw: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if typeof(raw) != TYPE_ARRAY: return result
+	for value in raw:
+		var normalized := String(value).strip_edges().to_lower()
+		if not normalized.is_empty() and not result.has(normalized): result.append(normalized)
+	return result
 
 func set_party_unit_ids(unit_ids: Array) -> void:
 	var normalized := PackedStringArray()

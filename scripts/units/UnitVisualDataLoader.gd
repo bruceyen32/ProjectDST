@@ -62,6 +62,7 @@ static func _load_all(csv_path: String) -> Dictionary:
 		v.sprite_scale = _parse_vec2(_col(header, row, "sprite_scale"), Vector2(1.0, 1.0))
 		v.body_height_px = _to_float(_col(header, row, "body_height_px"), 36.0)
 		v.shadow_offset = _parse_vec2(_col(header, row, "shadow_offset"), Vector2.ZERO)
+		v.battle_texture_filter = _parse_texture_filter(_col(header, row, "battle_texture_filter"))
 		v.battle_spritesheet_hframes = _to_int(_col(header, row, "battle_spritesheet_hframes"), 0)
 		v.battle_spritesheet_vframes = _to_int(_col(header, row, "battle_spritesheet_vframes"), 1)
 		v.frame_offsets = _parse_vec2_array(_col(header, row, "frame_offsets"))
@@ -85,6 +86,12 @@ static func _parse_facing(text: String) -> UnitVisualData.FacingMode:
 			return UnitVisualData.FacingMode.FLIP_X_ONLY
 		_:
 			return UnitVisualData.FacingMode.SIX_DIR
+
+
+static func _parse_texture_filter(text: String) -> CanvasItem.TextureFilter:
+	if text.strip_edges().to_lower() == "nearest":
+		return CanvasItem.TEXTURE_FILTER_NEAREST
+	return CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 static func _parse_vec2(text: String, fallback: Vector2) -> Vector2:

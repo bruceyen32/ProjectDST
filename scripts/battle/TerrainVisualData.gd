@@ -12,6 +12,9 @@ extends Resource
 @export var top_texture_paths: PackedStringArray = PackedStringArray()
 @export var modulate: Color = Color.WHITE
 @export var use_checker_tint: bool = true
+@export_group("Sparse Decoration")
+@export var decoration_texture: Texture2D
+@export_range(0.0, 1.0) var decoration_density: float = 0.22
 
 @export_group("Elevation Edges")
 @export var edge_texture: Texture2D

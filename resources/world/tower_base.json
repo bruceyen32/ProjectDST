@@ -1,0 +1,108 @@
+{
+  "id": "tower_base",
+  "eyebrow_key": "roguelite.space.eyebrow",
+  "title_key": "roguelite.space.title",
+  "subtitle_key": "roguelite.space.subtitle",
+  "welcome_key": "roguelite.space.hint.welcome",
+  "background": "res://assets/ui/tower_base/lower_hall_clean.png",
+  "residents": [
+    {
+      "id": "eir",
+      "unit_id": "player_warrior",
+      "class_id": "warrior",
+      "dialogue_slot": "left",
+      "dialogue_emotion": "neutral",
+      "rest_texture": "res://assets/ui/tower_base/player_warrior_rest_v1.png",
+      "position": [
+        565,
+        610
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "name_key": "roguelite.space.resident.eir.name",
+      "place_key": "roguelite.space.resident.eir.place",
+      "description_key": "roguelite.space.resident.eir.description",
+      "line_key": "roguelite.space.resident.eir.line"
+    },
+    {
+      "id": "lena",
+      "unit_id": "player_mage",
+      "class_id": "mage",
+      "dialogue_slot": "left",
+      "dialogue_emotion": "neutral",
+      "rest_texture": "res://assets/ui/tower_base/player_mage_rest_v1.png",
+      "position": [
+        590,
+        710
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "name_key": "roguelite.space.resident.lena.name",
+      "place_key": "roguelite.space.resident.lena.place",
+      "description_key": "roguelite.space.resident.lena.description",
+      "line_key": "roguelite.space.resident.lena.line"
+    },
+    {
+      "id": "kade",
+      "unit_id": "player_rogue",
+      "class_id": "rogue",
+      "dialogue_slot": "left",
+      "dialogue_emotion": "neutral",
+      "rest_texture": "res://assets/ui/tower_base/player_rogue_rest_v1.png",
+      "position": [
+        805,
+        605
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "name_key": "roguelite.space.resident.kade.name",
+      "place_key": "roguelite.space.resident.kade.place",
+      "description_key": "roguelite.space.resident.kade.description",
+      "line_key": "roguelite.space.resident.kade.line"
+    },
+    {
+      "id": "lyra",
+      "unit_id": "player_cleric",
+      "class_id": "cleric",
+      "dialogue_slot": "left",
+      "dialogue_emotion": "neutral",
+      "rest_texture": "res://assets/ui/tower_base/player_cleric_rest_v1.png",
+      "position": [
+        795,
+        710
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "name_key": "roguelite.space.resident.lyra.name",
+      "place_key": "roguelite.space.resident.lyra.place",
+      "description_key": "roguelite.space.resident.lyra.description",
+      "line_key": "roguelite.space.resident.lyra.line"
+    },
+    {
+      "id": "shaman",
+      "unit_id": "player_shaman",
+      "class_id": "shaman",
+      "position": [
+        490,
+        560
+      ],
+      "size": [
+        185,
+        185
+      ],
+      "painted_in_background": false,
+      "name_key": "roguelite.space.resident.shaman.name",
+      "place_key": "roguelite.space.resident.shaman.place",
+      "description_key": "roguelite.space.resident.shaman.description",
+      "line_key": "roguelite.space.resident.shaman.line"
+    }
+  ]
+}

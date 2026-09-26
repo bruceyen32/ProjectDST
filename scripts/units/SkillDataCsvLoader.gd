@@ -308,6 +308,7 @@ static func load_skill_rows(csv_path: String) -> Dictionary:
 			"ignore_line_of_sight": _to_bool(_value_by_name(header, row, "ignore_line_of_sight"), false),
 			"surface_effect":      _value_by_name(header, row, "surface_effect"),
 			"surface_effect_when_hit": _value_by_name(header, row, "surface_effect_when_hit"),
+			"line_path_mode":       _parse_line_path_mode(_value_by_name(header, row, "line_path_mode")),
 			"implementation_status": _parse_implementation_status(_value_by_name(header, row, "implementation_status")),
 			"effect_tags":           _parse_tag_cell(_value_by_name(header, row, "effect_tags")),
 		}
@@ -329,6 +330,7 @@ static func _apply_row(skill: SkillData, row: Dictionary) -> void:
 	skill.ignore_line_of_sight  = bool(row.get("ignore_line_of_sight", skill.ignore_line_of_sight))
 	skill.surface_effect      = String(row.get("surface_effect", skill.surface_effect))
 	skill.surface_effect_when_hit = String(row.get("surface_effect_when_hit", skill.surface_effect_when_hit))
+	skill.line_path_mode       = int(row.get("line_path_mode", skill.line_path_mode)) as SkillData.LinePathMode
 	skill.implementation_status   = int(row.get("implementation_status", skill.implementation_status)) as SkillData.ImplementationStatus
 	var explicit_tags = row.get("effect_tags", [])
 	if typeof(explicit_tags) == TYPE_ARRAY:
@@ -367,6 +369,11 @@ static func _parse_effect_pattern(text: String) -> int:
 		"front_sweep_3", "1": return 1
 		"ridge_arc", "2": return 2
 		_:                    return 0
+
+static func _parse_line_path_mode(text: String) -> int:
+	match text.strip_edges().to_lower():
+		"target_shortest_extend", "1": return SkillData.LinePathMode.TARGET_SHORTEST_EXTEND
+		_:                              return SkillData.LinePathMode.FIXED_DIRECTION
 
 static func _parse_target_type(text: String) -> SkillData.TargetType:
 	match text.strip_edges().to_lower():

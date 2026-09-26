@@ -22,6 +22,9 @@ var elevation_level: int = 0
 var hex_mode: bool = false
 var facing_dir: Vector2i = Vector2i(0, -1)
 var _hex_projection_rotation_steps: int = 0
+## Keep the ground-facing marker above neighbouring tile tops and cliff faces.
+## The unit itself retains its normal depth so battlefield occlusion is unchanged.
+const FACING_INDICATOR_Z_OFFSET := 64
 
 var has_moved: bool = false              # ?砍???血歇蝘餃?
 var has_acted: bool = false             # ?砍???血歇雿輻銝餉?銵?嚗????餅?嚗?
@@ -87,6 +90,8 @@ func _initialize_from_data() -> void:
 		_using_visual_sprite = true
 	if unit_name_label:
 		unit_name_label.text = data.get_display_name()
+		unit_name_label.hide()
+		unit_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		unit_name_label.add_theme_font_size_override("font_size", 10)
 	if ap_label:
 		ap_label.visible = false
@@ -126,6 +131,7 @@ func _update_sprite_facing() -> void:
 	var dir_idx := _dir_to_sprite_frame(visual_dir, vd.facing_mode)
 	var row: int = vd.get_dir_row_index(dir_idx)
 	sprite.texture = vd.battle_texture
+	sprite.texture_filter = vd.battle_texture_filter
 	if vd.battle_spritesheet_hframes > 0:
 		var hf: int = vd.battle_spritesheet_hframes
 		var vf: int = maxi(1, vd.battle_spritesheet_vframes)
@@ -627,6 +633,8 @@ func _setup_facing_indicator() -> void:
 	_facing_indicator.name = "FacingIndicator"
 	_facing_indicator.position = Vector2(0.0, 0.0)
 	_facing_indicator.color = Color(1.0, 0.96, 0.78, 0.82)
+	_facing_indicator.z_as_relative = true
+	_facing_indicator.z_index = FACING_INDICATOR_Z_OFFSET
 	add_child(_facing_indicator)
 	move_child(_facing_indicator, 0)
 	_update_facing_indicator()
@@ -640,25 +648,38 @@ func _update_facing_indicator() -> void:
 	if hex_mode:
 		dir = HexGrid.rotate_axial(dir, _hex_projection_rotation_steps)
 
-	var projected_forward: Vector2
-	var projected_right: Vector2
-
 	if hex_mode:
-		var hex_size_val := GridDepthScript.current_hex_size
-		projected_forward = HexGrid._hex_facing_to_screen(dir, hex_size_val).normalized()
-		projected_right = Vector2(-projected_forward.y, projected_forward.x)
+		_facing_indicator.polygon = _make_hex_ground_facing_polygon(dir)
 	else:
-		projected_forward = Vector2(float(dir.x - dir.y), float(dir.x + dir.y) * 0.5).normalized()
+		var projected_forward := Vector2(float(dir.x - dir.y), float(dir.x + dir.y) * 0.5).normalized()
 		var right_grid: Vector2i = Vector2i(-dir.y, dir.x)
-		projected_right = Vector2(float(right_grid.x - right_grid.y), float(right_grid.x + right_grid.y) * 0.5).normalized()
-
-	var offset: Vector2 = projected_forward * 18.0 + Vector2(0.0, 1.0)
-	var tip: Vector2 = offset + projected_forward * 7.0
-	var base_center: Vector2 = offset - projected_forward * 4.0
-	var base_left: Vector2 = base_center - projected_right * 5.0
-	var base_right: Vector2 = base_center + projected_right * 5.0
-	_facing_indicator.polygon = PackedVector2Array([tip, base_left, base_right])
+		var projected_right := Vector2(float(right_grid.x - right_grid.y), float(right_grid.x + right_grid.y) * 0.5).normalized()
+		var offset: Vector2 = projected_forward * 18.0 + Vector2(0.0, 1.0)
+		var tip: Vector2 = offset + projected_forward * 7.0
+		var base_center: Vector2 = offset - projected_forward * 4.0
+		var base_left: Vector2 = base_center - projected_right * 5.0
+		var base_right: Vector2 = base_center + projected_right * 5.0
+		_facing_indicator.polygon = PackedVector2Array([tip, base_left, base_right])
 	_facing_indicator.rotation = 0.0
+
+## Build the marker on the unsquashed horizontal ground plane first, then apply
+## the same isometric projection as the hex board. This preserves a symmetric
+## arrow on the battlefield instead of making its base perpendicular in screen
+## space, which visually tilts the diagonal directions off the ground.
+func _make_hex_ground_facing_polygon(dir: Vector2i) -> PackedVector2Array:
+	var ground_forward := HexGrid._hex_facing_to_ground_plane(dir, 1.0).normalized()
+	var ground_right := Vector2(-ground_forward.y, ground_forward.x)
+	var offset := ground_forward * 18.0
+	var tip_ground := offset + ground_forward * 8.0
+	var base_center_ground := offset - ground_forward * 4.5
+	var base_left_ground := base_center_ground - ground_right * 6.0
+	var base_right_ground := base_center_ground + ground_right * 6.0
+	var screen_nudge := Vector2(0.0, 1.0)
+	return PackedVector2Array([
+		HexGrid.ground_plane_to_screen(tip_ground) + screen_nudge,
+		HexGrid.ground_plane_to_screen(base_left_ground) + screen_nudge,
+		HexGrid.ground_plane_to_screen(base_right_ground) + screen_nudge,
+	])
 
 ## 產生膠囊形頂點（上下各一個半圓；w=半寬, bot_y=下圓心y, top_y=上圓心y）
 func _make_capsule_points(w: float, bot_y: float, top_y: float, steps: int) -> PackedVector2Array:

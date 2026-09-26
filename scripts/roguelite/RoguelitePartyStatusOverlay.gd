@@ -39,7 +39,7 @@ func _refresh() -> void:
 	for raw_consumable in consumable_rows:
 		if typeof(raw_consumable) == TYPE_DICTIONARY:
 			consumable_names.append(String((raw_consumable as Dictionary).get("title", "")))
-	_status_label.text = GameText.text("roguelite.supply.carried", "Next battle supplies: {items}").format({"items": ", ".join(consumable_names) if not consumable_names.is_empty() else GameText.text("roguelite.supply.none", "None")})
+	_status_label.text = GameText.text("roguelite.supply.carried", "Next battle preparations: {items}").format({"items": ", ".join(consumable_names) if not consumable_names.is_empty() else GameText.text("roguelite.supply.none", "None")})
 
 	for child in _party_list.get_children():
 		child.queue_free()

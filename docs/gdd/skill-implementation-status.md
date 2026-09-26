@@ -88,7 +88,7 @@
 | 技能 ID | 狀態 | 缺漏項目 | 預計補齊階段 |
 |---------|------|---------|-------------|
 | `mage_fireball` | COMPLETE | `ProjectileModule`、範圍傷害與火地表反應模組配方；油火、水火與冰火由共用 SurfaceSystem 處理 | 法師 M3 |
-| `mage_thunder_lance` | COMPLETE | 直線傷害 + 上限 12 格、2 回合的共用感電水域模組；不再施加舊單位感電 | 法師 M3 |
+| `mage_thunder_lance` | COMPLETE | 指定格最短六角電弧，較近指定時延伸至射程 6；上限 12 格、2 回合的共用感電水域模組；不再施加舊單位感電 | 法師 M3 |
 | `mage_teleport` | COMPLETE | `UnitTeleportModule` 兩段選取；可調友敵、地形與高度限制，落地結算地表與允許的進場事件 | 法師 M4 |
 | `mage_frost_fan` | COMPLETE | 扇形三格傷害 + 2 回合冰地；一般水域接共用局部凍結服務 | 法師 M3 |
 | `mage_flame_resonance` | COMPLETE | 單體火傷；主目標施放瞬間站在火海時，追擊同一相連火海中的其他敵人一次 | 法師 M4 |

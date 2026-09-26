@@ -46,6 +46,14 @@ func _run() -> void:
 	]
 	for step in range(expected_directions.size()):
 		_check(HexGridScript.rotate_axial(Vector2i(1, 0), step) == expected_directions[step], "axial direction at step %d" % step)
+	for step in range(6):
+		for cell in grid.get_all_hexes():
+			grid.projection_rotation_steps = step
+			_check(
+				grid.hex_to_world_at_projection_steps(cell, float(step)).is_equal_approx(grid.hex_to_world(cell)),
+				"continuous projection matches discrete step %d for %s" % [step, cell]
+			)
+	grid.projection_rotation_steps = 0
 
 	_validate_round_trip(grid, 0, true)
 	_validate_polygon_picking(grid)
@@ -113,6 +121,19 @@ func _run() -> void:
 	_check(grid.projection_rotation_steps == 1, "camera rotates grid projection")
 	_check(camera.global_position.is_equal_approx(fixed_camera_position), "camera stays fixed while projection direction changes")
 	_check(Vector4i(camera.limit_left, camera.limit_top, camera.limit_right, camera.limit_bottom) == fixed_camera_limits, "camera limits stay fixed while projection direction changes")
+	grid.rotate_projection(-1)
+
+	# Exercise the animated lifecycle directly even under the headless display,
+	# where normal camera input intentionally takes the immediate test path.
+	camera.projection_rotation_duration = 0.02
+	camera._begin_projection_rotation_animation(1)
+	_check(camera._is_projection_rotation_blocked(), "animation locks repeated projection input")
+	_check(grid.projection_rotation_in_progress, "animation exposes its input lock on the grid")
+	grid.rotate_projection(1)
+	camera._start_projection_rotation_tween()
+	await create_timer(0.20).timeout
+	_check(not camera._is_projection_rotation_blocked(), "animation releases projection input")
+	_check(not grid.projection_rotation_in_progress, "animation clears the grid input lock")
 	grid.rotate_projection(-1)
 
 	_check(GridDepthScript.current_hex_projection_steps == 0, "global projection state restored")

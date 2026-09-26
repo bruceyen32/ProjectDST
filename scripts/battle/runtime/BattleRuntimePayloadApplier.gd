@@ -48,6 +48,7 @@ static func apply_runtime_party_unit_states(scene, raw_states: Variant) -> void:
 				var skill = scene.SkillDataCsvLoader.load_skill(skill_id)
 				if skill == null:
 					continue
+				_apply_skill_mutations(scene, skill, skill_id, state)
 				var skill_key := String(skill.skill_name_key).strip_edges().to_lower()
 				if skill_key != "" and seen_skill_keys.has(skill_key):
 					continue
@@ -69,6 +70,14 @@ static func inject_runtime_unit_data(scene, raw_units: Variant) -> void:
 		var unit_data: UnitData = deserialize_runtime_unit_data(scene, raw_data as Dictionary)
 		if unit_data != null:
 			scene._unit_data_by_id[unit_id] = unit_data
+
+static func _apply_skill_mutations(scene, skill, skill_id: String, state: Dictionary) -> void:
+	if skill == null or scene == null:
+		return
+	var run = scene.get_node_or_null("/root/RogueliteRun")
+	if run == null or not run.has_method("apply_skill_mutations_to_runtime_skill"):
+		return
+	run.apply_skill_mutations_to_runtime_skill(skill, skill_id, state)
 
 static func deserialize_runtime_unit_data(scene, raw: Dictionary):
 	var unit_data := UnitData.new()

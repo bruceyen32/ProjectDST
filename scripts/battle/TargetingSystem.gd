@@ -91,7 +91,7 @@ static func get_skill_affected_cells(manager, caster, skill, target_cell: Vector
 	var area_bonus: int = manager._get_effective_area_bonus(skill)
 	var effective_range: int = manager._get_effective_skill_range(skill, caster)
 	if skill.target_type == SkillData.TargetType.LINE:
-		return get_line_skill_cells(manager, caster.grid_pos, target_cell, effective_range, skill.line_width)
+		return get_line_skill_cells(manager, caster.grid_pos, target_cell, effective_range, skill.line_width, skill.line_path_mode)
 	if skill.effect_pattern == SkillData.EffectPattern.RIDGE_ARC:
 		return get_ridge_arc_cells(manager, caster.grid_pos, target_cell)
 	if skill.effect_pattern == SkillData.EffectPattern.FRONT_SWEEP_3:
@@ -107,7 +107,13 @@ static func _snap_direction(manager, raw_dir: Vector2i) -> Vector2i:
 		return HexGrid.snap_to_hex_dir(raw_dir)
 	return raw_dir
 
-static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Vector2i, max_range: int, line_width: int = 1) -> Array:
+static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Vector2i, max_range: int, line_width: int = 1, path_mode: SkillData.LinePathMode = SkillData.LinePathMode.FIXED_DIRECTION) -> Array:
+	if path_mode == SkillData.LinePathMode.TARGET_SHORTEST_EXTEND and manager.hex_grid != null:
+		var targeted_cells := _get_targeted_hex_line_cells(manager.hex_grid, origin_cell, target_cell, max_range)
+		if line_width <= 1:
+			return targeted_cells
+		var extension_direction := _get_line_extension_direction(origin_cell, targeted_cells)
+		return _expand_line_width(manager, origin_cell, targeted_cells, extension_direction, line_width)
 	var direction = _snap_direction(manager, Vector2i(
 		sign(target_cell.x - origin_cell.x),
 		sign(target_cell.y - origin_cell.y)
@@ -124,6 +130,56 @@ static func get_line_skill_cells(manager, origin_cell: Vector2i, target_cell: Ve
 	if line_width <= 1:
 		return line_cells
 	return _expand_line_width(manager, origin_cell, line_cells, direction, line_width)
+
+## 指定格可落在六個主軸以外。以「施放者至指定格」作為整體射線方向，
+## 在射程邊界尋找仍會穿過指定格的最遠格，再一次產生完整最短路徑。
+## 因此路徑只保留六角格自然造成的輕微曲折，不會在指定格後突然轉向。
+static func _get_targeted_hex_line_cells(grid, origin_cell: Vector2i, target_cell: Vector2i, max_range: int) -> Array:
+	var target_distance: int = HexGrid.hex_distance(origin_cell, target_cell)
+	if target_distance <= 0 or target_distance > max_range:
+		return []
+	var extension_target := target_cell
+	for extension_range in range(max_range, target_distance - 1, -1):
+		var best_alignment := -INF
+		var found_extension := false
+		for candidate_variant in grid.get_all_hexes():
+			var candidate: Vector2i = candidate_variant
+			if HexGrid.hex_distance(origin_cell, candidate) != extension_range:
+				continue
+			var candidate_path: Array = grid.get_line_cells(origin_cell, candidate)
+			if not candidate_path.has(target_cell):
+				continue
+			var alignment := _hex_ray_alignment(origin_cell, target_cell, candidate)
+			if alignment > best_alignment:
+				best_alignment = alignment
+				extension_target = candidate
+				found_extension = true
+		if found_extension:
+			break
+	var path: Array = grid.get_line_cells(origin_cell, extension_target)
+	if path.is_empty():
+		return []
+	if path[0] == origin_cell:
+		path.remove_at(0)
+	return path
+
+static func _hex_ray_alignment(origin_cell: Vector2i, target_cell: Vector2i, candidate_cell: Vector2i) -> float:
+	var target_delta := target_cell - origin_cell
+	var candidate_delta := candidate_cell - origin_cell
+	var target_s := -target_delta.x - target_delta.y
+	var candidate_s := -candidate_delta.x - candidate_delta.y
+	var dot := float(target_delta.x * candidate_delta.x + target_delta.y * candidate_delta.y + target_s * candidate_s)
+	var target_length := sqrt(float(target_delta.x * target_delta.x + target_delta.y * target_delta.y + target_s * target_s))
+	var candidate_length := sqrt(float(candidate_delta.x * candidate_delta.x + candidate_delta.y * candidate_delta.y + candidate_s * candidate_s))
+	if target_length <= 0.0 or candidate_length <= 0.0:
+		return -INF
+	return dot / (target_length * candidate_length)
+
+static func _get_line_extension_direction(origin_cell: Vector2i, line_cells: Array) -> Vector2i:
+	if line_cells.is_empty():
+		return Vector2i.ZERO
+	var previous: Vector2i = origin_cell if line_cells.size() == 1 else line_cells[line_cells.size() - 2]
+	return line_cells[line_cells.size() - 1] - previous
 
 static func _expand_line_width(manager, origin_cell: Vector2i, line_cells: Array, direction: Vector2i, line_width: int) -> Array:
 	var grid = _grid(manager)

@@ -112,7 +112,7 @@ func _choose_raw_choice(run, strategy: String, investments: Dictionary) -> Dicti
 			"balanced":
 				score = (40 if is_build else 0) - int(investments.get(target, 0)) * 8
 			"survival":
-				score = 80 if category in ["supplies", "tactical", "event", "consumable"] else (25 if category == "passive" else 0)
+				score = 80 if category in ["tactical", "event", "consumable"] else (25 if category == "passive" else 0)
 		if score > best_score:
 			best_score = score
 			best = choice

@@ -1,5 +1,5 @@
-# 📜 遊戲設計文件 (GDD)：《龍魂戰棋》
-**(專案代號：Project DST)**
+# 📜 遊戲設計文件 (GDD)：Project DST
+**(暫用名稱：Project DST；正式名稱未定)**
 
 本目錄為拆分後的 GDD 章節索引。各章內容已獨立成檔，方便逐章維護、討論與擴寫。
 
@@ -28,7 +28,12 @@
 22. [skill-implementation-status.md](skill-implementation-status.md)
 23. [31-enemy-archetype-and-implementation-plan.md](31-enemy-archetype-and-implementation-plan.md)
 24. [24-implementation-code-changes.md](24-implementation-code-changes.md)
+25. [32-battle-dialogue-system-plan.md](32-battle-dialogue-system-plan.md)
 
 ## 當前構築規格的權威來源
 
 技能取得、改造、遺物、短局節奏與局外發現，以 [02-core-gameplay-loop.md](02-core-gameplay-loop.md) 與 [04-classes-and-equipment.md](04-classes-and-equipment.md) 為準；其優先於仍保留 runtime 遷移歷史的職業迭代文件。實作順序以 [24-implementation-code-changes.md](24-implementation-code-changes.md) 為準。
+
+戰鬥節點中的戰前、戰中與戰後角色短對話，其資料格式、流程接入與實作階段以 [32-battle-dialogue-system-plan.md](32-battle-dialogue-system-plan.md) 為準。
+
+世界前提、敘事調性、對話寫作風格、初始四人開場、團滅歸返、世界遺物、三存檔與真實結局，以 [05-world-and-narrative.md](05-world-and-narrative.md) 與 [06-defeat-and-recovery.md](06-defeat-and-recovery.md) 為準。

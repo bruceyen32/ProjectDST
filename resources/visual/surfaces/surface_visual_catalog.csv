@@ -1,0 +1,5 @@
+"surface_id","overlay_texture_path","overlay_modulate","world_size","base_tint_strength","edge_color","edge_width","effect_texture_path","effect_frames","effect_fps","effect_density","effect_height_in_hexes","effect_modulate"
+"water","res://assets/surfaces/surface_visual_v1/water_overlay.png","0.72,0.88,0.94,0.46","300","0.22","0.52,0.80,0.92,0.62","1.2","","1","0","0","1","1,1,1,1"
+"ice","res://assets/surfaces/surface_visual_v1/ice_overlay.png","0.82,0.94,1.0,0.52","320","0.20","0.76,0.94,1.0,0.80","1.5","","1","0","0","1","1,1,1,1"
+"oil","res://assets/surfaces/surface_visual_v1/oil_overlay.png","0.68,0.64,0.56,0.72","280","0.42","0.30,0.25,0.18,0.76","1.4","","1","0","0","1","1,1,1,1"
+"fire","res://assets/surfaces/surface_visual_v1/fire_ground_overlay.png","0.72,0.52,0.42,0.58","300","0.28","1.0,0.28,0.08,0.86","1.7","res://assets/surfaces/surface_visual_v1/fire_flame_strip.png","4","8","0.55","1.15","1.0,0.82,0.62,0.90"

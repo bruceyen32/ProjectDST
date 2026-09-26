@@ -15,7 +15,12 @@ script = ExtResource("1_scene")
 [node name="Camera2D" type="Camera2D" parent="."]
 script = ExtResource("8_camera")
 grid_path = NodePath("../BattleManager/HexGrid")
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.2, 2.2)
+min_zoom = 0.5
+projection_rotation_enabled = true
+auto_fit_battlefield = true
+auto_fit_fill_ratio = 0.96
+auto_fit_screen_margin = Vector4(28, 24, 28, 72)
 
 [node name="GridInputHandler" type="Node2D" parent="."]
 script = ExtResource("4_input")

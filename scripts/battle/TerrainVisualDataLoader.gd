@@ -59,6 +59,10 @@ static func _load_all(csv_path: String) -> Dictionary:
 		v.fallback_color = _parse_color(_col(header, row, "fallback_color"), v.fallback_color)
 		v.edge_color_fallback = _parse_color(_col(header, row, "edge_color_fallback"), Color(0, 0, 0, 0))
 		v.use_checker_tint = _col(header, row, "use_checker_tint") != "0"
+		var decoration_path := _col(header, row, "decoration_texture_path")
+		if decoration_path != "":
+			v.decoration_texture = load(decoration_path) as Texture2D
+		v.decoration_density = clampf(_to_float(_col(header, row, "decoration_density"), 0.22), 0.0, 1.0)
 		v.resolve_textures_from_paths()
 		result[id] = v
 

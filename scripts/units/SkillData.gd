@@ -42,6 +42,12 @@ enum TrajectoryType {
 	PARABOLIC,
 }
 
+## 直線技能可選擇固定六方向，或依指定格形成最短路徑後延伸。
+enum LinePathMode {
+	FIXED_DIRECTION,
+	TARGET_SHORTEST_EXTEND,
+}
+
 # ── 基本資訊 ──────────────────────────────────────────────────
 @export var skill_name: String = "Attack"
 @export var skill_name_key: String = "skill.attack.name"
@@ -77,6 +83,8 @@ enum TrajectoryType {
 @export var trajectory_type: TrajectoryType = TrajectoryType.NONE
 ## 直線技能的橫向寬度；1 為中心線，3 為中心線加左右各一格。
 @export_range(1, 5) var line_width: int = 1
+## TARGET_SHORTEST_EXTEND：以施放者至指定格決定整體射線，取同線最遠格後產生完整最短六角路徑。
+@export var line_path_mode: LinePathMode = LinePathMode.FIXED_DIRECTION
 
 # ── 傷害 ──────────────────────────────────────────────────────
 @export_group("Damage")

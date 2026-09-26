@@ -2,7 +2,10 @@ class_name HexGrid
 extends Node2D
 
 const TerrainVisualDataLoader = preload("res://scripts/battle/TerrainVisualDataLoader.gd")
+const SurfaceVisualDataLoader = preload("res://scripts/battle/SurfaceVisualDataLoader.gd")
+const SurfaceLoopSprite = preload("res://scripts/battle/SurfaceLoopSprite.gd")
 const GridDepthScript = preload("res://scripts/battle/GridDepth.gd")
+const BattleBackdrop = preload("res://scripts/battle/BattleBackdrop.gd")
 
 signal projection_rotated(steps: int)
 
@@ -12,6 +15,48 @@ signal projection_rotated(steps: int)
 @export var hex_size: float = 20.0
 @export var map_radius: int = 5
 @export var elevation_step: int = 14
+@export_group("Battle Art")
+@export var background_texture: Texture2D = preload("res://assets/terrain/ai_v1/background.png")
+@export var show_background: bool = true
+@export var use_continuous_terrain_art: bool = true
+## Approximate world-space width covered by one source texture before repeating.
+@export_range(80.0, 1024.0, 1.0) var terrain_art_world_size: float = 300.0
+@export var show_sparse_decorations: bool = false
+@export_range(0.0, 1.0) var terrain_transition_strength: float = 0.36
+@export_range(0.5, 2.0, 0.05) var grid_line_width: float = 1.0
+@export var grid_line_color: Color = Color(0.035, 0.045, 0.05, 0.48)
+
+@export_group("Decorative Forest Boundary")
+## Visual-only cells outside map_radius. They never enter gameplay queries.
+@export var show_forest_boundary_tiles: bool = true
+@export_range(1, 10, 1) var forest_boundary_rings: int = 4
+@export var forest_boundary_ground_terrain: String = "brush"
+@export var forest_boundary_ground_modulate: Color = Color(0.72, 0.78, 0.70, 1.0)
+@export var forest_boundary_empty_modulate: Color = Color(0.40, 0.45, 0.40, 1.0)
+@export var forest_boundary_grid_color: Color = Color(0.035, 0.045, 0.05, 0.22)
+## Replaces parts of the playable edge with forest boundary cells. Deeper layers
+## can only grow from an existing outer intrusion, producing connected notches.
+## The selection is deterministic for a given seed and is configured once per level.
+@export var forest_intrusion_enabled: bool = true
+@export_range(0.0, 0.65, 0.01) var forest_intrusion_chance: float = 0.42
+@export_range(1, 3, 1) var forest_intrusion_max_depth: int = 3
+## Multiplied into the chance for every additional step toward the map centre.
+@export_range(0.1, 0.9, 0.05) var forest_intrusion_depth_falloff: float = 0.75
+## Spawn cells and this many surrounding rings are protected from an intrusion.
+@export_range(0, 2, 1) var forest_intrusion_spawn_clearance: int = 1
+## Uses a three-color hex lattice so tree cells stay evenly separated.
+@export_range(0.0, 0.33, 0.01) var forest_tree_density: float = 0.30
+@export_range(40.0, 140.0, 1.0) var forest_tree_height: float = 80.0
+@export var forest_tree_modulate: Color = Color(0.64, 0.72, 0.66, 1.0)
+## Trees on the camera-facing edge become translucent so they frame rather than hide combat.
+@export_range(0.1, 1.0, 0.05) var forest_front_tree_alpha: float = 0.68
+@export var forest_boundary_seed: int = 7319
+@export var forest_tree_textures: Array[Texture2D] = [
+	preload("res://assets/terrain/forest_boundary_v1/forest_cluster_01.png"),
+	preload("res://assets/terrain/forest_boundary_v1/forest_cluster_02.png"),
+	preload("res://assets/terrain/forest_boundary_v1/forest_cluster_03.png"),
+	preload("res://assets/terrain/forest_boundary_v1/forest_cluster_04.png"),
+]
 
 const SQRT3 := 1.7320508
 const HALF_SQRT3 := 0.8660254
@@ -28,6 +73,7 @@ const TERRAIN_MOUNTAIN := "mountain"
 const SURFACE_NONE := "none"
 
 const DIRS: Array[Vector2i] = [
+	# 平頂六角格投影後的螢幕方向：SE, S, SW, NW, N, NE。
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1),
 	Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1),
 ]
@@ -56,10 +102,16 @@ static func _dir_to_screen(d: Vector2i) -> Vector2:
 	)
 
 static func _hex_facing_to_screen(hex_dir: Vector2i, hex_size_val: float) -> Vector2:
+	return ground_plane_to_screen(_hex_facing_to_ground_plane(hex_dir, hex_size_val))
+
+static func _hex_facing_to_ground_plane(hex_dir: Vector2i, hex_size_val: float) -> Vector2:
 	return Vector2(
 		hex_size_val * 1.5 * float(hex_dir.x),
-		hex_size_val * (HALF_SQRT3 * float(hex_dir.x) + SQRT3 * float(hex_dir.y)) * ISO_SQUISH
+		hex_size_val * (HALF_SQRT3 * float(hex_dir.x) + SQRT3 * float(hex_dir.y))
 	)
+
+static func ground_plane_to_screen(point: Vector2) -> Vector2:
+	return Vector2(point.x, point.y * ISO_SQUISH)
 
 static func rotate_axial(hex: Vector2i, steps: int) -> Vector2i:
 	var result := hex
@@ -71,6 +123,7 @@ var terrain_height: Dictionary = {}
 var terrain_variant_map: Dictionary = {}
 var obstacle_cells: Dictionary = {}
 var blocked_cells: Dictionary = {}
+var forest_intrusion_cells: Dictionary = {}
 
 var unit_on_cell: Dictionary = {}
 var cell_surfaces: Dictionary = {}
@@ -83,6 +136,10 @@ var object_map: Dictionary = {}
 var EventBus = null
 var obstacle_layer: Node2D = null
 var projection_rotation_steps: int = 0
+## True while MapCameraController is presenting the transition between two
+## discrete projection steps. Gameplay coordinates already use the destination
+## step, so pointer input must wait until the visual catches up.
+var projection_rotation_in_progress: bool = false
 
 var _hovered_cell: Vector2i = Vector2i(-999, -999)
 var _highlight_polys: Array = []
@@ -128,6 +185,10 @@ func _register_surface(surface: Resource) -> void:
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
+		if show_background:
+			var backdrop := BattleBackdrop.new()
+			backdrop.texture = background_texture
+			add_child(backdrop)
 		_setup_surface_catalog()
 		if not has_node("TileContainer"):
 			var tc = Node2D.new()
@@ -160,6 +221,19 @@ func hex_to_world(hex: Vector2i) -> Vector2:
 	var base_y = hex_size * (HALF_SQRT3 * projected_hex.x + SQRT3 * projected_hex.y)
 	var y = base_y * ISO_SQUISH - get_hex_height(hex) * elevation_step
 	return Vector2(x, y)
+
+## Continuous counterpart to hex_to_world(), used only by the short Q/E view
+## transition. Integer values match the six authoritative projection steps.
+func hex_to_world_at_projection_steps(hex: Vector2i, steps: float) -> Vector2:
+	var ground_plane := Vector2(
+		hex_size * 1.5 * float(hex.x),
+		hex_size * (HALF_SQRT3 * float(hex.x) + SQRT3 * float(hex.y))
+	)
+	ground_plane = ground_plane.rotated(steps * PI / 3.0)
+	return Vector2(
+		ground_plane.x,
+		ground_plane.y * ISO_SQUISH - get_hex_height(hex) * elevation_step
+	)
 
 func world_to_hex(world: Vector2) -> Vector2i:
 	var nearest: Vector2i = Vector2i.ZERO
@@ -293,7 +367,10 @@ func set_obstacle(hex: Vector2i) -> void:
 
 func remove_obstacle(hex: Vector2i, redraw: bool = true) -> void:
 	obstacle_cells.erase(hex)
-	blocked_cells.erase(hex)
+	if forest_intrusion_cells.has(hex) or unit_on_cell.has(hex):
+		blocked_cells[hex] = true
+	else:
+		blocked_cells.erase(hex)
 	if redraw:
 		draw_base_map()
 
@@ -339,38 +416,71 @@ func draw_base_map() -> void:
 	for child in tile_container.get_children():
 		child.queue_free()
 
+	_draw_forest_boundary_tiles()
+
 	var hexes = get_all_hexes()
+	var forest_visual = TerrainVisualDataLoader.find_visual(forest_boundary_ground_terrain)
+	var forest_front_y := _get_forest_front_y()
 	for hex in hexes:
 		var h = get_hex_height(hex)
 		var center = hex_to_world(hex)
 		var verts = get_hex_vertices(center)
+		var is_forest_intrusion := is_forest_intrusion_cell(hex)
+		var has_forest_tree := has_forest_boundary_tree(hex) if is_forest_intrusion else false
+		var surface_visual = SurfaceVisualDataLoader.find_visual(get_cell_surface_id(hex)) if not is_forest_intrusion else null
 
 		var is_even = (hex.x + hex.y) % 2 == 0
-		var color = _get_base_terrain_color(get_terrain_variant(hex), is_even)
-		if is_obstacle(hex):
+		var color = _get_base_terrain_color(forest_boundary_ground_terrain, false).darkened(0.08) if is_forest_intrusion else _get_base_terrain_color(get_terrain_variant(hex), is_even)
+		if is_forest_intrusion:
+			color = forest_boundary_ground_modulate if has_forest_tree else forest_boundary_empty_modulate
+		elif is_obstacle(hex):
 			color = Color(0.55, 0.55, 0.60, 1.0)
 		else:
 			var surface = get_cell_surface_data(hex)
 			if surface != null:
-				color = color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
+				color = _blend_surface_base_tint(color, surface, surface_visual)
 		color = color.lightened(h * 0.06)
+		color.a = 1.0
 
 		var poly = Polygon2D.new()
 		poly.position = Vector2.ZERO
 		poly.polygon = verts
 		poly.color = color
+		var visual = forest_visual if is_forest_intrusion else TerrainVisualDataLoader.find_visual(get_terrain_variant(hex))
+		if visual != null:
+			_apply_top_art(poly, visual.pick_top_texture(hex), center, hex)
+			if poly.texture != null:
+				poly.color = visual.modulate.lightened(maxi(h, 0) * 0.025)
+				var art_surface = get_cell_surface_data(hex)
+				if art_surface != null and not is_forest_intrusion:
+					poly.color = _blend_surface_base_tint(poly.color, art_surface, surface_visual)
+					poly.color.a = 1.0
+				elif is_forest_intrusion:
+					poly.color = forest_boundary_ground_modulate if has_forest_tree else forest_boundary_empty_modulate
 		poly.z_index = _z_tile(hex, h)
+		if is_forest_intrusion:
+			poly.set_meta("forest_intrusion_cell", hex)
 		tile_container.add_child(poly)
+		if surface_visual != null:
+			_add_surface_visual(hex, center, verts, h, surface_visual)
+		if show_sparse_decorations and not is_forest_intrusion:
+			_add_ground_decoration(poly, hex, visual, center)
 
 		var line = Line2D.new()
 		line.position = Vector2.ZERO
 		line.points = verts
 		line.closed = true
-		line.width = 0.6
-		line.default_color = Color(0.0, 0.0, 0.0, 0.25)
-		line.z_index = _z_tile(hex, h)
+		line.width = grid_line_width
+		line.default_color = forest_boundary_grid_color if is_forest_intrusion else grid_line_color
+		line.antialiased = false
+		# Transition bands are +1; grid lines stay crisp above them while
+		# remaining below objects (+3), highlights (+5), and units (+10).
+		line.z_index = _z_tile(hex, h) + 2
 		tile_container.add_child(line)
+		if is_forest_intrusion and has_forest_tree:
+			_add_forest_boundary_tree(hex, center, forest_front_y)
 
+	_draw_terrain_transitions()
 	_draw_height_faces()
 	_draw_obstacles()
 
@@ -384,10 +494,15 @@ func _draw_height_faces() -> void:
 		for i in range(6):
 			var n = hex + DIRS[i]
 			var edge_idx := posmod(i + projection_rotation_steps, 6)
+			var nh: int
 			if not is_valid_hex(n):
-				_draw_perimeter_wall(hex, h, verts, edge_idx)
-				continue
-			var nh = get_hex_height(n)
+				if _is_forest_boundary_hex(n):
+					nh = 0
+				else:
+					_draw_perimeter_wall(hex, h, verts, edge_idx)
+					continue
+			else:
+				nh = get_hex_height(n)
 			if h <= nh:
 				continue
 
@@ -406,20 +521,23 @@ func _draw_height_faces() -> void:
 			var surface = get_cell_surface_data(hex)
 			if surface != null:
 				base_color = base_color.lerp(surface.tint, clampf(surface.tint.a, 0.0, 1.0))
-			face.color = base_color.darkened(0.3)
+			face.color = _cliff_color(base_color, edge_idx)
+			_apply_edge_art(face, hex)
 			# A cliff face is sorted by its lower edge.  Sorting it from the
 			# elevated top makes tall (especially 3-level) walls jump in front
 			# of units that are standing on the plateau.
 			var wall_z = _z_tile(n, nh)
 			face.z_index = wall_z
 			tile_container.add_child(face)
+			_add_cliff_details(p1, p2, depth, wall_z, base_color, _decoration_hash(hex) + edge_idx)
 
 			for v in [p1, p2]:
 				var vl = Line2D.new()
 				vl.position = Vector2.ZERO
 				vl.points = PackedVector2Array([v, v + Vector2(0, depth)])
-				vl.width = 0.6
-				vl.default_color = Color(0.0, 0.0, 0.0, 0.25)
+				vl.width = maxf(0.8, grid_line_width * 0.9)
+				vl.default_color = Color(grid_line_color.r, grid_line_color.g, grid_line_color.b, grid_line_color.a * 0.9)
+				vl.antialiased = false
 				vl.z_index = wall_z
 				tile_container.add_child(vl)
 
@@ -436,23 +554,206 @@ func _draw_perimeter_wall(hex: Vector2i, h: int, verts: PackedVector2Array, edge
 	var face = Polygon2D.new()
 	face.polygon = wall_quad
 	var base_color = _get_base_terrain_color(get_terrain_variant(hex), false)
-	face.color = base_color.darkened(0.3)
+	face.color = _cliff_color(base_color, edge_idx)
+	_apply_edge_art(face, hex)
 	var wall_z = _z_tile(hex, h) - 1
 	face.z_index = wall_z
 	tile_container.add_child(face)
+	_add_cliff_details(p1, p2, depth, wall_z, base_color, _decoration_hash(hex) + edge_idx)
 
 	for v in [p1, p2]:
 		var vl = Line2D.new()
 		vl.position = Vector2.ZERO
 		vl.points = PackedVector2Array([v, v + Vector2(0, depth)])
-		vl.width = 0.6
-		vl.default_color = Color(0.0, 0.0, 0.0, 0.25)
+		vl.width = maxf(0.8, grid_line_width * 0.9)
+		vl.default_color = Color(grid_line_color.r, grid_line_color.g, grid_line_color.b, grid_line_color.a * 0.9)
+		vl.antialiased = false
 		vl.z_index = wall_z
 		tile_container.add_child(vl)
 
 func _draw_obstacles() -> void:
 	for hex in obstacle_cells.keys():
 		_render_obstacle(hex)
+
+func _hex_radius_distance(cell: Vector2i) -> int:
+	return (absi(cell.x) + absi(cell.y) + absi(-cell.x - cell.y)) / 2
+
+func _get_hexes_in_radius(radius: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for q in range(-radius, radius + 1):
+		var r1 := maxi(-radius, -q - radius)
+		var r2 := mini(radius, -q + radius)
+		for r in range(r1, r2 + 1):
+			result.append(Vector2i(q, r))
+	return result
+
+func _is_forest_boundary_hex(cell: Vector2i) -> bool:
+	if not show_forest_boundary_tiles or forest_boundary_rings <= 0:
+		return false
+	var distance := _hex_radius_distance(cell)
+	return distance > map_radius and distance <= map_radius + forest_boundary_rings
+
+func is_forest_intrusion_cell(cell: Vector2i) -> bool:
+	return forest_intrusion_cells.has(cell)
+
+func _is_forest_decorative_cell(cell: Vector2i) -> bool:
+	return _is_forest_boundary_hex(cell) or is_forest_intrusion_cell(cell)
+
+## Chooses the inward forest edge after level terrain and spawn points are known.
+## Calling this again deliberately rerolls from the same deterministic seed rather
+## than allowing redraws or projection rotation to change the playable footprint.
+func configure_forest_intrusions(reserved_cells: Array = []) -> void:
+	for old_cell in forest_intrusion_cells.keys():
+		if not obstacle_cells.has(old_cell) and not unit_on_cell.has(old_cell):
+			blocked_cells.erase(old_cell)
+	forest_intrusion_cells.clear()
+	if not show_forest_boundary_tiles or not forest_intrusion_enabled or forest_intrusion_chance <= 0.0:
+		return
+
+	var protected: Dictionary = {}
+	for reserved in reserved_cells:
+		if not reserved is Vector2i:
+			continue
+		protected[reserved] = true
+		var frontier: Array[Vector2i] = [reserved]
+		for _ring in range(forest_intrusion_spawn_clearance):
+			var next_frontier: Array[Vector2i] = []
+			for origin in frontier:
+				for direction in DIRS:
+					var neighbor := origin + direction
+					if not protected.has(neighbor):
+						protected[neighbor] = true
+						next_frontier.append(neighbor)
+			frontier = next_frontier
+
+	var max_depth := mini(forest_intrusion_max_depth, map_radius)
+	for depth in range(1, max_depth + 1):
+		var target_radius := map_radius - depth + 1
+		var depth_chance := forest_intrusion_chance * pow(forest_intrusion_depth_falloff, depth - 1)
+		for cell in get_all_hexes():
+			if _hex_radius_distance(cell) != target_radius or protected.has(cell):
+				continue
+			if obstacle_cells.has(cell) or unit_on_cell.has(cell):
+				continue
+			var terrain := get_terrain_variant(cell)
+			if terrain == TERRAIN_DEEP_WATER or terrain == TERRAIN_CHASM:
+				continue
+			if depth > 1 and not _has_outward_forest_intrusion_neighbor(cell):
+				continue
+			var salt := Vector2i(-211 + depth * 67, 137 - depth * 43)
+			var sample := float(_boundary_hash(cell + salt) % 10000) / 10000.0
+			if sample < depth_chance:
+				forest_intrusion_cells[cell] = true
+				blocked_cells[cell] = true
+
+func _has_outward_forest_intrusion_neighbor(cell: Vector2i) -> bool:
+	var radius := _hex_radius_distance(cell)
+	for direction in DIRS:
+		var neighbor := cell + direction
+		if _hex_radius_distance(neighbor) == radius + 1 and forest_intrusion_cells.has(neighbor):
+			return true
+	return false
+
+func get_forest_boundary_hexes() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not show_forest_boundary_tiles:
+		return result
+	for cell in _get_hexes_in_radius(map_radius + forest_boundary_rings):
+		if _is_forest_boundary_hex(cell):
+			result.append(cell)
+	return result
+
+func _boundary_hash(cell: Vector2i) -> int:
+	return absi((cell.x * 73856093) ^ (cell.y * 19349663) ^ forest_boundary_seed)
+
+func has_forest_boundary_tree(cell: Vector2i) -> bool:
+	if not _is_forest_decorative_cell(cell) or forest_tree_density <= 0.0:
+		return false
+	# Axial hexes can be evenly three-coloured with q-r. Selecting one colour
+	# prevents adjacent tree cells; the secondary hash trims 33% to the target.
+	if posmod(cell.x - cell.y + forest_boundary_seed, 3) != 0:
+		return false
+	var retention := clampf(forest_tree_density * 3.0, 0.0, 1.0)
+	var sample := float(_boundary_hash(cell + Vector2i(97, -53)) % 1000) / 1000.0
+	return sample < retention
+
+func _flat_hex_world_y(cell: Vector2i) -> float:
+	var projected_hex := rotate_axial(cell, projection_rotation_steps)
+	return hex_size * (HALF_SQRT3 * projected_hex.x + SQRT3 * projected_hex.y) * ISO_SQUISH
+
+func _get_forest_front_y() -> float:
+	var front_y := -INF
+	for playable_cell in get_all_hexes():
+		front_y = maxf(front_y, _flat_hex_world_y(playable_cell))
+	return front_y
+
+func _draw_forest_boundary_tiles() -> void:
+	if not show_forest_boundary_tiles or forest_boundary_rings <= 0:
+		return
+	var visual = TerrainVisualDataLoader.find_visual(forest_boundary_ground_terrain)
+	var front_y := _get_forest_front_y()
+
+	for cell in get_forest_boundary_hexes():
+		var center := hex_to_world(cell)
+		var verts := get_hex_vertices(center)
+		var has_tree := has_forest_boundary_tree(cell)
+		var ground := Polygon2D.new()
+		ground.name = "ForestBoundaryGround"
+		ground.polygon = verts
+		ground.color = _get_base_terrain_color(forest_boundary_ground_terrain, false).darkened(0.08)
+		if visual != null:
+			_apply_top_art(ground, visual.pick_top_texture(cell), center, cell)
+			if ground.texture != null:
+				ground.color = forest_boundary_ground_modulate if has_tree else forest_boundary_empty_modulate
+		elif not has_tree:
+			ground.color = forest_boundary_empty_modulate
+		ground.z_index = _z_tile(cell, 0)
+		ground.set_meta("forest_boundary_cell", cell)
+		tile_container.add_child(ground)
+
+		var line := Line2D.new()
+		line.name = "ForestBoundaryGridLine"
+		line.points = verts
+		line.closed = true
+		line.width = grid_line_width
+		line.default_color = forest_boundary_grid_color
+		line.antialiased = false
+		line.z_index = _z_tile(cell, 0) + 2
+		tile_container.add_child(line)
+
+		if has_tree:
+			_add_forest_boundary_tree(cell, center, front_y)
+
+func _add_forest_boundary_tree(cell: Vector2i, center: Vector2, front_y: float) -> void:
+	if forest_tree_textures.is_empty():
+		return
+	var seed_value := _boundary_hash(cell)
+	var texture := forest_tree_textures[seed_value % forest_tree_textures.size()]
+	if texture == null or texture.get_height() <= 0:
+		return
+	var ring_depth := maxi(0, _hex_radius_distance(cell) - map_radius)
+	var height_variation := 0.86 + float((seed_value / 17) % 9) * 0.035
+	height_variation *= 0.94 + minf(float(ring_depth), 3.0) * 0.02
+	var target_height := forest_tree_height * height_variation
+	var tree := Sprite2D.new()
+	tree.name = "ForestBoundaryTree"
+	tree.texture = texture
+	tree.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var sprite_scale := target_height / float(texture.get_height())
+	tree.scale = Vector2(sprite_scale, sprite_scale)
+	tree.flip_h = seed_value % 2 == 0
+	tree.modulate = forest_tree_modulate
+	var anchor := center + Vector2(
+		float((seed_value / 101) % 5 - 2) * hex_size * 0.045,
+		hex_size * 0.18
+	)
+	tree.position = anchor - Vector2(0.0, target_height * 0.5)
+	tree.z_index = _z_tile(cell, get_hex_height(cell)) + 10
+	if center.y > front_y - hex_size * 0.35:
+		tree.modulate.a = forest_front_tree_alpha
+	tree.set_meta("forest_boundary_cell", cell)
+	tree.set_meta("forest_variant", seed_value % forest_tree_textures.size())
+	tile_container.add_child(tree)
 
 func _render_obstacle(hex: Vector2i) -> void:
 	var center = hex_to_world(hex)
@@ -469,6 +770,9 @@ func _render_obstacle(hex: Vector2i) -> void:
 	var top = Polygon2D.new()
 	top.polygon = top_verts
 	top.color = Color(0.62, 0.66, 0.70, 1.0)
+	var visual = TerrainVisualDataLoader.find_visual(get_terrain_variant(hex))
+	if visual != null:
+		_apply_top_art(top, visual.obstacle_top, center - Vector2(0, wall_h), hex)
 	block.add_child(top)
 
 	for i in range(6):
@@ -480,7 +784,9 @@ func _render_obstacle(hex: Vector2i) -> void:
 		face.polygon = PackedVector2Array([p1, p2, gp2, gp1])
 		var shade: float = 0.34 - 0.02 * i
 		face.color = Color(shade, shade + 0.04, shade + 0.08, 1.0)
+		_apply_edge_art(face, hex, true)
 		block.add_child(face)
+	block.move_child(top, block.get_child_count() - 1)
 
 	var outline = Line2D.new()
 	outline.points = top_verts
@@ -491,11 +797,223 @@ func _render_obstacle(hex: Vector2i) -> void:
 
 	tile_container.add_child(block)
 
+func _cliff_color(base: Color, edge: int) -> Color:
+	var shade := 0.32 + 0.09 * sin(deg_to_rad(60.0 * edge + 30.0))
+	var color := base.lerp(Color(0.20, 0.23, 0.25), 0.35).darkened(shade)
+	color.a = 1.0
+	return color
+
+func _add_cliff_details(p1: Vector2, p2: Vector2, depth: float, z: int, base: Color, seed_value: int) -> void:
+	var rim := Line2D.new()
+	rim.name = "CliffRim"
+	rim.points = PackedVector2Array([p1, p2])
+	rim.width = maxf(0.8, hex_size * 0.045)
+	rim.default_color = base.lightened(0.18)
+	rim.default_color.a = 0.72
+	rim.z_index = z
+	tile_container.add_child(rim)
+	if depth < elevation_step * 0.72:
+		return
+	var ratio := 0.48 + float(seed_value % 5 - 2) * 0.035
+	var inset := (p2 - p1).normalized() * hex_size * 0.08
+	var drop := Vector2(0, depth * ratio)
+	var strata := Line2D.new()
+	strata.name = "CliffStrata"
+	strata.points = PackedVector2Array([p1 + inset + drop, (p1 + p2) * 0.5 + drop + Vector2(0, float(seed_value % 3 - 1)), p2 - inset + drop])
+	strata.width = maxf(0.65, hex_size * 0.032)
+	strata.default_color = Color(0.10, 0.12, 0.13, 0.38)
+	strata.z_index = z
+	tile_container.add_child(strata)
+
+func _decoration_hash(cell: Vector2i) -> int:
+	return absi((cell.x * 73856093) ^ (cell.y * 19349663) ^ 83492791)
+
+func _add_ground_decoration(poly: Polygon2D, cell: Vector2i, visual: TerrainVisualData, center: Vector2) -> void:
+	if visual == null or visual.decoration_texture == null or is_obstacle(cell):
+		return
+	if get_cell_surface_data(cell) != null:
+		return
+	var seed_value := _decoration_hash(cell)
+	if float(seed_value % 1000) / 1000.0 >= visual.decoration_density:
+		return
+	# Keep adjacent decorated cells apart without using frame-dependent randomness.
+	for neighbor in get_neighbors(cell):
+		if _decoration_hash(neighbor) % 1000 < seed_value % 1000:
+			return
+	var sprite := Sprite2D.new()
+	sprite.name = "GroundDecoration"
+	sprite.texture = visual.decoration_texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var width := hex_size * (0.65 + float((seed_value / 1000) % 5) * 0.06)
+	sprite.scale = Vector2.ONE * width / sprite.texture.get_width()
+	sprite.flip_h = seed_value % 2 == 0
+	sprite.position = center + Vector2(float((seed_value / 7) % 5 - 2) * hex_size * 0.08, hex_size * 0.12)
+	# Decorations stay beneath range indicators and inherit the tile's surface tint.
+	poly.add_child(sprite)
+
+## Continuous mode samples logical ground-plane coordinates. This keeps the art
+## attached while the projection rotates and applies the same Y squash as the board.
+func _apply_top_art(poly: Polygon2D, texture: Texture2D, center: Vector2, cell: Vector2i = Vector2i.ZERO) -> void:
+	if texture == null:
+		return
+	poly.texture = texture
+	poly.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	poly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	poly.color = Color.WHITE
+	var uv := PackedVector2Array()
+	for point in poly.polygon:
+		if use_continuous_terrain_art:
+			var source_center := Vector2(
+				hex_size * 1.5 * cell.x,
+				hex_size * (HALF_SQRT3 * cell.x + SQRT3 * cell.y)
+			)
+			var local_screen: Vector2 = point - center
+			var local_plane := Vector2(local_screen.x, local_screen.y / ISO_SQUISH)
+			local_plane = local_plane.rotated(-float(projection_rotation_steps) * PI / 3.0)
+			var source_point := source_center + local_plane + Vector2.ONE * terrain_art_world_size * 2.0
+			uv.append(source_point / terrain_art_world_size * texture.get_size())
+		else:
+			var local: Vector2 = point - center
+			uv.append(Vector2(local.x / (hex_size * 2.0) + 0.5,
+				local.y / (hex_size * SQRT3 * ISO_SQUISH) + 0.5) * texture.get_size())
+	poly.uv = uv
+
+func _add_surface_visual(cell: Vector2i, center: Vector2, verts: PackedVector2Array, height: int, visual: SurfaceVisualData) -> void:
+	if visual.overlay_texture != null:
+		var overlay := Polygon2D.new()
+		overlay.name = "SurfaceOverlay_%s" % visual.surface_id
+		overlay.polygon = verts
+		overlay.texture = visual.overlay_texture
+		overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		overlay.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		overlay.color = visual.overlay_modulate
+		overlay.uv = _surface_overlay_uv(verts, center, cell, visual.overlay_texture, visual.world_size)
+		overlay.z_index = _z_tile(cell, height) + 1
+		overlay.set_meta("surface_visual_id", visual.surface_id)
+		overlay.set_meta("surface_visual_role", "overlay")
+		tile_container.add_child(overlay)
+
+	if visual.edge_width > 0.0 and visual.edge_color.a > 0.0:
+		for direction_index in range(DIRS.size()):
+			var neighbor := cell + DIRS[direction_index]
+			if is_valid_hex(neighbor) and get_cell_surface_id(neighbor) == visual.surface_id:
+				continue
+			var edge_index := posmod(direction_index + projection_rotation_steps, 6)
+			var edge := Line2D.new()
+			edge.name = "SurfaceOuterEdge_%s" % visual.surface_id
+			edge.points = PackedVector2Array([verts[edge_index], verts[(edge_index + 1) % 6]])
+			edge.width = visual.edge_width
+			edge.default_color = visual.edge_color
+			edge.antialiased = true
+			edge.z_index = _z_tile(cell, height) + 2
+			edge.set_meta("surface_visual_id", visual.surface_id)
+			edge.set_meta("surface_visual_role", "outer_edge")
+			tile_container.add_child(edge)
+
+	if visual.effect_texture != null and visual.effect_density > 0.0:
+		var seed_value := _decoration_hash(cell + Vector2i(431, -277))
+		if float(seed_value % 1000) / 1000.0 < visual.effect_density:
+			_add_surface_loop_effect(cell, center, height, visual, seed_value)
+
+func _blend_surface_base_tint(base_color: Color, surface: Resource, visual: SurfaceVisualData) -> Color:
+	var strength := visual.base_tint_strength if visual != null else 1.0
+	var amount := clampf(surface.tint.a * strength, 0.0, 1.0)
+	var target := Color(surface.tint.r, surface.tint.g, surface.tint.b, 1.0)
+	return base_color.lerp(target, amount)
+
+func _surface_overlay_uv(verts: PackedVector2Array, center: Vector2, cell: Vector2i, texture: Texture2D, world_size: float) -> PackedVector2Array:
+	var uv := PackedVector2Array()
+	var safe_world_size := maxf(1.0, world_size)
+	var source_center := Vector2(
+		hex_size * 1.5 * cell.x,
+		hex_size * (HALF_SQRT3 * cell.x + SQRT3 * cell.y)
+	)
+	for point in verts:
+		var local_screen: Vector2 = point - center
+		var local_plane := Vector2(local_screen.x, local_screen.y / ISO_SQUISH)
+		local_plane = local_plane.rotated(-float(projection_rotation_steps) * PI / 3.0)
+		var source_point := source_center + local_plane + Vector2.ONE * safe_world_size * 2.0
+		uv.append(source_point / safe_world_size * texture.get_size())
+	return uv
+
+func _add_surface_loop_effect(cell: Vector2i, center: Vector2, height: int, visual: SurfaceVisualData, seed_value: int) -> void:
+	var effect := SurfaceLoopSprite.new()
+	effect.name = "SurfaceLoop_%s" % visual.surface_id
+	effect.texture = visual.effect_texture
+	effect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	effect.hframes = maxi(1, visual.effect_frames)
+	effect.animation_fps = visual.effect_fps * (0.92 + float(seed_value % 7) * 0.025)
+	effect.phase_seconds = float((seed_value / 11) % 100) / maxf(1.0, visual.effect_fps)
+	var frame_height := float(visual.effect_texture.get_height())
+	var target_height := hex_size * visual.effect_height_in_hexes * (0.88 + float((seed_value / 101) % 7) * 0.035)
+	var effect_scale := target_height / maxf(1.0, frame_height)
+	effect.scale = Vector2(effect_scale, effect_scale)
+	effect.flip_h = seed_value % 2 == 0
+	effect.modulate = visual.effect_modulate
+	effect.position = center + Vector2(
+		float((seed_value / 17) % 5 - 2) * hex_size * 0.055,
+		-target_height * 0.42 + hex_size * 0.18
+	)
+	effect.z_index = _z_tile(cell, height) + 6
+	effect.set_meta("surface_visual_id", visual.surface_id)
+	effect.set_meta("surface_visual_role", "loop_effect")
+	tile_container.add_child(effect)
+
+func _draw_terrain_transitions() -> void:
+	if terrain_transition_strength <= 0.0:
+		return
+	for cell in get_all_hexes():
+		if is_forest_intrusion_cell(cell):
+			continue
+		var height := get_hex_height(cell)
+		var center := hex_to_world(cell)
+		var verts := get_hex_vertices(center)
+		for direction in range(3):
+			var neighbor := cell + DIRS[direction]
+			if not is_valid_hex(neighbor) or is_forest_intrusion_cell(neighbor) or get_hex_height(neighbor) != height:
+				continue
+			var from_id := get_terrain_variant(cell)
+			var to_id := get_terrain_variant(neighbor)
+			if from_id == to_id:
+				continue
+			var edge_idx := posmod(direction + projection_rotation_steps, 6)
+			var p1 := verts[edge_idx]
+			var p2 := verts[(edge_idx + 1) % 6]
+			var tangent := (p2 - p1).normalized()
+			var jitter := float((_decoration_hash(cell + neighbor) % 5) - 2) * hex_size * 0.025
+			var midpoint := (p1 + p2) * 0.5 + tangent.rotated(PI * 0.5) * jitter
+			var transition := Line2D.new()
+			transition.name = "TerrainTransition"
+			transition.points = PackedVector2Array([p1, midpoint, p2])
+			transition.width = maxf(1.2, hex_size * 0.12)
+			transition.joint_mode = Line2D.LINE_JOINT_ROUND
+			transition.begin_cap_mode = Line2D.LINE_CAP_NONE
+			transition.end_cap_mode = Line2D.LINE_CAP_NONE
+			var blended := _get_base_terrain_color(from_id, false).lerp(_get_base_terrain_color(to_id, false), 0.5)
+			blended.a = terrain_transition_strength
+			transition.default_color = blended
+			transition.z_index = _z_tile(cell, height) + 1
+			tile_container.add_child(transition)
+
+func _apply_edge_art(poly: Polygon2D, hex: Vector2i, obstacle: bool = false) -> void:
+	var visual = TerrainVisualDataLoader.find_visual(get_terrain_variant(hex))
+	if visual == null:
+		return
+	var texture: Texture2D = visual.obstacle_side if obstacle else visual.edge_texture
+	if texture == null:
+		return
+	poly.texture = texture
+	poly.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var size := texture.get_size()
+	poly.uv = PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)])
+	poly.color = Color(0.55, 0.59, 0.63)
+
 func clear_map() -> void:
 	terrain_height.clear()
 	terrain_variant_map.clear()
 	obstacle_cells.clear()
 	blocked_cells.clear()
+	forest_intrusion_cells.clear()
 	unit_on_cell.clear()
 	cell_surfaces.clear()
 	surface_duration_rounds.clear()
@@ -516,6 +1034,7 @@ func reset_level_layout() -> void:
 	terrain_height.clear()
 	terrain_variant_map.clear()
 	blocked_cells.clear()
+	forest_intrusion_cells.clear()
 	unit_on_cell.clear()
 	object_map.clear()
 	spawned_walls.clear()
@@ -528,7 +1047,7 @@ func find_path(from_hex: Vector2i, to_hex: Vector2i, ignore_unit = null, allow_p
 		return []
 	if not is_valid_hex(to_hex):
 		return []
-	if obstacle_cells.has(to_hex) or temporary_block_cells.has(to_hex):
+	if obstacle_cells.has(to_hex) or temporary_block_cells.has(to_hex) or forest_intrusion_cells.has(to_hex):
 		return []
 	var terrain = get_terrain_variant(to_hex)
 	if terrain == TERRAIN_DEEP_WATER or terrain == TERRAIN_CHASM:
@@ -719,7 +1238,7 @@ func world_to_cell(world: Vector2) -> Vector2i:
 	return world_to_hex(world)
 
 func is_displacement_blocked(cell: Vector2i) -> bool:
-	return false
+	return forest_intrusion_cells.has(cell)
 
 func is_ramp_cell(cell: Vector2i) -> bool:
 	return false
@@ -856,6 +1375,8 @@ func can_traverse(from_cell: Vector2i, to_cell: Vector2i, ignore_unit = null, al
 		return false
 	if obstacle_cells.has(to_cell):
 		return false
+	if forest_intrusion_cells.has(to_cell):
+		return false
 	if temporary_block_cells.has(to_cell):
 		return false
 
@@ -966,7 +1487,7 @@ func append_highlight_hexes(hexes: Array, color: Color) -> void:
 func _on_cell_hovered(cell: Vector2i) -> void:
 	_hovered_cell = cell
 	_clear_cursor_highlight()
-	if not is_valid_hex(cell):
+	if not is_valid_hex(cell) or is_forest_intrusion_cell(cell):
 		return
 	var poly = get_hex_polygon(cell)
 	var line = Line2D.new()
@@ -990,7 +1511,7 @@ func set_unit_on_cell(cell: Vector2i, unit) -> void:
 		blocked_cells[cell] = true
 	else:
 		unit_on_cell.erase(cell)
-		if obstacle_cells.has(cell):
+		if obstacle_cells.has(cell) or forest_intrusion_cells.has(cell):
 			blocked_cells[cell] = true
 		else:
 			blocked_cells.erase(cell)
